@@ -1,6 +1,6 @@
 Write-Host "Checking Background Monitoring Status..." -ForegroundColor Cyan
 
-$tasks = @("NovaCops_CeleryWorker", "NovaCops_CeleryBeat")
+$tasks = @("NovaCops_Redis", "NovaCops_CeleryWorker", "NovaCops_CeleryBeat")
 
 foreach ($taskName in $tasks) {
     $task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue

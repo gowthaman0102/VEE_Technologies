@@ -25,9 +25,8 @@ export function OverviewHero({ companyName, liveStatus, lastUpdated }: OverviewH
 
   return (
     <div
-      className="relative mb-6 flex flex-col justify-between overflow-hidden rounded-xl border border-primary-border shadow-[0_1px_2px_rgba(28,23,52,0.06)]"
+      className="page-hero-frame relative mb-6 flex flex-col justify-between border border-primary-border shadow-[0_1px_2px_rgba(28,23,52,0.06)]"
       style={{
-        minHeight: "225px",
         backgroundColor: "var(--color-sidebar)",
       }}
     >
@@ -91,7 +90,7 @@ export function OverviewHero({ companyName, liveStatus, lastUpdated }: OverviewH
       />
 
       {/* Dark gradient overlay â€“ left readable, right shows the globe */}
-      <div className="absolute inset-0 z-0 pointer-events-none bg-gradient-to-r from-sidebar/96 via-sidebar/72 to-transparent" />
+      <div className="page-hero-split pointer-events-none absolute inset-0 z-0" />
 
       {/* â”€â”€ Top row: eyebrow only â”€â”€ */}
       <div className="relative z-10 flex items-center px-6 pt-6 pb-2">
@@ -188,4 +187,3 @@ export function OverviewHero({ companyName, liveStatus, lastUpdated }: OverviewH
     </div>
   );
 }
-

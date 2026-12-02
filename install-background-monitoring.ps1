@@ -1,18 +1,77 @@
-$root = "D:\VEE_Technologies"
+$root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $backend = Join-Path $root "backend"
-$activate = Join-Path $root ".venv\Scripts\Activate.ps1"
+$redisDirectory = Join-Path $root "redis"
+$redisExecutable = Join-Path $redisDirectory "redis-server.exe"
+$celeryExecutable = Join-Path $root ".venv\Scripts\celery.exe"
 
-Write-Host "Installing Background Monitoring Tasks..." -ForegroundColor Cyan
+foreach ($path in @($redisExecutable, $celeryExecutable)) {
+    if (-not (Test-Path $path)) {
+        throw "Required executable not found: $path"
+    }
+}
 
-$workerAction = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-WindowStyle Hidden -NoProfile -ExecutionPolicy Bypass -Command `"& '$activate'; cd '$backend'; celery -A app.core.celery_app:celery_app worker --loglevel=info --pool=solo -Q media-intelligence`""
-$beatAction = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-WindowStyle Hidden -NoProfile -ExecutionPolicy Bypass -Command `"& '$activate'; cd '$backend'; celery -A app.core.celery_app:celery_app beat --loglevel=info`""
+$userId = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+$trigger = New-ScheduledTaskTrigger -AtLogOn -User $userId
+$principal = New-ScheduledTaskPrincipal `
+    -UserId $userId `
+    -LogonType Interactive
+$settings = New-ScheduledTaskSettingsSet `
+    -RestartCount 999 `
+    -RestartInterval (New-TimeSpan -Minutes 1) `
+    -ExecutionTimeLimit ([TimeSpan]::Zero) `
+    -StartWhenAvailable `
+    -AllowStartIfOnBatteries
 
-# Run at startup or logon
-$trigger = New-ScheduledTaskTrigger -AtStartup
-$principal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Highest
+$redisAction = New-ScheduledTaskAction `
+    -Execute $redisExecutable `
+    -Argument "--port 6379" `
+    -WorkingDirectory $redisDirectory
 
-Register-ScheduledTask -TaskName "NovaCops_CeleryWorker" -Action $workerAction -Trigger $trigger -Principal $principal -Description "Nova Cops Celery Worker" -Force
-Register-ScheduledTask -TaskName "NovaCops_CeleryBeat" -Action $beatAction -Trigger $trigger -Principal $principal -Description "Nova Cops Celery Beat" -Force
+$waitForRedis = @"
+`$attempt = 0
+while (`$attempt -lt 60 -and -not (Test-NetConnection -ComputerName 127.0.0.1 -Port 6379 -InformationLevel Quiet -WarningAction SilentlyContinue)) {
+    Start-Sleep -Seconds 2
+    `$attempt++
+}
+if (`$attempt -ge 60) { throw 'Redis did not start on 127.0.0.1:6379' }
+Set-Location '$backend'
+"@
 
-Write-Host "Background tasks installed successfully." -ForegroundColor Green
-Write-Host "You can start them immediately with: Start-ScheduledTask -TaskName 'NovaCops_CeleryWorker'"
+$workerCommand = "$waitForRedis; & '$celeryExecutable' -A app.core.celery_app:celery_app worker --loglevel=info --pool=solo -Q media-intelligence"
+$beatCommand = "$waitForRedis; & '$celeryExecutable' -A app.core.celery_app:celery_app beat --loglevel=info"
+$workerAction = New-ScheduledTaskAction `
+    -Execute "powershell.exe" `
+    -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command `"$workerCommand`""
+$beatAction = New-ScheduledTaskAction `
+    -Execute "powershell.exe" `
+    -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command `"$beatCommand`""
+
+Register-ScheduledTask `
+    -TaskName "NovaCops_Redis" `
+    -Action $redisAction `
+    -Trigger $trigger `
+    -Principal $principal `
+    -Settings $settings `
+    -Description "Nova Cops Redis broker" `
+    -Force | Out-Null
+
+Register-ScheduledTask `
+    -TaskName "NovaCops_CeleryWorker" `
+    -Action $workerAction `
+    -Trigger $trigger `
+    -Principal $principal `
+    -Settings $settings `
+    -Description "Nova Cops Celery Worker" `
+    -Force | Out-Null
+
+Register-ScheduledTask `
+    -TaskName "NovaCops_CeleryBeat" `
+    -Action $beatAction `
+    -Trigger $trigger `
+    -Principal $principal `
+    -Settings $settings `
+    -Description "Nova Cops Celery Beat" `
+    -Force | Out-Null
+
+Write-Host "Installed Redis, Celery Worker, and Celery Beat startup tasks for $userId." -ForegroundColor Green
+Write-Host "They will start at the next sign-in. Current app services remain running." -ForegroundColor Green

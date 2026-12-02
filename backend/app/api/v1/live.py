@@ -1,30 +1,62 @@
-import asyncio
+import logging
 from datetime import datetime, timezone
 from typing import AsyncGenerator
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, status
 from fastapi.responses import StreamingResponse
-from sqlalchemy import select, func
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.celery_app import celery_app
+from app.core.config import settings
 from app.db.session import get_db
 from app.models.ingestion_run import IngestionRun
 from app.models.article import Article
 from app.models.article_triage import ArticleTriage
-from app.models.article_sentiment import ArticleSentiment
-from app.models.risk_assessment import RiskAssessment
 from app.services.active_company_profile_service import get_active_company_profile
 
 router = APIRouter(prefix="/live", tags=["Live"])
+logger = logging.getLogger(__name__)
+
 
 def _format_sse(event: str, data: str) -> str:
     return f"event: {event}\ndata: {data}\n\n"
 
+
+@router.post("/refresh", status_code=status.HTTP_202_ACCEPTED)
+async def request_live_refresh() -> dict[str, str]:
+    task = celery_app.send_task(
+        "ingestion.live_poll",
+        expires=settings.live_ingestion_interval_seconds,
+    )
+    return {"status": "queued", "task_id": task.id}
+
+
 @router.get("/status")
 async def get_live_status(db: AsyncSession = Depends(get_db)):
+    now = datetime.now(timezone.utc)
     profile = await get_active_company_profile(db)
     if not profile:
-        return {"status": "offline"}
+        return {
+            "server_time": now.isoformat(),
+            "status": "offline",
+            "last_poll_started_at": None,
+            "last_poll_completed_at": None,
+            "last_successful_poll_at": None,
+            "last_article_inserted_at": None,
+            "last_article_processed_at": None,
+            "last_run": {
+                "collected": 0,
+                "inserted": 0,
+                "skipped": 0,
+                "failures": 0,
+            },
+            "processing": {
+                "processed_total": 0,
+                "pending": 0,
+            },
+            "data_version": 0,
+        }
 
     company_id = profile.company_id
     
@@ -43,7 +75,7 @@ async def get_live_status(db: AsyncSession = Depends(get_db)):
     )
     
     last_article = await db.scalar(
-        select(Article.created_at)
+        select(Article.collected_at)
         .where(Article.company_id == company_id)
         .order_by(Article.id.desc())
         .limit(1)
@@ -56,13 +88,20 @@ async def get_live_status(db: AsyncSession = Depends(get_db)):
         .limit(1)
     )
 
-    now = datetime.now(timezone.utc)
     status = "offline"
-    
+
     if last_run:
-        if last_run.completed_at and (now - last_run.completed_at).total_seconds() < 900:
+        if (
+            last_run.status == "completed"
+            and last_run.completed_at
+            and (now - last_run.completed_at).total_seconds() < 900
+        ):
             status = "live"
-        elif not last_run.completed_at and (now - last_run.started_at).total_seconds() < 900:
+        elif (
+            last_run.status == "processing"
+            and not last_run.completed_at
+            and (now - last_run.started_at).total_seconds() < 900
+        ):
             status = "processing"
         else:
             status = "delayed"
@@ -72,9 +111,9 @@ async def get_live_status(db: AsyncSession = Depends(get_db)):
         filter(None, [
             last_article,
             last_processed,
-            last_run.completed_at if last_run else None
+            last_run.completed_at if last_run else None,
         ]),
-        default=datetime.min.replace(tzinfo=timezone.utc)
+        default=datetime.fromtimestamp(0, timezone.utc),
     )
     
     return {
@@ -121,8 +160,8 @@ async def live_stream():
                         event = data.get("type", "update")
                         payload = data.get("payload", {})
                         yield _format_sse(event, json.dumps(payload))
-                    except:
-                        pass
+                    except (TypeError, ValueError):
+                        logger.exception("Could not decode a live-feed event")
                 
                 # Yield heartbeat every 2 seconds if no other messages
                 yield _format_sse("heartbeat", json.dumps({"timestamp": datetime.now(timezone.utc).isoformat()}))

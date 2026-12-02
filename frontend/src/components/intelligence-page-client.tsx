@@ -306,17 +306,16 @@ export function IntelligencePageClient({ initialItems, initialOverview }: Props)
     <main className="relative min-h-screen overflow-hidden bg-canvas px-6 py-8 lg:px-8">
           <PageAmbient kind="intelligence" />
           <div className="relative z-10 mx-auto w-full max-w-[1500px]">
-        <div className="mb-4 flex justify-end">
-          <div className="page-live-chip" aria-live="polite">
-            <span className="page-live-label">LIVE</span>
-          </div>
-        </div>
-
         <CosmicPageHero
           variant="intelligence"
           eyebrow="INTELLIGENCE"
           title="Intelligence Feed"
           description="Latest processed media intelligence with AI triage, semantic sentiment, deterministic risk scoring, and business-impact analysis."
+          status={
+            <span className="page-live-chip" aria-live="polite">
+              <span className="page-live-label">LIVE</span>
+            </span>
+          }
           imageSrc="/intelligence-hero.png"
         />
 
@@ -803,4 +802,3 @@ export function IntelligencePageClient({ initialItems, initialOverview }: Props)
     </>
   );
 }
-

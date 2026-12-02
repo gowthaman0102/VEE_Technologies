@@ -41,6 +41,9 @@ celery_app.conf.beat_schedule = {
     "live-news-poll-interval": {
         "task": "ingestion.live_poll",
         "schedule": float(settings.live_ingestion_interval_seconds),
+        "options": {
+            "expires": settings.live_ingestion_interval_seconds,
+        },
     },
     "stale-feed-watchdog-every-5-minutes": {
         "task": "system.stale_feed_watchdog",

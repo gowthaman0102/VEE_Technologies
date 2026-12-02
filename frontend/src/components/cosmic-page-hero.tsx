@@ -41,14 +41,14 @@ function HeroVisual({ variant, imageSrc }: { variant: CosmicHeroVariant; imageSr
         </g>
       </svg>
       <div className="cosmic-hero-shimmer" />
-      <div className="cosmic-hero-overlay" />
+      <div className="page-hero-split cosmic-hero-overlay" />
     </div>
   );
 }
 
 export function CosmicPageHero({ variant, eyebrow, title, description, action, status, rangeControl, imageSrc }: CosmicPageHeroProps) {
   return (
-    <header className="cosmic-page-hero">
+    <header className="cosmic-page-hero page-hero-frame">
       <HeroVisual variant={variant} imageSrc={imageSrc} />
       <div className="cosmic-page-hero-content">
         <div className="cosmic-page-hero-copy">

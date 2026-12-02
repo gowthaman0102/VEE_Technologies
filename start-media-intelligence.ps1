@@ -177,6 +177,48 @@ else {
 }
 
 Write-Host ""
+Write-Host "Waiting for FastAPI and dashboard to become ready..." -ForegroundColor Cyan
+Write-Host ""
+
+$readinessDeadline = (Get-Date).AddSeconds(90)
+$apiReady = $false
+$dashboardReady = $false
+
+while (
+    (Get-Date) -lt $readinessDeadline -and
+    (-not $apiReady -or -not $dashboardReady)
+) {
+    if (-not $apiReady) {
+        try {
+            $apiResponse = Invoke-WebRequest `
+                -Uri "http://127.0.0.1:8000/api/v1/live/status" `
+                -UseBasicParsing `
+                -TimeoutSec 3
+            $apiReady = $apiResponse.StatusCode -eq 200
+        }
+        catch {
+            $apiReady = $false
+        }
+    }
+
+    if (-not $dashboardReady) {
+        try {
+            $dashboardResponse = Invoke-WebRequest `
+                -Uri "http://127.0.0.1:3000" `
+                -UseBasicParsing `
+                -TimeoutSec 3
+            $dashboardReady = $dashboardResponse.StatusCode -eq 200
+        }
+        catch {
+            $dashboardReady = $false
+        }
+    }
+
+    if (-not $apiReady -or -not $dashboardReady) {
+        Start-Sleep -Seconds 2
+    }
+}
+
 Write-Host "Running readiness check..." -ForegroundColor Cyan
 Write-Host ""
 

@@ -419,7 +419,7 @@ export function ReportsPageClient() {
   }
 
   return (
-    <main className="relative min-h-[calc(100vh-74px)] overflow-hidden bg-canvas px-4 py-6 sm:px-6 lg:px-8">
+    <main className="relative min-h-[calc(100vh-74px)] overflow-hidden bg-canvas px-4 pt-8 pb-6 sm:px-6 lg:px-8">
       <PageAmbient kind="reports" />
       <div className="relative z-10 mx-auto w-full max-w-[1400px]">
         <CosmicPageHero variant="analytics" eyebrow="REPORTS" imageSrc="/reports-hero.png" title={companyName || "Active Company"} description="Generate executive media-intelligence reports. All formats (PDF, Excel, CSV) are created in a single snapshot-consistent batch." />
@@ -1070,4 +1070,3 @@ export function ReportsPageClient() {
     </main>
   );
 }
-

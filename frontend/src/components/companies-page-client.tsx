@@ -167,7 +167,7 @@ export function CompaniesPageClient({
   return (
     <main className="companies-page relative min-h-[calc(100vh-74px)] w-full overflow-hidden bg-surface-raised">
           <PageAmbient kind="companies" />
-          <div className="relative z-10 mx-auto flex min-h-full w-full max-w-[1600px] flex-col gap-5 px-5 py-5 sm:px-6 lg:px-8">
+          <div className="relative z-10 mx-auto flex min-h-full w-full max-w-[1600px] flex-col gap-5 px-5 pt-8 pb-5 sm:px-6 lg:px-8">
         <CosmicPageHero
   variant="intelligence"
   imageSrc="/companies-hero.png"

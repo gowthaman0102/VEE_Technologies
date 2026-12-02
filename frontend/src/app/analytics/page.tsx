@@ -553,7 +553,7 @@ export default function AnalyticsPage() {
     : [];
 
   return (
-    <main className="analytics-page relative min-h-[calc(100vh-74px)] overflow-hidden bg-[radial-gradient(circle_at_70%_8%,rgba(130,100,255,0.09),transparent_34%),linear-gradient(180deg,#FBFBFF_0%,#F6F7FC_100%)] px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
+    <main className="analytics-page relative min-h-[calc(100vh-74px)] overflow-hidden bg-[radial-gradient(circle_at_70%_8%,rgba(130,100,255,0.09),transparent_34%),linear-gradient(180deg,#FBFBFF_0%,#F6F7FC_100%)] px-4 pt-8 pb-5 sm:px-6 lg:px-8 lg:pb-7">
       <PageAmbient kind="analytics" />
       <div className="relative z-10 mx-auto w-full max-w-[1440px]">
         <CosmicPageHero variant="analytics" imageSrc="/analytics-hero.png" eyebrow="ANALYTICS" title={companyName ? `${companyName} Intelligence Trends` : "Intelligence Trends"} description="Explore stored media intelligence across configurable reporting periods." />
@@ -672,4 +672,3 @@ export default function AnalyticsPage() {
     </main>
   );
 }
-

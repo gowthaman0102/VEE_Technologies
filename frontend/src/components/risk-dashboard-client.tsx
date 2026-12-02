@@ -529,15 +529,20 @@ export function RiskDashboardClient({ initialData }: { initialData: DashboardRis
   return (
     <main className="relative w-full min-h-screen overflow-hidden bg-surface-raised">
           <PageAmbient kind="risk" />
-          <div className="relative z-10 mx-auto w-full max-w-[1600px] px-6 py-7 lg:px-10 space-y-6">
+          <div className="relative z-10 mx-auto w-full max-w-[1600px] px-6 pt-8 pb-7 lg:px-10 space-y-6">
 
-        <div className="mb-4 flex justify-end">
-          <div suppressHydrationWarning className="page-live-chip page-live-chip--risk" aria-live="polite">
-            <span className="page-live-label">LIVE</span>
-          </div>
-        </div>
-
-        <CosmicPageHero variant="risk" imageSrc="/risk-analytics-hero.png" eyebrow="RISK ANALYTICS" title="Risk Intelligence Overview" description="Deterministic risk scoring across monitored intelligence, including review and alert signals." />
+        <CosmicPageHero
+          variant="risk"
+          imageSrc="/risk-analytics-hero.png"
+          eyebrow="RISK ANALYTICS"
+          title="Risk Intelligence Overview"
+          description="Deterministic risk scoring across monitored intelligence, including review and alert signals."
+          status={
+            <span suppressHydrationWarning className="page-live-chip page-live-chip--risk" aria-live="polite">
+              <span className="page-live-label">LIVE</span>
+            </span>
+          }
+        />
 
         {/* â”€â”€ Analytics Grid â”€â”€â”€ */}
         <section className="grid gap-5 xl:grid-cols-[34fr_38fr_28fr]" aria-label="Risk analytics charts">
@@ -658,5 +663,3 @@ export function RiskDashboardClient({ initialData }: { initialData: DashboardRis
     </main>
   );
 }
-
-

@@ -359,7 +359,7 @@ export function SearchPageClient() {
   ];
 
   return (
-    <main className="search-page relative min-h-[calc(100vh-74px)] overflow-hidden bg-canvas px-5 py-6 sm:px-6 lg:px-8 lg:py-7">
+    <main className="search-page relative min-h-[calc(100vh-74px)] overflow-hidden bg-canvas px-5 pt-8 pb-6 sm:px-6 lg:px-8 lg:pb-7">
           <PageAmbient kind="search" />
           <div className="relative z-10 mx-auto w-full max-w-[1400px]">
         <CosmicPageHero
@@ -730,4 +730,3 @@ function FilterInput({
     </label>
   );
 }
-

@@ -134,7 +134,7 @@ export default function WatchlistPage() {
     }
   }
 
-  return <main className="relative min-h-[calc(100vh-74px)] overflow-x-hidden bg-canvas px-4 py-5 sm:px-6 lg:px-8"><PageAmbient kind="settings" /><div className="relative z-10 mx-auto flex min-h-[calc(100vh-7rem)] w-full max-w-[1400px] flex-col">
+  return <main className="relative min-h-[calc(100vh-74px)] overflow-x-hidden bg-canvas px-4 pt-8 pb-5 sm:px-6 lg:px-8"><PageAmbient kind="settings" /><div className="relative z-10 mx-auto flex min-h-[calc(100vh-7rem)] w-full max-w-[1400px] flex-col">
     <CosmicPageHero variant="article-settings"
           imageSrc="/article-settings-hero.png" eyebrow="ARTICLE SETTINGS" title={companyName || "Active Company"} description="Control which article categories are enabled or disabled for monitoring and display." />
     {error && <div className="mt-4 shrink-0 rounded-lg border border-critical-border bg-critical-bg px-4 py-3 text-sm text-critical">{error}</div>}
