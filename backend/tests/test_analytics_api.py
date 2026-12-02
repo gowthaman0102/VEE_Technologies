@@ -91,14 +91,25 @@ def test_get_analytics_overview(monkeypatch):
         "app.api.v1.analytics.get_period_comparison",
         AsyncMock(return_value={"article_volume_change_percent": 0.0}),
     )
-
-    start = datetime.now(timezone.utc) - timedelta(days=7)
-    end = datetime.now(timezone.utc)
-
-    response = client.get(
-        "/api/v1/analytics/overview",
-        params={"company_id": 1, "start": start.isoformat(), "end": end.isoformat()},
+    monkeypatch.setattr(
+        "app.services.analytics_service.get_publisher_country_distribution",
+        AsyncMock(return_value={"distribution": []}),
     )
+
+    async def override_get_db():
+        yield SimpleNamespace()
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        start = datetime.now(timezone.utc) - timedelta(days=7)
+        end = datetime.now(timezone.utc)
+
+        response = client.get(
+            "/api/v1/analytics/overview",
+            params={"company_id": 1, "start": start.isoformat(), "end": end.isoformat()},
+        )
+    finally:
+        app.dependency_overrides.pop(get_db, None)
 
     assert response.status_code == 200
     data = response.json()
@@ -171,14 +182,25 @@ def test_get_analytics_overview_uses_active_company_when_not_provided(monkeypatc
         "app.api.v1.analytics.get_period_comparison",
         AsyncMock(return_value={"article_volume_change_percent": 0.0}),
     )
-
-    start = datetime.now(timezone.utc) - timedelta(days=7)
-    end = datetime.now(timezone.utc)
-
-    response = client.get(
-        "/api/v1/analytics/overview",
-        params={"start": start.isoformat(), "end": end.isoformat()},
+    monkeypatch.setattr(
+        "app.services.analytics_service.get_publisher_country_distribution",
+        AsyncMock(return_value={"distribution": []}),
     )
+
+    async def override_get_db():
+        yield SimpleNamespace()
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        start = datetime.now(timezone.utc) - timedelta(days=7)
+        end = datetime.now(timezone.utc)
+
+        response = client.get(
+            "/api/v1/analytics/overview",
+            params={"start": start.isoformat(), "end": end.isoformat()},
+        )
+    finally:
+        app.dependency_overrides.pop(get_db, None)
 
     assert response.status_code == 200
     assert response.json()["company_id"] == 42
