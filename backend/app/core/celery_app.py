@@ -22,6 +22,14 @@ celery_app.conf.imports = (
 
 celery_app.conf.update(
     task_default_queue=settings.celery_task_default_queue,
+    task_routes={
+        "processing.process_backfill_article": {
+            "queue": settings.backfill_queue_name,
+        },
+        "intelligence.process_backfill_article": {
+            "queue": settings.backfill_queue_name,
+        },
+    },
     task_track_started=True,
     task_serializer="json",
     result_serializer="json",
@@ -43,6 +51,13 @@ celery_app.conf.beat_schedule = {
         "schedule": float(settings.live_ingestion_interval_seconds),
         "options": {
             "expires": settings.live_ingestion_interval_seconds,
+        },
+    },
+    "catch-up-check-every-5-minutes": {
+        "task": "ingestion.catch_up_check",
+        "schedule": 300.0,
+        "options": {
+            "expires": 300,
         },
     },
     "stale-feed-watchdog-every-5-minutes": {

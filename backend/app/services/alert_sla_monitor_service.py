@@ -1,4 +1,4 @@
-﻿from dataclasses import dataclass
+from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from sqlalchemy import select
@@ -37,6 +37,7 @@ async def get_overdue_alerts(
             Alert.sla_due_at.is_not(None),
             Alert.sla_due_at < current_time,
             Alert.delivered_at.is_(None),
+            Alert.delivery_status != "suppressed",
         )
         .order_by(
             Alert.sla_due_at.asc()

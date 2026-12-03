@@ -1,19 +1,44 @@
-﻿from contextlib import asynccontextmanager
+import asyncio
+import logging
+import os
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.router import api_router
+from app.core.celery_app import celery_app
 from app.core.config import settings
+
+logger = logging.getLogger(__name__)
+
+
+def _trigger_startup_catchup() -> None:
+    for task_name in ("ingestion.catch_up", "reports.catch_up_missed"):
+        try:
+            celery_app.send_task(task_name)
+        except Exception:
+            logger.warning(
+                "Startup enqueue skipped for %s; task queue unavailable",
+                task_name,
+                exc_info=True,
+            )
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.started_at = datetime.now(timezone.utc)
     print(f"{settings.app_name} started.")
-    yield
-    print(f"{settings.app_name} stopped.")
+    startup_task = None
+    if settings.app_env != "test" and "PYTEST_CURRENT_TEST" not in os.environ:
+        startup_task = asyncio.create_task(asyncio.to_thread(_trigger_startup_catchup))
+    try:
+        yield
+    finally:
+        if startup_task is not None and not startup_task.done():
+            startup_task.cancel()
+        print(f"{settings.app_name} stopped.")
 
 
 app = FastAPI(

@@ -5569,6 +5569,7 @@ async def generate_report_batch(
     search_filters: dict | None = None,
     minimum_similarity: float | None = None,
     scope_metadata: dict | None = None,
+    send_email: bool = True,
 ) -> list[GeneratedReport]:
     """
     Generate all three report formats (PDF, XLSX, CSV) in a single batch
@@ -5747,18 +5748,19 @@ async def generate_report_batch(
         for r in records:
             await db.refresh(r)
 
-        try:
-            await send_report_batch_email(
-                db,
-                company_id=company_id,
-                records=records,
-            )
-        except Exception:
-            logger.exception(
-                "Report email delivery failed for company %s batch %s",
-                company_id,
-                batch_id,
-            )
+        if send_email:
+            try:
+                await send_report_batch_email(
+                    db,
+                    company_id=company_id,
+                    records=records,
+                )
+            except Exception:
+                logger.exception(
+                    "Report email delivery failed for company %s batch %s",
+                    company_id,
+                    batch_id,
+                )
 
         return records
 

@@ -31,6 +31,7 @@ class SourceIngestionResponse(BaseModel):
     inserted: int
     skipped: int
     error: str | None = None
+    warning: str | None = None
 
 
 class IngestionRunResponse(BaseModel):
@@ -39,3 +40,40 @@ class IngestionRunResponse(BaseModel):
     total_inserted: int
     total_skipped: int
     failures: int
+
+
+class CatchUpRequest(BaseModel):
+    days: int | None = Field(default=None, ge=1, le=365)
+    source_keys: list[str] | None = None
+
+
+class CatchUpResponse(BaseModel):
+    status: str
+    task_id: str | None = None
+    message: str
+
+
+class CoverageDayResponse(BaseModel):
+    date: str
+    article_count: int
+    processed_count: int
+    status: str
+
+
+class SourceCheckpointSummary(BaseModel):
+    source_key: str
+    status: str
+    covered_through: str | None = None
+    backfill_floor: str | None = None
+    last_success_at: str | None = None
+    last_error: str | None = None
+    windows_total: int = 0
+    windows_done: int = 0
+
+
+class IngestionCoverageResponse(BaseModel):
+    company_id: int
+    days: int
+    sources: list[SourceCheckpointSummary]
+    coverage: list[CoverageDayResponse]
+

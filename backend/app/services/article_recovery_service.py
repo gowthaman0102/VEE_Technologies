@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.celery_app import celery_app
+from app.core.config import settings
 from app.models.article import Article
 from app.models.article_business_impact import ArticleBusinessImpact
 from app.models.article_competitor_mention import ArticleCompetitorMention
@@ -29,12 +30,16 @@ async def queue_incomplete_active_articles(
     db: AsyncSession,
     *,
     limit: int | None = None,
+    backfill: bool = False,
 ) -> ArticleRecoveryResult:
     profile = await get_active_company_profile(db)
     if profile is None:
         raise RuntimeError("No active company configured")
 
-    query = select(Article).order_by(Article.id)
+    query = select(Article).order_by(
+        Article.published_at.desc().nullslast(),
+        Article.id.desc(),
+    )
     if limit is not None:
         query = query.limit(limit)
 
@@ -65,6 +70,18 @@ async def queue_incomplete_active_articles(
     queued_intelligence = 0
     already_complete = 0
 
+    proc_task = (
+        "processing.process_backfill_article"
+        if backfill
+        else "processing.process_article"
+    )
+    intel_task = (
+        "intelligence.process_backfill_article"
+        if backfill
+        else "intelligence.process_article"
+    )
+    task_kwargs = {"queue": settings.backfill_queue_name} if backfill else {}
+
     for article in articles:
         analysis_complete = all(
             article.id in model_sets[model]
@@ -88,15 +105,17 @@ async def queue_incomplete_active_articles(
             and article.embedding_status == "success"
         ):
             celery_app.send_task(
-                "intelligence.process_article",
+                intel_task,
                 args=[article.id, profile.company_id],
+                **task_kwargs,
             )
             queued_intelligence += 1
             continue
 
         celery_app.send_task(
-            "processing.process_article",
+            proc_task,
             args=[article.id, profile.company_id],
+            **task_kwargs,
         )
         queued_processing += 1
 

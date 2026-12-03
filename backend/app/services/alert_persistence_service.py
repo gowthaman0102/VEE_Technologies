@@ -1,4 +1,4 @@
-﻿from datetime import datetime
+from datetime import datetime
 
 from sqlalchemy import select
 
@@ -23,7 +23,10 @@ async def save_alert(
     title: str,
     message: str,
     requires_immediate_delivery: bool,
-    sla_due_at: datetime,
+    sla_due_at: datetime | None,
+    delivery_status: str | None = None,
+    delivery_channel: str | None = None,
+    last_error: str | None = None,
 ) -> Alert:
     risk_result = await db.execute(
         select(RiskAssessment).where(
@@ -86,12 +89,15 @@ async def save_alert(
     }
 
     if record is None:
+        resolved_status = delivery_status or "pending"
         record = Alert(
             article_id=article_id,
             company_id=company_id,
             alert_type=alert_type,
-            sla_due_at=sla_due_at,
-            delivery_status="pending",
+            sla_due_at=None if resolved_status == "suppressed" else sla_due_at,
+            delivery_status=resolved_status,
+            delivery_channel=delivery_channel,
+            last_error=last_error,
             retry_count=0,
             **values,
         )
@@ -105,6 +111,11 @@ async def save_alert(
                 field,
                 value,
             )
+        if delivery_status == "suppressed" and record.delivery_status == "pending":
+            record.delivery_status = "suppressed"
+            record.delivery_channel = delivery_channel or "backfill"
+            record.last_error = last_error
+            record.sla_due_at = None
 
     await db.commit()
     await db.refresh(record)

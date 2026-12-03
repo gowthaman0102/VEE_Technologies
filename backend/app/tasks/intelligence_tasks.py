@@ -3,6 +3,7 @@ import asyncio
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.celery_app import celery_app
+from app.core.config import settings
 from app.db.celery_session import (
     CeleryAsyncSessionLocal,
 )
@@ -28,6 +29,18 @@ from app.services.risk_insight_service import (
     generate_risk_insight,
 )
 from app.services.client_configuration_service import get_client_config
+
+
+_backfill_semaphore: asyncio.Semaphore | None = None
+
+
+def _get_backfill_semaphore() -> asyncio.Semaphore:
+    global _backfill_semaphore
+    if _backfill_semaphore is None:
+        _backfill_semaphore = asyncio.Semaphore(
+            max(1, settings.backfill_process_concurrency)
+        )
+    return _backfill_semaphore
 
 
 async def _process_article_intelligence(
@@ -99,7 +112,7 @@ async def _process_article_intelligence(
                 company_id=company_id,
             )
         alert = alert_result.alert if alert_result is not None else None
-        
+
         from app.services.live_feed_service import publish_live_event
         await publish_live_event("processing_completed", company_id, {"article_id": article_id})
 
@@ -236,6 +249,18 @@ async def _process_article_intelligence(
         }
 
 
+async def _process_backfill_article_intelligence(
+    *,
+    article_id: int,
+    company_id: int,
+) -> dict:
+    async with _get_backfill_semaphore():
+        return await _process_article_intelligence(
+            article_id=article_id,
+            company_id=company_id,
+        )
+
+
 @celery_app.task(
     bind=True,
     name="intelligence.process_article",
@@ -252,6 +277,29 @@ def process_article_intelligence_task(
 ) -> dict:
     return asyncio.run(
         _process_article_intelligence(
+            article_id=article_id,
+            company_id=company_id,
+        )
+    )
+
+
+@celery_app.task(
+    bind=True,
+    name="intelligence.process_backfill_article",
+    rate_limit=f"{settings.backfill_process_per_hour}/h",
+    autoretry_for=(Exception,),
+    retry_backoff=True,
+    retry_backoff_max=120,
+    retry_jitter=True,
+    max_retries=4,
+)
+def process_backfill_article_intelligence_task(
+    self,
+    article_id: int,
+    company_id: int,
+) -> dict:
+    return asyncio.run(
+        _process_backfill_article_intelligence(
             article_id=article_id,
             company_id=company_id,
         )

@@ -1,8 +1,12 @@
-﻿from dataclasses import dataclass
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select
 
+from app.core.config import settings
+from app.ingestion.filters import ensure_utc
 from app.models.alert import Alert
+from app.models.article import Article
 from app.models.risk_assessment import RiskAssessment
 from app.models.risk_insight import RiskInsight
 from app.services.alert_persistence_service import (
@@ -39,6 +43,7 @@ async def create_alert_for_intelligence(
     *,
     article_id: int,
     company_id: int,
+    now: datetime | None = None,
 ) -> AlertServiceResult:
     risk_result = await db.execute(
         select(RiskAssessment).where(
@@ -92,8 +97,19 @@ async def create_alert_for_intelligence(
             f"company {company_id}."
         )
 
+    current_time = ensure_utc(now if now is not None else datetime.now(timezone.utc))
+    article = await db.get(Article, article_id) if hasattr(db, "get") else None
+    is_backfill_suppressed = False
+    if isinstance(article, Article):
+        article_ts = article.published_at or article.collected_at
+        if article_ts is not None:
+            age = current_time - ensure_utc(article_ts)
+            if age > timedelta(hours=settings.alert_max_age_hours):
+                is_backfill_suppressed = True
+
     sla = calculate_alert_sla(
         alert_type=decision.alert_type,
+        created_at=current_time,
     )
 
     message = (
@@ -102,19 +118,38 @@ async def create_alert_for_intelligence(
         f"{insight_record.recommended_action}"
     )
 
-    alert = await save_alert(
-        db,
-        article_id=article_id,
-        company_id=company_id,
-        alert_type=decision.alert_type,
-        severity=decision.severity,
-        title=insight_record.headline,
-        message=message,
-        requires_immediate_delivery=(
-            decision.requires_immediate_delivery
-        ),
-        sla_due_at=sla.due_at,
-    )
+    if is_backfill_suppressed:
+        alert = await save_alert(
+            db,
+            article_id=article_id,
+            company_id=company_id,
+            alert_type=decision.alert_type,
+            severity=decision.severity,
+            title=insight_record.headline,
+            message=message,
+            requires_immediate_delivery=False,
+            sla_due_at=None,
+            delivery_status="suppressed",
+            delivery_channel="backfill",
+            last_error=(
+                f"Suppressed backfill alert: article older than "
+                f"{settings.alert_max_age_hours}h."
+            ),
+        )
+    else:
+        alert = await save_alert(
+            db,
+            article_id=article_id,
+            company_id=company_id,
+            alert_type=decision.alert_type,
+            severity=decision.severity,
+            title=insight_record.headline,
+            message=message,
+            requires_immediate_delivery=(
+                decision.requires_immediate_delivery
+            ),
+            sla_due_at=sla.due_at,
+        )
 
     return AlertServiceResult(
         should_create_alert=True,

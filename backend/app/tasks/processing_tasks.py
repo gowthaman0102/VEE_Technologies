@@ -1,6 +1,7 @@
-﻿import asyncio
+import asyncio
 
 from app.core.celery_app import celery_app
+from app.core.config import settings
 from app.db.celery_session import (
     CeleryAsyncSessionLocal,
 )
@@ -16,6 +17,7 @@ async def _process_article_pipeline(
     *,
     article_id: int,
     company_id: int,
+    backfill: bool = False,
 ) -> dict:
     async with CeleryAsyncSessionLocal() as db:
         result = await process_article_by_id(
@@ -47,13 +49,23 @@ async def _process_article_pipeline(
         and embedding_result is not None
         and embedding_result.status == "success"
     ):
-        celery_app.send_task(
-            "intelligence.process_article",
-            args=[
-                article_id,
-                company_id,
-            ],
-        )
+        if backfill:
+            celery_app.send_task(
+                "intelligence.process_backfill_article",
+                args=[
+                    article_id,
+                    company_id,
+                ],
+                queue=settings.backfill_queue_name,
+            )
+        else:
+            celery_app.send_task(
+                "intelligence.process_article",
+                args=[
+                    article_id,
+                    company_id,
+                ],
+            )
 
         intelligence_queued = True
 
@@ -107,5 +119,29 @@ def process_article_pipeline_task(
         _process_article_pipeline(
             article_id=article_id,
             company_id=company_id,
+        )
+    )
+
+
+@celery_app.task(
+    bind=True,
+    name="processing.process_backfill_article",
+    rate_limit=f"{settings.backfill_process_per_hour}/h",
+    autoretry_for=(Exception,),
+    retry_backoff=True,
+    retry_backoff_max=120,
+    retry_jitter=True,
+    max_retries=4,
+)
+def process_backfill_article_pipeline_task(
+    self,
+    article_id: int,
+    company_id: int,
+) -> dict:
+    return asyncio.run(
+        _process_article_pipeline(
+            article_id=article_id,
+            company_id=company_id,
+            backfill=True,
         )
     )
