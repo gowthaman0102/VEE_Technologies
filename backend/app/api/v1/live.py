@@ -14,6 +14,7 @@ from app.models.ingestion_run import IngestionRun
 from app.models.article import Article
 from app.models.article_triage import ArticleTriage
 from app.services.active_company_profile_service import get_active_company_profile
+from app.services.ingestion_catchup_service import get_coverage_summary
 
 router = APIRouter(prefix="/live", tags=["Live"])
 logger = logging.getLogger(__name__)
@@ -55,6 +56,7 @@ async def get_live_status(db: AsyncSession = Depends(get_db)):
                 "processed_total": 0,
                 "pending": 0,
             },
+            "coverage": None,
             "data_version": 0,
         }
 
@@ -88,9 +90,15 @@ async def get_live_status(db: AsyncSession = Depends(get_db)):
         .limit(1)
     )
 
+    coverage = None
+    if isinstance(db, AsyncSession):
+        coverage = await get_coverage_summary(db, company_id=company_id, now=now)
+
     status = "offline"
 
-    if last_run:
+    if coverage and coverage.get("is_catching_up"):
+        status = "catching_up"
+    elif last_run:
         if (
             last_run.status == "completed"
             and last_run.completed_at
@@ -106,19 +114,40 @@ async def get_live_status(db: AsyncSession = Depends(get_db)):
         else:
             status = "delayed"
 
+    covered_dt = None
+    if coverage and coverage.get("covered_through"):
+        try:
+            covered_dt = datetime.fromisoformat(coverage["covered_through"])
+        except ValueError:
+            covered_dt = None
+
     # Compute a quick data version based on max timestamps
     max_ts = max(
         filter(None, [
             last_article,
             last_processed,
             last_run.completed_at if last_run else None,
+            covered_dt,
         ]),
         default=datetime.fromtimestamp(0, timezone.utc),
     )
-    
+
+    coverage_payload = (
+        {
+            "covered_through": coverage["covered_through"],
+            "gap_seconds": coverage["gap_seconds"],
+            "oldest_covered": coverage["oldest_covered"],
+            "windows_total": coverage["windows_total"],
+            "windows_done": coverage["windows_done"],
+        }
+        if coverage is not None
+        else None
+    )
+
     return {
         "server_time": now.isoformat(),
         "status": status,
+        "coverage": coverage_payload,
         "last_poll_started_at": last_run.started_at.isoformat() if last_run else None,
         "last_poll_completed_at": last_run.completed_at.isoformat() if last_run and last_run.completed_at else None,
         "last_successful_poll_at": last_successful.completed_at.isoformat() if last_successful and last_successful.completed_at else None,

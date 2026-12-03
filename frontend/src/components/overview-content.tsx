@@ -33,6 +33,7 @@ import {
   getSourceAnalytics,
 } from "@/lib/api";
 import { formatLabel } from "@/lib/format";
+import { useLiveData, formatCatchupLabel } from "@/components/live-data-provider";
 
 import { OverviewHero } from "./overview-hero";
 import { OverviewMetricCard } from "./overview-metric-card";
@@ -322,6 +323,7 @@ export function OverviewContent({
   const [sentimentError, setSentimentError] = useState(false);
   const [categoryError, setCategoryError] = useState(false);
 
+  const { status: serverLiveStatus, coverage, serverTime } = useLiveData();
   const [liveStatus, setLiveStatus] = useState<"live" | "updating" | "delayed">("live");
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
@@ -401,14 +403,27 @@ export function OverviewContent({
   };
 
   const isRefreshing = liveStatus === "updating";
+  const catchupBanner =
+    serverLiveStatus === "catching_up"
+      ? formatCatchupLabel(coverage, serverTime)
+      : null;
+  const heroStatus: "live" | "updating" | "catching_up" | "delayed" =
+    serverLiveStatus === "catching_up"
+      ? "catching_up"
+      : isRefreshing
+        ? "updating"
+        : serverLiveStatus === "delayed" || serverLiveStatus === "offline"
+          ? "delayed"
+          : liveStatus;
 
   return (
     <div className="flex flex-col">
       {/* Hero — always visible, no scroll animation needed */}
       <OverviewHero
         companyName={companyName}
-        liveStatus={liveStatus}
+        liveStatus={heroStatus}
         lastUpdated={lastUpdated}
+        catchupBanner={catchupBanner}
       />
 
       {/* ── SECTION 1: COVERAGE KPIs ─────────────────────────────────────── */}
@@ -495,7 +510,8 @@ export function OverviewContent({
         <MonitoringStatusStrip
           totalCompanies={overview.total_companies}
           lastSyncTimestamp={lastSyncTimestamp}
-          refreshError={liveStatus === "delayed"}
+          refreshError={serverLiveStatus !== "catching_up" && (liveStatus === "delayed" || serverLiveStatus === "delayed")}
+          catchupBanner={catchupBanner}
         />
       </ScrollReveal>
 

@@ -123,7 +123,7 @@ if ($celeryWorker.Count -eq 0) {
         "-NoExit",
         "-ExecutionPolicy", "Bypass",
         "-Command",
-        "& '$activate'; cd '$backend'; celery -A app.core.celery_app:celery_app worker --loglevel=info --pool=solo -Q media-intelligence"
+        "& '$activate'; cd '$backend'; celery -A app.core.celery_app:celery_app worker --loglevel=info --pool=solo -Q media-intelligence,media-intelligence-backfill"
     )
 
     Start-Sleep -Seconds 2
@@ -225,6 +225,15 @@ Write-Host ""
 & "$root\check-media-intelligence.ps1"
 
 if ($LASTEXITCODE -eq 0) {
+    Write-Host ""
+    Write-Host "Triggering ingestion gap catch-up..." -ForegroundColor Cyan
+    try {
+        Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8000/api/v1/ingestion/catch-up" -ContentType "application/json" -Body "{}" -TimeoutSec 5 | Out-Null
+    }
+    catch {
+        Write-Host "Catch-up trigger skipped (backend startup will enqueue automatically): $($_.Exception.Message)" -ForegroundColor DarkYellow
+    }
+
     Write-Host ""
     Write-Host "Opening dashboard..." -ForegroundColor Green
 

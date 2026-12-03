@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from urllib.parse import urlsplit
 
 from sqlalchemy import case, func, select
@@ -187,13 +187,45 @@ async def get_article_volume_over_time(
     )
 
     result = await db.execute(stmt)
-    return [
-        {
-            "bucket": row.bucket.isoformat() if row.bucket else None,
-            "article_count": int(row.article_count),
-        }
-        for row in result.all()
-    ]
+    raw_rows = result.all()
+    if bucket != "day":
+        return [
+            {
+                "bucket": row.bucket.isoformat() if row.bucket else None,
+                "article_count": int(row.article_count),
+            }
+            for row in raw_rows
+        ]
+
+    counts_by_day: dict[date, int] = {}
+    for row in raw_rows:
+        if row.bucket is None:
+            continue
+        day_key = (
+            row.bucket.replace(tzinfo=timezone.utc)
+            if row.bucket.tzinfo is None
+            else row.bucket.astimezone(timezone.utc)
+        ).date()
+        counts_by_day[day_key] = counts_by_day.get(day_key, 0) + int(row.article_count)
+
+    current_day = start.astimezone(timezone.utc).date()
+    end_day = end.astimezone(timezone.utc).date()
+    filled: list[dict] = []
+    while current_day <= end_day:
+        day_dt = datetime(
+            current_day.year,
+            current_day.month,
+            current_day.day,
+            tzinfo=timezone.utc,
+        )
+        filled.append(
+            {
+                "bucket": day_dt.isoformat(),
+                "article_count": counts_by_day.get(current_day, 0),
+            }
+        )
+        current_day += timedelta(days=1)
+    return filled
 
 
 async def get_sentiment_distribution(
@@ -205,10 +237,7 @@ async def get_sentiment_distribution(
 ) -> dict:
     start, end = validate_time_window(start, end)
 
-    article_time = func.coalesce(
-        Article.published_at,
-        Article.collected_at,
-    )
+    article_time = Article.published_at
 
     stmt = (
         select(
@@ -221,6 +250,7 @@ async def get_sentiment_distribution(
         )
         .where(
             ArticleSentiment.company_id == company_id,
+            article_time.is_not(None),
             article_time >= start,
             article_time <= end,
         )
@@ -240,6 +270,7 @@ async def get_sentiment_distribution(
         )
         .where(
             ArticleSentiment.company_id == company_id,
+            article_time.is_not(None),
             article_time >= start,
             article_time <= end,
         )

@@ -9,7 +9,7 @@
 export function LiveMetricBadge({
   status = "live",
 }: {
-  status?: "live" | "updating" | "delayed";
+  status?: "live" | "updating" | "catching_up" | "delayed";
 }) {
   const config = {
     live: {
@@ -24,6 +24,13 @@ export function LiveMetricBadge({
       text: "text-medium",
       bg: "bg-medium-bg border-medium-border",
       label: "Updating",
+      pulse: "animate-pulse motion-reduce:animate-none",
+    },
+    catching_up: {
+      dot: "bg-primary",
+      text: "text-primary",
+      bg: "bg-primary-soft border-primary-border",
+      label: "Catching up",
       pulse: "animate-pulse motion-reduce:animate-none",
     },
     delayed: {

@@ -19,7 +19,7 @@ export function useAutoRefresh(
 ) {
   const refreshRef = useRef(refresh);
   const runningRef = useRef(false);
-  const { dataVersion } = useLiveData();
+  const { dataVersion, status, coverage } = useLiveData();
 
   useEffect(() => {
     refreshRef.current = refresh;
@@ -77,5 +77,7 @@ export function useAutoRefresh(
   }, [
     enabled,
     dataVersion, // Dependency on dataVersion replaces the interval
+    status,
+    coverage?.windows_done,
   ]);
 }

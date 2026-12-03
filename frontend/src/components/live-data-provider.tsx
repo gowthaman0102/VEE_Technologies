@@ -2,12 +2,13 @@
 
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { API_BASE_URL } from "@/lib/api";
+import { API_BASE_URL, LiveCoverageSummary } from "@/lib/api";
 
-export type LiveStatus = "live" | "processing" | "delayed" | "offline";
+export type LiveStatus = "live" | "processing" | "catching_up" | "delayed" | "offline";
 
 interface LiveDataContextProps {
   status: LiveStatus;
+  coverage: LiveCoverageSummary | null;
   dataVersion: number;
   lastArticleInsertedAt: string | null;
   serverTime: string | null;
@@ -17,6 +18,7 @@ interface LiveDataContextProps {
 
 const LiveDataContext = createContext<LiveDataContextProps>({
   status: "offline",
+  coverage: null,
   dataVersion: 0,
   lastArticleInsertedAt: null,
   serverTime: null,
@@ -26,10 +28,31 @@ const LiveDataContext = createContext<LiveDataContextProps>({
 
 export const useLiveData = () => useContext(LiveDataContext);
 
+export function formatCatchupLabel(
+  coverage: LiveCoverageSummary | null,
+  serverTime?: string | null,
+): string {
+  const fmt = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+  const filledLabel = coverage?.covered_through
+    ? fmt.format(new Date(coverage.covered_through))
+    : "starting";
+  const todayLabel = fmt.format(serverTime ? new Date(serverTime) : new Date());
+  const pct =
+    coverage && coverage.windows_total > 0
+      ? Math.min(100, Math.round((coverage.windows_done / coverage.windows_total) * 100))
+      : 0;
+  return `Catching up: filled through ${filledLabel} of ${todayLabel} (${pct}%)`;
+}
+
 export function LiveDataProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [contextVal, setContextVal] = useState<LiveDataContextProps>({
     status: "offline",
+    coverage: null,
     dataVersion: 0,
     lastArticleInsertedAt: null,
     serverTime: null,
@@ -71,6 +94,7 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
         }
         lastDataVersionRef.current = dataVersion;
 
+        const nextCoverage: LiveCoverageSummary | null = data.coverage ?? null;
         setContextVal(prev => {
           if (
             prev.dataVersion !== dataVersion
@@ -78,9 +102,13 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
             || prev.lastArticleInsertedAt !== data.last_article_inserted_at
             || prev.lastPollStartedAt !== data.last_poll_started_at
             || prev.lastPollCompletedAt !== data.last_poll_completed_at
+            || prev.coverage?.covered_through !== nextCoverage?.covered_through
+            || prev.coverage?.windows_done !== nextCoverage?.windows_done
+            || prev.coverage?.windows_total !== nextCoverage?.windows_total
           ) {
             return {
               status: data.status,
+              coverage: nextCoverage,
               dataVersion,
               lastArticleInsertedAt: data.last_article_inserted_at,
               serverTime: data.server_time,
@@ -101,6 +129,16 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   useEffect(() => {
+    if (contextVal.status !== "catching_up") {
+      return;
+    }
+    const id = setInterval(() => {
+      void fetchStatus();
+    }, 10_000);
+    return () => clearInterval(id);
+  }, [contextVal.status, fetchStatus]);
+
+  useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void fetchStatus();
     void requestLiveRefresh().catch(error => {
@@ -116,7 +154,14 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
     const setupSSE = () => {
       sseSource = new EventSource(`${API_BASE_URL}/live/stream`);
 
-      for (const eventName of ["ingestion_started", "article_inserted", "ingestion_completed"]) {
+      for (const eventName of [
+        "ingestion_started",
+        "article_inserted",
+        "ingestion_completed",
+        "processing_completed",
+        "backfill_progress",
+        "backfill_completed",
+      ]) {
         sseSource.addEventListener(eventName, handleLiveEvent);
       }
 

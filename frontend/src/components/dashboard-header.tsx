@@ -1,19 +1,25 @@
 "use client";
 
 import { MobileNav } from "@/components/mobile-nav";
-import { useLiveData, LiveStatus } from "@/components/live-data-provider";
+import { useLiveData, LiveStatus, formatCatchupLabel } from "@/components/live-data-provider";
 
 export function DashboardHeader() {
-  const { status, serverTime } = useLiveData();
+  const { status, coverage, serverTime } = useLiveData();
 
   const statusConfig: Record<LiveStatus, { label: string; color: string }> = {
     live: { label: "Live", color: "bg-emerald-500" },
     processing: { label: "Processing", color: "bg-blue-500" },
+    catching_up: { label: "Catching up", color: "bg-indigo-500" },
     delayed: { label: "Delayed", color: "bg-amber-500" },
     offline: { label: "Offline", color: "bg-rose-500" },
   };
 
-  const currentStatus = statusConfig[status];
+  const currentStatus = statusConfig[status] ?? statusConfig.offline;
+  const catchupTitle = status === "catching_up" ? formatCatchupLabel(coverage, serverTime) : undefined;
+  const catchupPct =
+    status === "catching_up" && coverage && coverage.windows_total > 0
+      ? Math.min(100, Math.round((coverage.windows_done / coverage.windows_total) * 100))
+      : null;
 
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-surface px-6 py-3.5 lg:px-8">
@@ -26,15 +32,18 @@ export function DashboardHeader() {
           </div>
         </div>
         
-        <div className="flex items-center gap-2 rounded-full border border-border bg-canvas/50 px-3 py-1.5 shadow-sm">
+        <div
+          title={catchupTitle}
+          className="flex items-center gap-2 rounded-full border border-border bg-canvas/50 px-3 py-1.5 shadow-sm"
+        >
           <div className="relative flex h-2.5 w-2.5 items-center justify-center">
-            {(status === "live" || status === "processing") && (
+            {(status === "live" || status === "processing" || status === "catching_up") && (
               <span className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${currentStatus.color}`}></span>
             )}
             <span className={`relative inline-flex h-2 w-2 rounded-full ${currentStatus.color}`}></span>
           </div>
-          <span className="text-xs font-medium text-text capitalize">
-            {currentStatus.label}
+          <span className="text-xs font-medium text-text">
+            {catchupPct !== null ? `${currentStatus.label} (${catchupPct}%)` : currentStatus.label}
           </span>
         </div>
       </div>

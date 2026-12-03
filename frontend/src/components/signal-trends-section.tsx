@@ -20,17 +20,54 @@ const DONUT_CIRC = 2 * Math.PI * DONUT_R; // ≈ 276.46
 
 function shortDayLabel(isoString: string | null): string {
   if (!isoString) return "";
-  return new Date(isoString).toLocaleDateString("en-US", { weekday: "short" });
+  return new Date(isoString).toLocaleDateString("en-US", {
+    weekday: "short",
+    timeZone: "UTC",
+  });
+}
+
+function normalizeSevenDayPoints(points: ArticleTrendPoint[]): ArticleTrendPoint[] {
+  if (points.length >= 7) {
+    return points;
+  }
+
+  const byDay = new Map<string, number>();
+  for (const point of points) {
+    if (!point.bucket) continue;
+    const key = point.bucket.slice(0, 10);
+    byDay.set(key, (byDay.get(key) ?? 0) + Number(point.article_count ?? 0));
+  }
+
+  const now = new Date();
+  const todayUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const filled: ArticleTrendPoint[] = [];
+  for (let offset = 6; offset >= 0; offset--) {
+    const dt = new Date(todayUtc);
+    dt.setUTCDate(todayUtc.getUTCDate() - offset);
+    const iso = dt.toISOString();
+    const key = iso.slice(0, 10);
+    filled.push({
+      bucket: iso,
+      article_count: byDay.get(key) ?? 0,
+    });
+  }
+  return filled;
 }
 
 function buildCoords(points: ArticleTrendPoint[], W: number, H: number, PAD: number) {
-  if (points.length < 2) return { xs: [] as number[], ys: [] as number[] };
+  if (points.length === 0) return { xs: [] as number[], ys: [] as number[] };
+  const iW = W - PAD * 2;
+  const iH = H - PAD * 2;
+  if (points.length === 1) {
+    return {
+      xs: [PAD + iW / 2],
+      ys: [PAD + (points[0].article_count > 0 ? iH * 0.35 : iH)],
+    };
+  }
   const counts = points.map((p) => p.article_count);
   const maxC = Math.max(...counts, 1);
   const minC = Math.min(...counts);
   const range = maxC - minC || 1;
-  const iW = W - PAD * 2;
-  const iH = H - PAD * 2;
   const xs = points.map((_, i) => PAD + (i / (points.length - 1)) * iW);
   const ys = points.map((p) => PAD + iH - ((p.article_count - minC) / range) * iH);
   return { xs, ys };
@@ -65,11 +102,13 @@ function AnimatedSparkline({
   refreshError: boolean;
   lastSyncTimestamp: number | null;
 }) {
+  const normalizedPoints = normalizeSevenDayPoints(points);
   const W = 480;
   const H = 110;
   const PAD = 14;
-  const { xs, ys } = buildCoords(points, W, H, PAD);
-  const hasData = xs.length >= 2;
+  const { xs, ys } = buildCoords(normalizedPoints, W, H, PAD);
+  const hasData = xs.length >= 1;
+  const hasLine = xs.length >= 2;
 
   const linePoints = xs.map((x, i) => `${x.toFixed(1)},${ys[i].toFixed(1)}`).join(" ");
   const firstX = (xs[0] ?? PAD).toFixed(1);
@@ -78,7 +117,7 @@ function AnimatedSparkline({
   const areaPoints = `${firstX},${bottom} ${linePoints} ${lastX},${bottom}`;
 
   // Use animKey to remount SVG on data change → re-triggers CSS animations
-  const animKey = points.map((p) => p.article_count).join(",");
+  const animKey = normalizedPoints.map((p) => p.article_count).join(",");
   const agoLabel = useAgoLabel(lastSyncTimestamp);
 
   // CSS-based line draw via strokeDashoffset
@@ -89,9 +128,9 @@ function AnimatedSparkline({
 
   useEffect(() => {
     if (!hasData) return;
-     
+
     setTimeout(() => setDashOffset(9999), 0);
-    setTimeout(() => setDotsVisible(points.map(() => false)), 0);
+    setTimeout(() => setDotsVisible(normalizedPoints.map(() => false)), 0);
     setTimeout(() => setAreaOpacity(0), 0);
 
     // Measure actual path length after render
@@ -107,7 +146,7 @@ function AnimatedSparkline({
       });
 
       // Stagger each dot
-      points.forEach((_, i) => {
+      normalizedPoints.forEach((_, i) => {
         setTimeout(() => {
           setDotsVisible((prev) => {
             const next = [...prev];
@@ -174,38 +213,50 @@ function AnimatedSparkline({
             </defs>
 
             {/* Filled area — CSS opacity transition */}
-            <polygon
-              points={areaPoints}
-              fill="url(#sparkAreaGrad)"
-              style={{ opacity: areaOpacity, transition: "opacity 0.8s ease" }}
-            />
+            {hasLine && (
+              <polygon
+                points={areaPoints}
+                fill="url(#sparkAreaGrad)"
+                style={{ opacity: areaOpacity, transition: "opacity 0.8s ease" }}
+              />
+            )}
 
             {/* Line — CSS stroke-dashoffset transition */}
-            <polyline
-              ref={polyRef}
-              points={linePoints}
-              fill="none"
-              stroke="var(--color-primary)"
-              strokeWidth="2.5"
-              strokeLinejoin="round"
-              strokeLinecap="round"
-              strokeDasharray={9999}
-              strokeDashoffset={dashOffset}
-              style={{ transition: "stroke-dashoffset 1.3s cubic-bezier(0.25, 0.46, 0.45, 0.94)" }}
-            />
+            {hasLine && (
+              <polyline
+                ref={polyRef}
+                points={linePoints}
+                fill="none"
+                stroke="var(--color-primary)"
+                strokeWidth="2.5"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+                strokeDasharray={9999}
+                strokeDashoffset={dashOffset}
+                style={{ transition: "stroke-dashoffset 1.3s cubic-bezier(0.25, 0.46, 0.45, 0.94)" }}
+              />
+            )}
 
             {/* Staggered dots */}
-            {xs.map((x, i) => (
-              <circle
-                key={i}
-                cx={x.toFixed(1)}
-                cy={ys[i].toFixed(1)}
-                r={dotsVisible[i] ? 4 : 0}
-                fill="var(--color-primary)"
-                filter="url(#dotGlow)"
-                style={{ opacity: dotsVisible[i] ? 1 : 0, transition: "opacity 0.4s ease, r 0.4s ease" }}
-              />
-            ))}
+            {xs.map((x, i) => {
+              const pt = normalizedPoints[i];
+              const isZero = (pt?.article_count ?? 0) === 0;
+              return (
+                <circle
+                  key={i}
+                  cx={x.toFixed(1)}
+                  cy={ys[i].toFixed(1)}
+                  r={dotsVisible[i] ? (isZero ? 3 : 4) : 0}
+                  fill={isZero ? "var(--color-surface)" : "var(--color-primary)"}
+                  stroke={isZero ? "var(--color-primary)" : undefined}
+                  strokeWidth={isZero ? 1.5 : undefined}
+                  filter={isZero ? undefined : "url(#dotGlow)"}
+                  style={{ opacity: dotsVisible[i] ? 1 : 0, transition: "opacity 0.4s ease, r 0.4s ease" }}
+                >
+                  <title>{`${shortDayLabel(pt?.bucket ?? null)}: ${pt?.article_count ?? 0} articles`}</title>
+                </circle>
+              );
+            })}
 
             {/* Pulse ring on last point */}
             {xs.length > 0 && (
@@ -225,8 +276,11 @@ function AnimatedSparkline({
 
       {hasData && (
         <div className="mt-1 flex justify-between px-3">
-          {points.map((p, i) => (
-            <span key={i} className="text-[10px] text-muted select-none">{shortDayLabel(p.bucket)}</span>
+          {normalizedPoints.map((p, i) => (
+            <div key={i} className="flex flex-col items-center">
+              <span className="text-[10px] text-muted select-none">{shortDayLabel(p.bucket)}</span>
+              <span className="text-[9px] tabular-nums text-muted/80 select-none">{p.article_count}</span>
+            </div>
           ))}
         </div>
       )}
@@ -369,12 +423,19 @@ function AnimatedDonut({
           <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
             <span
               className="text-xl font-bold leading-none tabular-nums"
-              style={{ color: dominant.color === "var(--color-critical)" ? "var(--color-critical)" : dominant.color }}
+              style={{
+                color:
+                  total === 0
+                    ? "var(--color-muted)"
+                    : dominant.color === "var(--color-critical)"
+                      ? "var(--color-critical)"
+                      : dominant.color,
+              }}
             >
-              {displayPct}%
+              {total === 0 ? "0" : `${displayPct}%`}
             </span>
             <span className="mt-0.5 text-[10px] font-medium text-muted leading-none">
-              {dominant.label.toLowerCase()}
+              {total === 0 ? "no data" : dominant.label.toLowerCase()}
             </span>
           </div>
         </div>

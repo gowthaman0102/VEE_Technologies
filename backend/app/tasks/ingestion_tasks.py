@@ -103,7 +103,9 @@ async def _run_live_ingestion() -> dict:
                         acquired_source_locks.append(source_lock)
 
                         cp = await get_or_create_checkpoint(db, company_id, source.key)
-                        if cp.covered_through is not None:
+                        if cp.pending_windows:
+                            since = max(floor_dt, now - timedelta(hours=24))
+                        elif cp.covered_through is not None:
                             since = max(
                                 floor_dt,
                                 ensure_utc(cp.covered_through)

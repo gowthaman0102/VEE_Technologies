@@ -1333,3 +1333,70 @@ export async function getArticleDetail(articleId: number): Promise<ArticleDetail
 
   return response.json();
 }
+
+export type LiveCoverageSummary = {
+  covered_through: string | null;
+  gap_seconds: number | null;
+  oldest_covered: string | null;
+  windows_total: number;
+  windows_done: number;
+};
+
+export type LiveStatusPayload = {
+  server_time: string;
+  status: "live" | "processing" | "catching_up" | "delayed" | "offline";
+  coverage?: LiveCoverageSummary | null;
+  last_poll_started_at: string | null;
+  last_poll_completed_at: string | null;
+  last_successful_poll_at: string | null;
+  last_article_inserted_at: string | null;
+  last_article_processed_at: string | null;
+  data_version: number;
+};
+
+export type IngestionCoverageResponse = {
+  company_id: number;
+  days: number;
+  sources: Array<{
+    source_key: string;
+    status: string;
+    covered_through: string | null;
+    backfill_floor: string | null;
+    last_success_at: string | null;
+    last_error: string | null;
+    windows_total: number;
+    windows_done: number;
+  }>;
+  coverage: Array<{
+    date: string;
+    article_count: number;
+    processed_count: number;
+    status: string;
+  }>;
+};
+
+export async function triggerIngestionCatchUp(days?: number): Promise<{
+  status: string;
+  task_id?: string | null;
+  message: string;
+}> {
+  const response = await fetch(`${API_BASE_URL}/ingestion/catch-up`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(days ? { days } : {}),
+  });
+  if (!response.ok) {
+    throw new Error(`Catch-up request failed with status ${response.status}`);
+  }
+  return response.json();
+}
+
+export async function getIngestionCoverage(days = 90): Promise<IngestionCoverageResponse> {
+  const response = await fetch(`${API_BASE_URL}/ingestion/coverage?days=${days}`, {
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    throw new Error(`Coverage API failed with status ${response.status}`);
+  }
+  return response.json();
+}

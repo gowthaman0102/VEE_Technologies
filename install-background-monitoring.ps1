@@ -37,7 +37,7 @@ if (`$attempt -ge 60) { throw 'Redis did not start on 127.0.0.1:6379' }
 Set-Location '$backend'
 "@
 
-$workerCommand = "$waitForRedis; & '$celeryExecutable' -A app.core.celery_app:celery_app worker --loglevel=info --pool=solo -Q media-intelligence"
+$workerCommand = "$waitForRedis; & '$celeryExecutable' -A app.core.celery_app:celery_app worker --loglevel=info --pool=solo -Q media-intelligence,media-intelligence-backfill"
 $beatCommand = "$waitForRedis; & '$celeryExecutable' -A app.core.celery_app:celery_app beat --loglevel=info"
 $workerAction = New-ScheduledTaskAction `
     -Execute "powershell.exe" `
