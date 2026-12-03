@@ -1,7 +1,8 @@
-﻿from dataclasses import dataclass
-from datetime import datetime, timezone
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 
 from app.ingestion.filters import (
+    ensure_utc,
     filter_recent_articles,
 )
 from app.ingestion.types import CollectedArticle
@@ -31,11 +32,36 @@ async def validate_article_for_company(
     *,
     max_age_days: int = 30,
     extractor: ArticleExtractor | None = None,
+    require_published_at: bool = False,
+    now: datetime | None = None,
 ) -> PreIngestionValidationResult:
+    current_time = ensure_utc(
+        now if now is not None else datetime.now(timezone.utc)
+    )
+
+    if article.published_at is None:
+        if require_published_at:
+            return PreIngestionValidationResult(
+                accepted=False,
+                reason="undated",
+                resolved_url=article.url,
+                extracted_content=None,
+            )
+    else:
+        published_utc = ensure_utc(article.published_at)
+        if published_utc > current_time + timedelta(minutes=5):
+            return PreIngestionValidationResult(
+                accepted=False,
+                reason="future_date",
+                resolved_url=article.url,
+                extracted_content=None,
+            )
+
     recent = filter_recent_articles(
         [article],
         max_age_days=max_age_days,
-        now=datetime.now(timezone.utc),
+        now=current_time,
+        require_published_at=require_published_at,
     )
 
     if not recent:
@@ -89,4 +115,3 @@ async def validate_article_for_company(
         resolved_url=resolved_url,
         extracted_content=content,
     )
-

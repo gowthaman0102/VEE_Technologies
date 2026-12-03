@@ -1,10 +1,14 @@
-from sqlalchemy import select
+from datetime import timezone
+from urllib.parse import urlsplit
+
+from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-from urllib.parse import urlsplit
 
 from app.ingestion.types import CollectedArticle
 from app.models.article import Article
+from app.processing.normalization import canonicalize_url
+from app.processing.url_resolver import is_google_news_url
 from app.schemas.article import ArticleCreate
 from app.utils.publisher_country_resolver import resolve_publisher_country
 
@@ -26,18 +30,44 @@ async def find_existing_article(
     db: AsyncSession,
     source_name: str,
     external_id: str | None,
+    canonical_url: str | None = None,
 ) -> Article | None:
-    if not external_id:
+    clauses = []
+    if external_id:
+        clauses.append(
+            (Article.source_name == source_name)
+            & (Article.external_id == external_id)
+        )
+    if canonical_url and not is_google_news_url(canonical_url):
+        clauses.append(Article.canonical_url == canonical_url)
+
+    if not clauses:
         return None
 
     result = await db.execute(
-        select(Article).where(
-            Article.source_name == source_name,
-            Article.external_id == external_id,
-        )
+        select(Article).where(or_(*clauses))
     )
 
-    return result.scalar_one_or_none()
+    return result.scalars().first()
+
+
+def _normalize_published_at(value):
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
+
+def _resolve_canonical_url(data: CollectedArticle) -> str | None:
+    if data.canonical_url:
+        normalized = canonicalize_url(data.canonical_url)
+        if normalized and not is_google_news_url(normalized):
+            return normalized
+    if data.url and not is_google_news_url(data.url):
+        normalized = canonicalize_url(data.url)
+        return normalized or None
+    return None
 
 
 async def save_collected_article(
@@ -46,33 +76,39 @@ async def save_collected_article(
     *,
     company_id: int | None = None,
 ) -> tuple[Article, bool]:
+    resolved_canonical = _resolve_canonical_url(data)
+
     existing = await find_existing_article(
         db,
         source_name=data.source_name,
         external_id=data.external_id,
+        canonical_url=resolved_canonical,
     )
 
     if existing is not None:
         return existing, False
-        
+
     try:
-        domain = urlsplit(data.url).hostname or ""
+        domain = urlsplit(resolved_canonical or data.url).hostname or ""
     except ValueError:
         domain = ""
-        
+
     country_res = resolve_publisher_country(
         publisher_name=data.source_name,
         publisher_domain=domain,
-        canonical_url=data.canonical_url,
+        canonical_url=resolved_canonical or data.canonical_url,
     )
-    
-    data.publisher_country_code = country_res.country_code
-    data.publisher_country_name = country_res.country_name
-    data.publisher_country_method = country_res.method
+
+    payload = data.model_dump()
+    payload["published_at"] = _normalize_published_at(data.published_at)
+    payload["canonical_url"] = resolved_canonical
+    payload["publisher_country_code"] = country_res.country_code
+    payload["publisher_country_name"] = country_res.country_name
+    payload["publisher_country_method"] = country_res.method
 
     article_data = ArticleCreate(
         company_id=company_id,
-        **data.model_dump()
+        **payload,
     )
 
     try:
@@ -93,6 +129,7 @@ async def save_collected_article(
             db,
             source_name=data.source_name,
             external_id=data.external_id,
+            canonical_url=resolved_canonical,
         )
 
         if existing is None:

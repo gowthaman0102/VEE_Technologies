@@ -1,10 +1,14 @@
+import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ingestion.collectors.base import BaseCollector
 from app.ingestion.types import CollectedArticle
+from app.processing.normalization import canonicalize_url
+from app.processing.url_resolver import is_google_news_url
 from app.services.active_company_profile_service import (
     ActiveCompanyProfile,
     get_active_company_profile,
@@ -14,6 +18,8 @@ from app.services.pre_ingestion_validation_service import (
     PreIngestionValidationResult,
     validate_article_for_company,
 )
+
+logger = logging.getLogger(__name__)
 
 
 ArticleValidator = Callable[
@@ -35,6 +41,22 @@ class IngestionResult:
     inserted_article_ids: list[int] = field(
         default_factory=list
     )
+    undated: int = 0
+    rejected: int = 0
+
+
+async def _collect_with_range(
+    collector: BaseCollector,
+    *,
+    since: datetime | None,
+    until: datetime | None,
+) -> list[CollectedArticle]:
+    if since is None and until is None:
+        return await collector.collect()
+    try:
+        return await collector.collect(since=since, until=until)
+    except TypeError:
+        return await collector.collect()
 
 
 async def run_collector(
@@ -44,8 +66,15 @@ async def run_collector(
     *,
     validator: ArticleValidator | None = None,
     max_age_days: int = 30,
+    since: datetime | None = None,
+    until: datetime | None = None,
+    require_published_at: bool = False,
 ) -> IngestionResult:
-    articles = await collector.collect()
+    articles = await _collect_with_range(
+        collector,
+        since=since,
+        until=until,
+    )
 
     if limit is not None:
         articles = articles[:limit]
@@ -67,6 +96,8 @@ async def run_collector(
 
     inserted = 0
     skipped = 0
+    undated = 0
+    rejected = 0
     inserted_article_ids: list[int] = []
 
     for article in articles:
@@ -75,16 +106,37 @@ async def run_collector(
                 article,
                 profile,
                 max_age_days=max_age_days,
+                require_published_at=require_published_at,
             )
         except TypeError:
-            validation = await resolved_validator(
-                article,
-                profile,
-            )
+            try:
+                validation = await resolved_validator(
+                    article,
+                    profile,
+                    max_age_days=max_age_days,
+                )
+            except TypeError:
+                validation = await resolved_validator(
+                    article,
+                    profile,
+                )
 
         if not validation.accepted:
             skipped += 1
+            if validation.reason == "undated":
+                undated += 1
+            else:
+                rejected += 1
             continue
+
+        if (
+            not article.canonical_url
+            and validation.resolved_url
+            and not is_google_news_url(validation.resolved_url)
+        ):
+            canonical = canonicalize_url(validation.resolved_url)
+            if canonical:
+                article.canonical_url = canonical
 
         saved_article, created = (
             await save_collected_article(
@@ -102,6 +154,18 @@ async def run_collector(
         else:
             skipped += 1
 
+    logger.info(
+        "Ingestion collector=%s window=%s..%s collected=%d inserted=%d skipped=%d undated=%d rejected=%d",
+        getattr(collector, "source_name", type(collector).__name__),
+        since.isoformat() if since else None,
+        until.isoformat() if until else None,
+        len(articles),
+        inserted,
+        skipped,
+        undated,
+        rejected,
+    )
+
     return IngestionResult(
         collected=len(articles),
         inserted=inserted,
@@ -109,4 +173,6 @@ async def run_collector(
         inserted_article_ids=(
             inserted_article_ids
         ),
+        undated=undated,
+        rejected=rejected,
     )

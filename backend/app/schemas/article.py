@@ -11,6 +11,7 @@ class ArticleCreate(BaseModel):
 
     title: str = Field(min_length=1)
     url: str = Field(min_length=1)
+    canonical_url: str | None = None
 
     author: str | None = Field(default=None, max_length=300)
     description: str | None = None
@@ -18,7 +19,7 @@ class ArticleCreate(BaseModel):
     language: str | None = Field(default=None, max_length=20)
 
     published_at: datetime | None = None
-    
+
     publisher_country_code: str | None = Field(default=None, max_length=2)
     publisher_country_name: str | None = Field(default=None, max_length=100)
     publisher_country_method: str | None = Field(default=None, max_length=50)
@@ -31,7 +32,7 @@ class ArticleResponse(ArticleCreate):
     collected_at: datetime
     publisher_name: str
     publisher_url: str | None = None
-    
+
     publisher_country_code: str | None = None
     publisher_country_name: str | None = None
 

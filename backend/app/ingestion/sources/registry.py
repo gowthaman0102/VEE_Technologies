@@ -2,10 +2,11 @@ from dataclasses import dataclass
 from typing import Literal
 from urllib.parse import quote_plus
 
+from app.ingestion.collectors.gdelt import build_gdelt_query
 from app.schemas.client_configuration import ClientConfiguration
 
 
-SourceType = Literal["rss", "newsapi", "html_listing"]
+SourceType = Literal["rss", "newsapi", "html_listing", "gdelt"]
 
 
 @dataclass(frozen=True)
@@ -18,6 +19,8 @@ class NewsSource:
     language: str = "en"
     enabled: bool = True
     category: str | None = None
+    supports_date_windows: bool = True
+    query_variants: tuple[str, ...] = ()
 
 
 NEWS_SOURCES: tuple[NewsSource, ...] = (
@@ -28,6 +31,7 @@ NEWS_SOURCES: tuple[NewsSource, ...] = (
         url="https://openai.com/news/rss.xml",
         language="en",
         category="company",
+        supports_date_windows=False,
     ),
     NewsSource(
         key="google_news_openai",
@@ -115,19 +119,60 @@ def get_source(
     )
 
 
+def _build_google_news_variants(
+    company_name: str,
+    aliases: list[str],
+    topics: list[str],
+) -> tuple[str, ...]:
+    variants: list[str] = []
+    seen: set[str] = set()
+
+    for alias in aliases:
+        clean = alias.strip()
+        if not clean:
+            continue
+        expr = f'"{clean}"'
+        if expr.casefold() not in seen:
+            seen.add(expr.casefold())
+            variants.append(expr)
+
+    primary = f'"{company_name.strip()}"' if company_name.strip() else (variants[0] if variants else "")
+    if primary and topics:
+        chunk_size = 3
+        for idx in range(0, min(len(topics), 12), chunk_size):
+            batch = [f'"{t}"' for t in topics[idx : idx + chunk_size] if t.strip()]
+            if not batch:
+                continue
+            topic_expr = " OR ".join(batch)
+            expr = f"{primary} ({topic_expr})" if len(batch) > 1 else f"{primary} {topic_expr}"
+            if expr.casefold() not in seen:
+                seen.add(expr.casefold())
+                variants.append(expr)
+
+    return tuple(variants)
+
+
 def get_sources_for_config(
     config: ClientConfiguration,
+    *,
+    include_gdelt: bool = False,
+    include_newsapi: bool = True,
 ) -> list[NewsSource]:
     """Build shared source adapters from client data, never client code."""
     sources: list[NewsSource] = []
     source_config = config.sources
-    query_terms = [f'"{alias}"' for alias in config.aliases if alias.strip()]
+    cleaned_aliases = [alias.strip() for alias in config.aliases if alias and alias.strip()]
+    query_terms = [f'"{alias}"' for alias in cleaned_aliases]
     topic_terms = [topic.strip() for topic in config.monitoring_topics if topic.strip()]
     query = " OR ".join(query_terms)
-    # Removing the strict AND topic_terms requirement here to ensure we don't exclude general company news
-    # Topics are used in triage, not for restrictive source polling.
+
     if source_config.google_news_enabled and query:
         encoded_query = quote_plus(query)
+        variants = _build_google_news_variants(
+            config.company_name,
+            cleaned_aliases,
+            topic_terms,
+        )
         sources.append(
             NewsSource(
                 key="google_news_company",
@@ -138,10 +183,25 @@ def get_sources_for_config(
                     f"?q={encoded_query}&hl=en-US&gl=US&ceid=US:en"
                 ),
                 category="company",
+                supports_date_windows=True,
+                query_variants=variants,
             )
         )
 
-    if source_config.newsapi_enabled and query:
+    if include_gdelt and cleaned_aliases:
+        sources.append(
+            NewsSource(
+                key="gdelt_company",
+                name=f"GDELT - {config.company_name}",
+                source_type="gdelt",
+                query=build_gdelt_query(cleaned_aliases, language="english"),
+                language="en",
+                category="company",
+                supports_date_windows=True,
+            )
+        )
+
+    if include_newsapi and source_config.newsapi_enabled and query:
         sources.append(
             NewsSource(
                 key="newsapi_company",
@@ -149,6 +209,7 @@ def get_sources_for_config(
                 source_type="newsapi",
                 query=query,
                 category="company",
+                supports_date_windows=True,
             )
         )
 
@@ -160,6 +221,7 @@ def get_sources_for_config(
                 source_type="rss",
                 url=source_url,
                 category="official",
+                supports_date_windows=False,
             )
         )
 
@@ -171,3 +233,17 @@ def get_sources_for_config(
         and source.key.lower() not in excluded
     ]
 
+
+def resolve_runtime_sources(
+    config: ClientConfiguration,
+    *,
+    include_gdelt: bool,
+    include_newsapi: bool,
+    newsapi_api_key: str | None = None,
+) -> list[NewsSource]:
+    use_newsapi = bool(include_newsapi and newsapi_api_key and newsapi_api_key.strip())
+    return get_sources_for_config(
+        config,
+        include_gdelt=include_gdelt,
+        include_newsapi=use_newsapi,
+    )

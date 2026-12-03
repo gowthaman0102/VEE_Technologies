@@ -62,7 +62,11 @@ class HTMLListingCollector(BaseCollector):
         self.timeout = timeout
         self.base_url = (base_url or listing_url).rstrip("/")
 
-    async def collect(self) -> list[CollectedArticle]:
+    async def collect(
+        self,
+        since: datetime | None = None,
+        until: datetime | None = None,
+    ) -> list[CollectedArticle]:
         if self.listing_url.lower().endswith(".xml") or "sitemap" in self.listing_url.lower():
             return await self._collect_from_sitemap()
 

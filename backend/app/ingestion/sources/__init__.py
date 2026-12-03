@@ -5,6 +5,7 @@ from app.ingestion.sources.registry import (
     get_enabled_sources,
     get_source,
     get_sources_for_config,
+    resolve_runtime_sources,
 )
 
 __all__ = [
@@ -14,4 +15,5 @@ __all__ = [
     "get_enabled_sources",
     "get_source",
     "get_sources_for_config",
+    "resolve_runtime_sources",
 ]
