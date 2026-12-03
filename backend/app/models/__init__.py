@@ -16,6 +16,7 @@ from app.models.event_cluster import (
     EventClusterMembership,
 )
 from app.models.generated_report import GeneratedReport
+from app.models.ingestion_checkpoint import IngestionCheckpoint
 from app.models.ingestion_run import IngestionRun
 from app.models.report_schedule import ReportSchedule
 from app.models.report_recipient import ReportRecipient
@@ -42,6 +43,7 @@ __all__ = [
     "EventCluster",
     "EventClusterMembership",
     "GeneratedReport",
+    "IngestionCheckpoint",
     "IngestionRun",
     "ReportSchedule",
     "ReportRecipient",

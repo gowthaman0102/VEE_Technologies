@@ -21,6 +21,10 @@ class Settings(BaseSettings):
 
     newsapi_api_key: str | None = None
     newsapi_base_url: str = "https://newsapi.org/v2"
+    newsapi_enabled: bool = False
+
+    gdelt_enabled: bool = True
+    gdelt_min_request_interval_seconds: float = 5.5
 
     openai_api_key: str | None = None
 
@@ -44,9 +48,22 @@ class Settings(BaseSettings):
     alert_delivery_provider: str = "slack"
     alert_delivery_timeout_seconds: float = 10.0
     alert_delivery_max_retries: int = 3
+    alert_max_age_hours: int = 24
     slack_webhook_url: str | None = None
 
     live_ingestion_interval_seconds: int = 60
+    backfill_max_days: int = 90
+    live_per_source_limit: int = 100
+    live_max_age_days: int | None = None
+    live_overlap_minutes: int = 120
+    backfill_window_hours: int = 24
+    backfill_queue_name: str = "media-intelligence-backfill"
+    backfill_process_concurrency: int = 2
+    backfill_process_per_hour: int = 120
+
+    missed_report_max_daily: int = 30
+    missed_report_max_weekly: int = 12
+    missed_report_max_monthly: int = 3
 
     report_email_smtp_host: str | None = None
     report_email_smtp_port: int = 587
@@ -55,6 +72,12 @@ class Settings(BaseSettings):
     report_email_from: str | None = None
     report_email_starttls: bool = True
     report_email_timeout_seconds: float = 15.0
+
+    @property
+    def effective_live_max_age_days(self) -> int:
+        if self.live_max_age_days is None:
+            return self.backfill_max_days
+        return max(self.live_max_age_days, self.backfill_max_days)
 
     model_config = SettingsConfigDict(
         env_file=ENV_FILE,
