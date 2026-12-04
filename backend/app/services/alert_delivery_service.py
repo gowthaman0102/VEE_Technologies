@@ -25,7 +25,7 @@ async def deliver_alert(
     result = await db.execute(
         select(Alert).where(
             Alert.id == alert_id,
-        )
+        ).with_for_update()
     )
 
     alert = result.scalar_one_or_none()
@@ -35,7 +35,7 @@ async def deliver_alert(
             f"Alert {alert_id} not found."
         )
 
-    if alert.delivery_status == "suppressed":
+    if alert.delivery_status in {"delivered", "suppressed"}:
         return alert
 
     current_time = ensure_utc(now if now is not None else datetime.now(timezone.utc))

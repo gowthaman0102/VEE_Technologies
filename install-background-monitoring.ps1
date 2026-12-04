@@ -24,7 +24,7 @@ $settings = New-ScheduledTaskSettingsSet `
 
 $redisAction = New-ScheduledTaskAction `
     -Execute $redisExecutable `
-    -Argument "--port 6379" `
+    -Argument "--bind 127.0.0.1 --port 6379" `
     -WorkingDirectory $redisDirectory
 
 $waitForRedis = @"

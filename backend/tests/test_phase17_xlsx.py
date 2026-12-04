@@ -359,3 +359,17 @@ def test_phase17_xlsx_does_not_mutate_input() -> None:
     export_report_xlsx(report)
 
     assert report == before
+
+
+
+def test_article_list_exports_keep_formula_like_headlines_as_text():
+    import csv
+    from app.services.report_service import render_article_list_csv, render_article_list_xlsx
+
+    report = {"articles": [{"title": "=Example", "risk_score": -1}]}
+    rows = list(csv.reader(render_article_list_csv(report).decode().splitlines()))
+    assert rows[1][1] == "'=Example"
+    sheet = load_workbook(BytesIO(render_article_list_xlsx(report))).active
+    assert sheet["B2"].value == "=Example"
+    assert sheet["B2"].data_type == "s"
+    assert sheet["J2"].value == -1

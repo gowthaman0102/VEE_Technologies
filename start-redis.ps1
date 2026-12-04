@@ -3,7 +3,7 @@ $redisPath = "D:\VEE_Technologies\redis\redis-server.exe"
 
 if (Test-Path $redisPath) {
     Write-Host "Starting Redis server..." -ForegroundColor Green
-    Start-Process -FilePath $redisPath -WindowStyle Minimized
+    Start-Process -FilePath $redisPath -ArgumentList '--bind 127.0.0.1' -WindowStyle Minimized
     Start-Sleep -Seconds 2
     
     # Test connection

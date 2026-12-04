@@ -137,7 +137,7 @@ def test_analytics_snapshot_is_stored_with_range_metadata():
             "/api/v1/reports/analytics-snapshot",
             data={
                 "company_id": "2",
-                "period_start": "2026-09-01T00:00:00+00:00",
+                "period_start": "2026-09-01T00:00:00",
                 "period_end": "2026-09-02T00:00:00+00:00",
                 "time_mode": "media",
                 "preset": "90d",
@@ -154,6 +154,7 @@ def test_analytics_snapshot_is_stored_with_range_metadata():
         app.dependency_overrides.clear()
 
     assert response.status_code == 200
+    assert database.saved_report.period_start.tzinfo == timezone.utc
     assert database.saved_report.report_scope == "analytics_snapshot"
     assert database.saved_report.file_format == "png"
     assert database.saved_report.content_type == "image/png"

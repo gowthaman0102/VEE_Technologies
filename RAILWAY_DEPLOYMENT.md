@@ -15,7 +15,7 @@ This repository contains two deployable services. Deploy them as two Railway ser
 
    `https://your-frontend-service.up.railway.app`
 
-6. Generate a public domain for the backend and verify `/api/v1/health`.
+6. Restrict access to trusted operators at an authenticated gateway before enabling public ingress. The API currently has no application authentication or tenant authorization. Route frontend API requests through that gateway and verify `/api/v1/health`.
 
 ## Frontend service
 

@@ -24,20 +24,8 @@ import { chartColor } from "@/lib/chart-colors";
 import { PageAmbient } from "@/components/page-ambient";
 import { CosmicPageHero } from "@/components/cosmic-page-hero";
 import { useCountUp } from "@/hooks/use-count-up";
-import type { LucideIcon } from "lucide-react";
 
 // ─── KPI Card type ──────────────────────────────────────────────────────────
-
-type KpiCardConfig = {
-  label: string;
-  value: number;
-  decimals?: number;
-  icon: LucideIcon;
-  animationDelay: string;
-  iconBg: string;
-  iconColor: string;
-  onClick?: () => void;
-};
 
 // ─── Animated number component ───────────────────────────────────────────────
 
@@ -463,10 +451,7 @@ export function RiskDashboardClient({ initialData }: { initialData: DashboardRis
      
     setTimeout(() => fetchRiskTrend(trendRange), 0);
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     void fetchIntel();
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     void fetchConfig();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

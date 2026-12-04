@@ -63,7 +63,7 @@ if (-not (Test-Port 6379)) {
     Start-Process powershell -ArgumentList @(
         "-NoExit",
         "-Command",
-        "cd '$root\redis'; .\redis-server.exe --port 6379"
+        "cd '$root\redis'; .\redis-server.exe --bind 127.0.0.1 --port 6379"
     )
 
     Start-Sleep -Seconds 3

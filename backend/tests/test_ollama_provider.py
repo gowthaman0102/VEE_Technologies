@@ -119,14 +119,16 @@ async def test_ollama_generate_rejects_empty_prompt():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("output", ["   ", None, {"unexpected": "object"}])
 async def test_ollama_generate_rejects_empty_response(
     monkeypatch,
+    output,
 ):
     response = MagicMock()
     response.raise_for_status = MagicMock()
     response.json.return_value = {
         "model": "qwen2.5:7b",
-        "response": "   ",
+        "response": output,
     }
 
     client = AsyncMock()

@@ -3,22 +3,17 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
-  BrainCircuit,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  FileText,
   Search,
-  ShieldAlert,
-  TriangleAlert,
   X,
 } from "lucide-react";
 import {
   getDashboardIntelligence,
-  getDashboardOverview,
   generateReport,
 } from "@/lib/api";
-import type { DashboardOverview, DashboardIntelligenceItem } from "@/lib/api";
+import type { DashboardIntelligenceItem } from "@/lib/api";
 import { formatArticleTimestamp, formatLabel } from "@/lib/format";
 import { PublisherLogo } from "@/components/publisher-logo";
 import { Badge, toneForRisk, toneForSentiment } from "@/components/ui/badge";
@@ -30,7 +25,6 @@ import { useRouter } from "next/navigation";
 
 type Props = {
   initialItems: DashboardIntelligenceItem[];
-  initialOverview: DashboardOverview;
 };
 
 
@@ -91,10 +85,9 @@ function getPageNumbers(totalPages: number, current: number) {
   return result;
 }
 
-export function IntelligencePageClient({ initialItems, initialOverview }: Props) {
+export function IntelligencePageClient({ initialItems }: Props) {
   const router = useRouter();
   const [items, setItems] = useState<DashboardIntelligenceItem[]>(initialItems);
-  const [overview, setOverview] = useState<DashboardOverview>(initialOverview);
   const [pageSize, setPageSize] = useState<number>(5);
   const [search, setSearch] = useState("");
   const [riskFilter, setRiskFilter] = useState("All");
@@ -109,11 +102,6 @@ export function IntelligencePageClient({ initialItems, initialOverview }: Props)
   const [featuredArticleId, setFeaturedArticleId] = useState<number | null>(null);
   const [readerArticleId, setReaderArticleId] = useState<number | null>(null);
   const [viewAllOpen, setViewAllOpen] = useState(false);
-
-  const fetchOverview = async () => {
-    const overviewData = await getDashboardOverview();
-    setOverview(overviewData);
-  };
 
   const fetchItems = async () => {
     try {
@@ -133,7 +121,6 @@ export function IntelligencePageClient({ initialItems, initialOverview }: Props)
   useEffect(() => {
     const interval = window.setInterval(() => {
       void fetchItems();
-      void fetchOverview();
     }, 5000);
 
     return () => window.clearInterval(interval);
@@ -203,11 +190,6 @@ export function IntelligencePageClient({ initialItems, initialOverview }: Props)
   const paginatedItems = filteredItems.slice((safePage - 1) * pageSize, safePage * pageSize);
   const featuredItem = filteredItems.find((item) => item.article_id === featuredArticleId) ?? filteredItems[0] ?? null;
 
-  const openOriginalArticle = (url: string | null | undefined) => {
-    if (!url) return;
-    window.open(url, "_blank", "noopener,noreferrer");
-  };
-
   const handleFilterChange = (
     nextSearch?: string, 
     nextRiskFilter?: string, 
@@ -265,37 +247,6 @@ export function IntelligencePageClient({ initialItems, initialOverview }: Props)
       setTimeout(() => setExportState("idle"), 3000);
     }
   };
-
-  const metricCards = [
-    {
-      label: "Total Articles",
-      value: overview.total_articles,
-      tone: "blue",
-      icon: FileText,
-      accent: "bg-primary-soft text-primary",
-    },
-    {
-      label: "Processed Intelligence",
-      value: overview.processed_articles,
-      tone: "violet",
-      icon: BrainCircuit,
-      accent: "bg-primary-soft text-primary",
-    },
-    {
-      label: "High Risk",
-      value: overview.high_risk_items,
-      tone: "red",
-      icon: ShieldAlert,
-      accent: "bg-critical-bg text-critical",
-    },
-    {
-      label: "Critical Risk",
-      value: overview.critical_risk_items,
-      tone: "amber",
-      icon: TriangleAlert,
-      accent: "bg-medium-bg text-medium",
-    },
-  ];
 
   const riskFilters = ["All", "High Risk", "Medium Risk", "Low Risk", "Critical Risk"];
   const topicFilters = ["All", "Regulatory Action", "Fraud Security", "OpenAI", "Other"];

@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, Mock
+from unittest.mock import AsyncMock, MagicMock, Mock
 
 import pytest
 from fastapi.testclient import TestClient
@@ -9,6 +9,35 @@ from app.api.v1 import live
 from app.core.celery_app import celery_app
 from app.core.config import settings
 from app.main import app
+from app.services.live_feed_service import publish_live_event
+
+
+@pytest.mark.asyncio
+async def test_failed_live_event_publish_releases_client(monkeypatch):
+    client = AsyncMock()
+    client.__aenter__.return_value = client
+    client.publish.side_effect = ConnectionError()
+    monkeypatch.setattr("redis.asyncio.from_url", Mock(return_value=client))
+    payload = {"article_id": 1}
+    await publish_live_event("processing_completed", 2, payload)
+    client.__aexit__.assert_awaited_once()
+    assert payload == {"article_id": 1}
+
+
+@pytest.mark.asyncio
+async def test_failed_live_stream_subscription_releases_both_resources(monkeypatch):
+    client = MagicMock()
+    client.__aenter__.return_value = client
+    pubsub = AsyncMock()
+    pubsub.__aenter__.return_value = pubsub
+    pubsub.subscribe.side_effect = ConnectionError()
+    client.pubsub.return_value = pubsub
+    monkeypatch.setattr("redis.asyncio.from_url", Mock(return_value=client))
+    stream = await live.live_stream()
+    with pytest.raises(ConnectionError):
+        await anext(stream.body_iterator)
+    pubsub.__aexit__.assert_awaited_once()
+    client.__aexit__.assert_awaited_once()
 
 
 @pytest.mark.asyncio

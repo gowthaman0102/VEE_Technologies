@@ -23,14 +23,15 @@ def test_llm_factory_uses_configured_model():
     assert provider.model == "qwen2.5:7b"
 
 
-def test_llm_factory_uses_configured_base_url():
+def test_llm_factory_uses_configured_base_url(monkeypatch):
+    monkeypatch.setattr("app.llm.factory.settings.ollama_base_url", "http://ollama.test")
     get_llm_provider.cache_clear()
 
     provider = get_llm_provider()
 
     assert (
         provider.base_url
-        == "http://127.0.0.1:11434"
+        == "http://ollama.test"
     )
 
 

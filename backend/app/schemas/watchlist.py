@@ -1,4 +1,5 @@
 from pydantic import BaseModel, ConfigDict, Field
+from pydantic.experimental.missing_sentinel import MISSING
 
 
 class WatchlistItemCreate(BaseModel):
@@ -9,10 +10,10 @@ class WatchlistItemCreate(BaseModel):
 
 
 class WatchlistItemUpdate(BaseModel):
-    item_type: str | None = Field(default=None, min_length=1, max_length=50)
-    item_name: str | None = Field(default=None, min_length=1, max_length=200)
-    value: str | None = Field(default=None, min_length=1, max_length=500)
-    is_active: bool | None = None
+    item_type: str | MISSING = Field(default=MISSING, min_length=1, max_length=50)
+    item_name: str | MISSING = Field(default=MISSING, min_length=1, max_length=200)
+    value: str | MISSING = Field(default=MISSING, min_length=1, max_length=500)
+    is_active: bool | MISSING = MISSING
 
 
 class WatchlistItemResponse(BaseModel):

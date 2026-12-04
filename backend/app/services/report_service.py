@@ -1375,17 +1375,39 @@ def report_rows(
     return rows
 
 
+def _csv_row_writer(output):
+    writer = csv.writer(output)
+
+    def write_row(values):
+        writer.writerow(
+            "'" + value
+            if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@"))
+            else value
+            for value in values
+        )
+
+    return write_row
+
+
+def _save_report_workbook(workbook, output):
+    # Report values are data. Preserve source text that Excel interprets as a formula.
+    for sheet in workbook.worksheets:
+        for row in sheet.iter_rows():
+            for cell in row:
+                if cell.data_type in {"f", "e"}:
+                    cell.data_type = "s"
+    workbook.save(output)
+
+
 def export_report_csv(
     report_data: dict,
 ) -> bytes:
     output = io.StringIO(
         newline=""
     )
-    writer = csv.writer(
-        output
-    )
+    write_row = _csv_row_writer(output)
 
-    writer.writerow(
+    write_row(
         (
             "row_type",
             "metric_label",
@@ -1406,7 +1428,7 @@ def export_report_csv(
     )
 
     for metric, value in report_rows(report_data):
-        writer.writerow(
+        write_row(
             (
                 "metric",
                 metric,
@@ -1417,7 +1439,7 @@ def export_report_csv(
 
     articles = report_data.get("articles", [])
     for item in articles:
-        writer.writerow(
+        write_row(
             (
                 "article",
                 "",
@@ -2601,9 +2623,7 @@ def export_report_xlsx(
 
     output = io.BytesIO()
 
-    workbook.save(
-        output
-    )
+    _save_report_workbook(workbook, output)
 
     return output.getvalue()
 
@@ -5200,28 +5220,28 @@ def _render_compact_report_xlsx(report_data: dict, template: str) -> bytes:
         empty_message="No risk-assessed stories in this period.",
     )
     output = io.BytesIO()
-    workbook.save(output)
+    _save_report_workbook(workbook, output)
     return output.getvalue()
 
 
 def _render_compact_report_csv(report_data: dict, template: str) -> bytes:
     sections = _compact_report_sections(report_data, template)
     output = io.StringIO(newline="")
-    writer = csv.writer(output)
-    writer.writerow(["record_type", "label", "value", "article_id", "title", "publisher", "risk_level", "risk_score", "url"])
-    writer.writerow(["metadata", "template", sections["title"]])
-    writer.writerow(["metadata", "company", report_data.get("company_name")])
-    writer.writerow(["metadata", "period_start", _csv_value(report_data.get("start_date"))])
-    writer.writerow(["metadata", "period_end", _csv_value(report_data.get("end_date"))])
-    writer.writerow(["metadata", "date_basis", sections["date_basis"]])
+    write_row = _csv_row_writer(output)
+    write_row(["record_type", "label", "value", "article_id", "title", "publisher", "risk_level", "risk_score", "url"])
+    write_row(["metadata", "template", sections["title"]])
+    write_row(["metadata", "company", report_data.get("company_name")])
+    write_row(["metadata", "period_start", _csv_value(report_data.get("start_date"))])
+    write_row(["metadata", "period_end", _csv_value(report_data.get("end_date"))])
+    write_row(["metadata", "date_basis", sections["date_basis"]])
     for label, value in sections["facts"]:
-        writer.writerow(["metric", label, _csv_value(value)])
+        write_row(["metric", label, _csv_value(value)])
     for category, count in sections["impacts"]:
-        writer.writerow(["business_impact", category, count])
+        write_row(["business_impact", category, count])
     for observation in sections["observations"]:
-        writer.writerow(["board_signal", "observation", observation])
+        write_row(["board_signal", "observation", observation])
     for item in sections["stories"]:
-        writer.writerow([
+        write_row([
             "material_story",
             "",
             "",
@@ -5629,7 +5649,7 @@ async def generate_report_batch(
             )
             logger.info(
                 f"Generated search report {batch_id} for company {company_id}: "
-                f"query='{search_query}', mode='{search_mode or 'keyword'}', "
+                f"mode='{search_mode or 'keyword'}', "
                 f"requested article count={len(article_ids) if article_ids else 0}, "
                 f"validated article count={len(report_data.get('articles', []))}, "
                 f"generated formats={selected_formats}"
@@ -6083,13 +6103,13 @@ def _filter_intelligence_export_articles(
 
 def render_article_list_csv(report_data: dict) -> bytes:
     output = io.StringIO()
-    writer = csv.writer(output)
-    writer.writerow([
+    write_row = _csv_row_writer(output)
+    write_row([
         "Article ID", "Title", "URL", "Publisher", "Published At",
         "Collected At", "Business Impact", "Sentiment", "Risk Level", "Risk Score",
     ])
     for a in report_data.get("articles", []):
-        writer.writerow([
+        write_row([
             a.get("article_id", ""),
             a.get("headline") or a.get("title", ""),
             a.get("url", ""),
@@ -6126,7 +6146,7 @@ def render_article_list_xlsx(report_data: dict) -> bytes:
             article.get("risk_level", ""),
             article.get("risk_score", ""),
         ])
-    workbook.save(output)
+    _save_report_workbook(workbook, output)
     return output.getvalue()
 
 def render_article_list_pdf(report_data: dict) -> bytes:

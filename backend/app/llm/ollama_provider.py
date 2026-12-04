@@ -53,17 +53,14 @@ class OllamaLLMProvider(LLMProvider):
 
             data = response.json()
 
-        text = str(
-            data.get("response", "")
-        ).strip()
-
-        if not text:
+        text = data.get("response") if isinstance(data, dict) else None
+        if not isinstance(text, str) or not text.strip():
             raise ValueError(
                 "Ollama returned an empty response."
             )
 
         return LLMResult(
-            text=text,
+            text=text.strip(),
             model=str(
                 data.get("model", self.model)
             ),

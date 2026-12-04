@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import smtplib
+import ssl
 from email.message import EmailMessage
 from typing import Sequence
 
@@ -78,7 +79,7 @@ async def send_report_batch_email(
             timeout=settings.report_email_timeout_seconds,
         ) as client:
             if settings.report_email_starttls:
-                client.starttls()
+                client.starttls(context=ssl.create_default_context())
             if settings.report_email_smtp_username and settings.report_email_smtp_password:
                 client.login(
                     settings.report_email_smtp_username,

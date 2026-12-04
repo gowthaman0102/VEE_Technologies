@@ -1,6 +1,7 @@
 ﻿from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+import httpx
 
 from app.models.alert import Alert
 from app.services.alert_delivery_service import (
@@ -9,6 +10,7 @@ from app.services.alert_delivery_service import (
 )
 from app.services.slack_alert_service import (
     SlackDeliveryResult,
+    send_alert_to_slack,
 )
 
 
@@ -29,6 +31,30 @@ def make_alert() -> Alert:
         last_error=None,
         requires_immediate_delivery=False,
     )
+
+
+@pytest.mark.asyncio
+async def test_delivered_alert_is_not_sent_again():
+    alert = make_alert()
+    alert.delivery_status = "delivered"
+    db = AsyncMock()
+    db.execute.return_value = MagicMock()
+    db.execute.return_value.scalar_one_or_none.return_value = alert
+    with patch("app.services.alert_delivery_service.send_alert_to_slack", new_callable=AsyncMock) as send:
+        assert await deliver_alert(db, alert_id=alert.id) is alert
+    send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_slack_failure_omits_webhook(monkeypatch):
+    webhook = "https://example.invalid/test-secret"
+    client = AsyncMock()
+    client.post.side_effect = httpx.ConnectError(f"Connection failed to {webhook}")
+    monkeypatch.setattr("app.services.slack_alert_service.settings.slack_webhook_url", webhook)
+    with patch("app.services.slack_alert_service.httpx.AsyncClient") as factory:
+        factory.return_value.__aenter__.return_value = client
+        result = await send_alert_to_slack(alert=make_alert())
+    assert result.error == "Slack request failed (ConnectError)."
 
 
 @pytest.mark.asyncio

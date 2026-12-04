@@ -104,8 +104,9 @@ async def _report_exists_for_period(
     report_scope: str,
     period_start: datetime,
     period_end: datetime,
+    schedule_id: int | None = None,
 ) -> bool:
-    existing_id = await db.scalar(
+    statement = (
         select(GeneratedReport.id)
         .where(
             GeneratedReport.company_id == company_id,
@@ -117,6 +118,9 @@ async def _report_exists_for_period(
         )
         .limit(1)
     )
+    if schedule_id is not None:
+        statement = statement.where(GeneratedReport.schedule_id == schedule_id)
+    existing_id = await db.scalar(statement)
     return existing_id is not None
 
 
@@ -361,6 +365,7 @@ async def _run_due_report_schedules() -> dict:
                         report_scope=spec["report_scope"],
                         period_start=start,
                         period_end=end,
+                        schedule_id=spec["id"],
                     ):
                         continue
                     is_stale = (now - ensure_utc(end)) > timedelta(hours=24)

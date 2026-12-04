@@ -369,8 +369,8 @@ async def upload_analytics_snapshot(
         raise HTTPException(404, "Company was not found")
 
     try:
-        start_dt = datetime.fromisoformat(period_start)
-        end_dt = datetime.fromisoformat(period_end)
+        start_dt = _as_utc(datetime.fromisoformat(period_start))
+        end_dt = _as_utc(datetime.fromisoformat(period_end))
     except ValueError as exc:
         raise HTTPException(422, "Snapshot period is invalid") from exc
     if end_dt <= start_dt:

@@ -6,23 +6,19 @@ import pytest
 from app.tasks import ingestion_tasks
 
 
+@pytest.fixture(autouse=True)
+def isolate_ingestion_io(monkeypatch):
+    client = AsyncMock()
+    client.set.return_value = True
+    monkeypatch.setattr(ingestion_tasks.redis, "from_url", lambda url: client)
+    monkeypatch.setattr(ingestion_tasks, "publish_live_event", AsyncMock())
+    return client
+
+
 class FakeSession:
-    def add(self, *args, **kwargs): pass
-    async def commit(self): pass
-    async def refresh(self, *args, **kwargs): pass
-    async def execute(self, *args, **kwargs): return AsyncMock(scalars=lambda: AsyncMock(all=lambda: []))()
-    def add(self, *args, **kwargs):
-        pass
-
-    async def commit(self):
-        pass
-        
-    async def refresh(self, *args, **kwargs):
-        pass
-
-    async def execute(self, *args, **kwargs):
-        from unittest.mock import AsyncMock
-        return AsyncMock(scalars=lambda: AsyncMock(all=lambda: []))()
+    add = Mock()
+    commit = AsyncMock()
+    refresh = AsyncMock()
 
     async def __aenter__(self):
         return self

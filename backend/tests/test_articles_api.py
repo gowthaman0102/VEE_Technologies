@@ -97,6 +97,7 @@ def test_get_article(
         article_id=25
     )
 
+    monkeypatch.setattr(articles, "get_active_company_profile", AsyncMock(return_value=None))
     get_mock = AsyncMock(
         return_value=article
     )

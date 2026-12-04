@@ -2,6 +2,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.ingestion.filters import ensure_utc
+
 
 class SearchFilters(BaseModel):
     start: datetime | None = None
@@ -61,6 +63,11 @@ class SearchFilters(BaseModel):
         normalized = value.strip()
 
         return normalized or None
+
+    @field_validator("start", "end")
+    @classmethod
+    def normalize_time(cls, value: datetime | None) -> datetime | None:
+        return ensure_utc(value) if value is not None else None
 
     @model_validator(mode="after")
     def validate_time_window(self) -> "SearchFilters":

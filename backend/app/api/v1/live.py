@@ -175,11 +175,8 @@ async def live_stream():
         import redis.asyncio as redis
         from app.core.config import settings
         
-        redis_client = redis.from_url(settings.redis_url)
-        pubsub = redis_client.pubsub()
-        await pubsub.subscribe("nova:live_events")
-        
-        try:
+        async with redis.from_url(settings.redis_url) as redis_client, redis_client.pubsub() as pubsub:
+            await pubsub.subscribe("nova:live_events")
             while True:
                 # Poll pubsub
                 message = await pubsub.get_message(ignore_subscribe_messages=True, timeout=1.0)
@@ -194,9 +191,6 @@ async def live_stream():
                 
                 # Yield heartbeat every 2 seconds if no other messages
                 yield _format_sse("heartbeat", json.dumps({"timestamp": datetime.now(timezone.utc).isoformat()}))
-        finally:
-            await pubsub.unsubscribe("nova:live_events")
-            await redis_client.close()
 
     return StreamingResponse(
         event_generator(),

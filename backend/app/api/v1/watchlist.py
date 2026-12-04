@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
+from app.ingestion.filters import ensure_utc
 from app.schemas.watchlist import (
     WatchlistDeleteResponse,
     WatchlistItemCreate,
@@ -37,6 +38,10 @@ async def read_watchlist_matches(
     limit: int = Query(default=100, ge=1, le=500),
     db: AsyncSession = Depends(get_db),
 ) -> WatchlistMatchListResponse:
+    if start is not None:
+        start = ensure_utc(start)
+    if end is not None:
+        end = ensure_utc(end)
     if (
         start is not None
         and end is not None

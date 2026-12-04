@@ -59,7 +59,7 @@ async def send_alert_to_slack(
         return SlackDeliveryResult(
             delivered=False,
             status_code=None,
-            error=str(exc),
+            error=f"Slack request failed ({type(exc).__name__}).",
         )
 
     if 200 <= response.status_code < 300:

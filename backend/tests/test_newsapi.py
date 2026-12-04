@@ -18,7 +18,7 @@ class FakeAsyncClient:
     payload = {}
 
     def __init__(self, *args, **kwargs):
-        self.timeout = kwargs.get("timeout")
+        assert kwargs["headers"]["X-Api-Key"] == "test-key"
 
     async def __aenter__(self):
         return self
@@ -28,6 +28,7 @@ class FakeAsyncClient:
 
     async def get(self, url, params=None):
         self.url = url
+        assert "apiKey" not in params
         self.params = params
         return FakeResponse(self.payload)
 

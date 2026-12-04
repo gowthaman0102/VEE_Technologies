@@ -1,9 +1,11 @@
-import asyncio
-from sqlalchemy.ext.asyncio import create_async_engine
-from sqlalchemy import text
-async def change_pwd():
-    engine = create_async_engine('postgresql+asyncpg://media_user:change_me@localhost:5432/media_intelligence')
-    async with engine.begin() as conn:
-        await conn.execute(text("ALTER USER media_user WITH PASSWORD 'VeeMediaDev_2026';"))
-        print('Password updated')
-asyncio.run(change_pwd())
+"""Interactively rotate the local development role using PostgreSQL's client."""
+
+import subprocess
+
+
+if __name__ == "__main__":
+    subprocess.run(
+        ["psql", "-X", "-h", "localhost", "-p", "5432", "-U", "media_user",
+         "-d", "media_intelligence", "-c", r"\password media_user"],
+        check=True,
+    )

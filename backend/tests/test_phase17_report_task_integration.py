@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
@@ -15,6 +16,20 @@ class FakeScalars:
                 is_active=True,
             )
         ]
+
+
+@pytest.mark.asyncio
+async def test_report_existence_is_scoped_to_requested_schedule():
+    db = AsyncMock()
+    db.scalar.return_value = None
+    exists = await report_tasks._report_exists_for_period(
+        db, company_id=2, report_type="daily", report_scope="standard",
+        period_start=datetime(2026, 9, 1, tzinfo=timezone.utc),
+        period_end=datetime(2026, 9, 2, tzinfo=timezone.utc), schedule_id=7,
+    )
+    assert not exists
+    sql = str(db.scalar.await_args.args[0].compile(compile_kwargs={"literal_binds": True}))
+    assert "generated_reports.schedule_id = 7" in sql
 
 
 class FakeResult:

@@ -1,5 +1,7 @@
 ﻿from types import SimpleNamespace
 
+from unittest.mock import AsyncMock
+
 import pytest
 
 from app.tasks import intelligence_tasks
@@ -23,6 +25,8 @@ async def test_intelligence_pipeline_order(
     monkeypatch,
 ):
     calls = []
+    publish = AsyncMock()
+    monkeypatch.setattr("app.services.live_feed_service.publish_live_event", publish)
 
     async def fake_cluster(
         db,
@@ -249,3 +253,4 @@ async def test_intelligence_pipeline_order(
     assert result["risk_level"] == "low"
 
     assert result["alert_created"] is False
+    publish.assert_awaited_once_with("processing_completed", 2, {"article_id": result["article_id"]})

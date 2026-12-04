@@ -52,6 +52,7 @@ class NewsAPICollector(BaseCollector):
 
         async with httpx.AsyncClient(
             timeout=self.timeout,
+            headers={"X-Api-Key": self.api_key},
         ) as client:
             for page in range(1, pages_to_fetch + 1):
                 params: dict[str, str | int] = {
@@ -59,7 +60,6 @@ class NewsAPICollector(BaseCollector):
                     "language": self.language,
                     "sortBy": "publishedAt",
                     "pageSize": self.page_size,
-                    "apiKey": self.api_key,
                 }
                 if use_window:
                     params["page"] = page

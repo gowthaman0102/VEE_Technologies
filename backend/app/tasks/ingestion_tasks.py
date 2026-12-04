@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from uuid import uuid4
 from datetime import datetime, timedelta, timezone
 
 import redis.asyncio as redis
@@ -27,6 +28,15 @@ from app.services.live_feed_service import publish_live_event
 logger = logging.getLogger(__name__)
 
 
+async def _release_owned_lock(client, key, token):
+    # A slow task may finish after its lease expires and another task acquires it.
+    await client.eval(
+        "if redis.call('get', KEYS[1]) == ARGV[1] then "
+        "return redis.call('del', KEYS[1]) else return 0 end",
+        1, key, token,
+    )
+
+
 async def _get_ingestion_sources(db, company_id: int):
     try:
         config = await get_client_config(db, company_id)
@@ -52,10 +62,11 @@ async def _run_live_ingestion() -> dict:
         is_real_db = isinstance(db, AsyncSession)
 
         redis_client = redis.from_url(settings.redis_url)
+        token = uuid4().hex
         acquired = False
         acquired_source_locks: list[str] = []
         try:
-            acquired = await redis_client.set(lock_key, "1", nx=True, ex=240)
+            acquired = await redis_client.set(lock_key, token, nx=True, ex=240)
             if not acquired:
                 return {"status": "skipped", "reason": "lock_active"}
 
@@ -92,7 +103,7 @@ async def _run_live_ingestion() -> dict:
                     for source in sources:
                         source_lock = f"nova:ingestion:lock:{company_id}:{source.key}"
                         src_acquired = await redis_client.set(
-                            source_lock, "1", nx=True, ex=240
+                            source_lock, token, nx=True, ex=240
                         )
                         if not src_acquired:
                             logger.info(
@@ -208,9 +219,9 @@ async def _run_live_ingestion() -> dict:
                 raise e
         finally:
             for src_lock in acquired_source_locks:
-                await redis_client.delete(src_lock)
+                await _release_owned_lock(redis_client, src_lock, token)
             if acquired:
-                await redis_client.delete(lock_key)
+                await _release_owned_lock(redis_client, lock_key, token)
             await redis_client.close()
 
 
@@ -227,9 +238,10 @@ async def _run_catch_up(
         company_id = profile.company_id
         lock_key = f"nova:catchup:lock:{company_id}"
         redis_client = redis.from_url(settings.redis_url)
+        token = uuid4().hex
         acquired = False
         try:
-            acquired = await redis_client.set(lock_key, "1", nx=True, ex=120)
+            acquired = await redis_client.set(lock_key, token, nx=True, ex=120)
             if not acquired:
                 return {"status": "skipped", "reason": "catchup_lock_active"}
 
@@ -282,7 +294,7 @@ async def _run_catch_up(
             }
         finally:
             if acquired:
-                await redis_client.delete(lock_key)
+                await _release_owned_lock(redis_client, lock_key, token)
             await redis_client.close()
 
 
@@ -300,9 +312,10 @@ async def _run_catch_up_window(
     redis_client = redis.from_url(settings.redis_url)
     lock_key = f"nova:ingestion:lock:{company_id}:{source_key}"
     inflight_key = f"nova:catchup:inflight:{company_id}:{source_key}"
+    token = uuid4().hex
     acquired = False
     try:
-        acquired = await redis_client.set(lock_key, "1", nx=True, ex=300)
+        acquired = await redis_client.set(lock_key, token, nx=True, ex=300)
         if not acquired:
             raise RuntimeError(f"Ingestion lock active for {company_id}:{source_key}")
 
@@ -368,7 +381,7 @@ async def _run_catch_up_window(
             }
     finally:
         if acquired:
-            await redis_client.delete(lock_key)
+            await _release_owned_lock(redis_client, lock_key, token)
         await redis_client.close()
 
 

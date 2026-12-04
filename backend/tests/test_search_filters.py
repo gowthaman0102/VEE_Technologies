@@ -109,3 +109,9 @@ def test_search_filters_rejects_invalid_cluster_id():
         SearchFilters(
             event_cluster_id=0,
         )
+
+
+def test_search_filters_normalizes_mixed_timezones():
+    filters = SearchFilters(start="2026-09-01", end="2026-09-02T02:00:00+02:00")
+    assert filters.start == datetime(2026, 9, 1, tzinfo=timezone.utc)
+    assert filters.end == datetime(2026, 9, 2, tzinfo=timezone.utc)

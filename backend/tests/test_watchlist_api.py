@@ -1,10 +1,27 @@
 from unittest.mock import AsyncMock
 
+import pytest
+
 from fastapi.testclient import TestClient
 
 from app.main import app
 
 client = TestClient(app)
+
+
+@pytest.mark.parametrize("field", ["item_type", "item_name", "value", "is_active"])
+def test_watchlist_patch_rejects_explicit_null(monkeypatch, field):
+    update = AsyncMock()
+    monkeypatch.setattr("app.api.v1.watchlist.update_watchlist_item", update)
+    assert client.patch("/api/v1/watchlist/10", json={field: None}).status_code == 422
+    update.assert_not_awaited()
+
+
+def test_watchlist_patch_preserves_omitted_fields(monkeypatch):
+    update = AsyncMock(return_value=None)
+    monkeypatch.setattr("app.api.v1.watchlist.update_watchlist_item", update)
+    assert client.patch("/api/v1/watchlist/10", json={"is_active": False}).status_code == 404
+    assert update.await_args.kwargs["values"] == {"is_active": False}
 
 
 def test_get_watchlist(monkeypatch):
@@ -168,7 +185,7 @@ def test_get_watchlist_matches_passes_time_window(
         (
             "/api/v1/watchlist/matches"
             "?company_id=2"
-            "&start=2026-09-01T00:00:00Z"
+            "&start=2026-09-01T00:00:00"
             "&end=2026-09-17T00:00:00Z"
         )
     )
@@ -177,7 +194,7 @@ def test_get_watchlist_matches_passes_time_window(
 
     kwargs = match_mock.await_args.kwargs
 
-    assert kwargs["start"] is not None
+    assert kwargs["start"].isoformat() == "2026-09-01T00:00:00+00:00"
     assert kwargs["end"] is not None
 
 

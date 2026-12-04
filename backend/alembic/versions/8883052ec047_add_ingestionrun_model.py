@@ -9,7 +9,6 @@ from typing import Sequence, Union
 
 from alembic import op
 import sqlalchemy as sa
-from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = '8883052ec047'
@@ -37,11 +36,6 @@ def upgrade() -> None:
     sa.PrimaryKeyConstraint('id')
     )
     op.create_index(op.f('ix_ingestion_runs_company_id'), 'ingestion_runs', ['company_id'], unique=False)
-    op.drop_index(op.f('ix_company_locations_company_id'), table_name='company_locations')
-    op.drop_table('company_locations')
-    op.drop_index(op.f('ix_articles_publisher_country'), table_name='articles')
-    op.drop_column('articles', 'publisher_country_resolution')
-    op.drop_column('articles', 'publisher_country')
     op.drop_constraint(op.f('company_configurations_company_id_key'), 'company_configurations', type_='unique')
     op.drop_index(op.f('ix_company_configurations_company_id'), table_name='company_configurations')
     op.create_index(op.f('ix_company_configurations_company_id'), 'company_configurations', ['company_id'], unique=True)
@@ -54,26 +48,6 @@ def downgrade() -> None:
     op.drop_index(op.f('ix_company_configurations_company_id'), table_name='company_configurations')
     op.create_index(op.f('ix_company_configurations_company_id'), 'company_configurations', ['company_id'], unique=False)
     op.create_unique_constraint(op.f('company_configurations_company_id_key'), 'company_configurations', ['company_id'], postgresql_nulls_not_distinct=False)
-    op.add_column('articles', sa.Column('publisher_country', sa.VARCHAR(length=120), autoincrement=False, nullable=True))
-    op.add_column('articles', sa.Column('publisher_country_resolution', sa.VARCHAR(length=60), autoincrement=False, nullable=True))
-    op.create_index(op.f('ix_articles_publisher_country'), 'articles', ['publisher_country'], unique=False)
-    op.create_table('company_locations',
-    sa.Column('id', sa.INTEGER(), autoincrement=True, nullable=False),
-    sa.Column('company_id', sa.INTEGER(), autoincrement=False, nullable=False),
-    sa.Column('location_type', sa.VARCHAR(length=30), autoincrement=False, nullable=False),
-    sa.Column('name', sa.VARCHAR(length=200), autoincrement=False, nullable=False),
-    sa.Column('city', sa.VARCHAR(length=120), autoincrement=False, nullable=False),
-    sa.Column('region', sa.VARCHAR(length=120), autoincrement=False, nullable=True),
-    sa.Column('country', sa.VARCHAR(length=120), autoincrement=False, nullable=False),
-    sa.Column('latitude', sa.DOUBLE_PRECISION(precision=53), autoincrement=False, nullable=False),
-    sa.Column('longitude', sa.DOUBLE_PRECISION(precision=53), autoincrement=False, nullable=False),
-    sa.Column('verified', sa.BOOLEAN(), server_default=sa.text('false'), autoincrement=False, nullable=False),
-    sa.Column('source', sa.TEXT(), autoincrement=False, nullable=True),
-    sa.Column('created_at', postgresql.TIMESTAMP(timezone=True), server_default=sa.text('now()'), autoincrement=False, nullable=False),
-    sa.ForeignKeyConstraint(['company_id'], ['companies.id'], name=op.f('company_locations_company_id_fkey'), ondelete='CASCADE'),
-    sa.PrimaryKeyConstraint('id', name=op.f('company_locations_pkey'))
-    )
-    op.create_index(op.f('ix_company_locations_company_id'), 'company_locations', ['company_id'], unique=False)
     op.drop_index(op.f('ix_ingestion_runs_company_id'), table_name='ingestion_runs')
     op.drop_table('ingestion_runs')
     # ### end Alembic commands ###
