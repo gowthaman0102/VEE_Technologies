@@ -22,6 +22,8 @@ Real-time AI-powered news monitoring and crisis intelligence prototype.
 
 ## Run locally on Windows
 
+Keep API access restricted to trusted operators. The API has no application-level authentication or tenant authorization.
+
 Start the application with `.\start-media-intelligence.ps1`. The launcher waits for the API and dashboard before reporting readiness.
 
 Opening or returning to the dashboard queues an immediate live ingestion run. Celery Beat continues polling at the configured interval (60 seconds by default), and the dashboard refreshes its data when a poll completes. Poll tasks expire after one interval if the worker is busy, preventing stale scheduled or on-open polls from accumulating behind longer-running ingestion.

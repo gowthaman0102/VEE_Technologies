@@ -1,5 +1,5 @@
 # Start Redis portable
-$redisPath = "D:\VEE_Technologies\redis\redis-server.exe"
+$redisPath = Join-Path $PSScriptRoot "redis\redis-server.exe"
 
 if (Test-Path $redisPath) {
     Write-Host "Starting Redis server..." -ForegroundColor Green
@@ -7,7 +7,7 @@ if (Test-Path $redisPath) {
     Start-Sleep -Seconds 2
     
     # Test connection
-    $test = & "D:\VEE_Technologies\redis\redis-cli.exe" ping 2>$null
+    $test = & (Join-Path $PSScriptRoot "redis\redis-cli.exe") ping 2>$null
     if ($test -eq "PONG") {
         Write-Host "[READY] Redis is running on 127.0.0.1:6379" -ForegroundColor Green
     } else {
@@ -15,5 +15,5 @@ if (Test-Path $redisPath) {
     }
 } else {
     Write-Host "[ERROR] Redis not found at $redisPath" -ForegroundColor Red
-    Write-Host "Please extract redis.zip to D:\VEE_Technologies\redis\" -ForegroundColor Yellow
+    Write-Host "Restore the tracked redis directory from this repository." -ForegroundColor Yellow
 }
