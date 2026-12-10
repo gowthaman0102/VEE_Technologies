@@ -23,7 +23,7 @@ export function Sidebar() {
               key={item.href}
               href={item.href}
               aria-current={isActive ? "page" : undefined}
-              className={`relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors duration-150 ${
+              className={`relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium nova-nav ${
                 isActive
                   ? "before:absolute before:left-0 before:h-5 before:w-[3px] before:rounded-r-full before:bg-white bg-sidebar-active font-semibold shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]"
                   : "hover:bg-white/[0.06]"

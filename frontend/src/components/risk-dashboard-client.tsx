@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import {
   
   ChevronRight,
@@ -12,8 +12,8 @@ import {
   
 } from "lucide-react";
 
-import { DashboardRiskAnalytics, getDashboardRiskAnalytics, getRiskTrend, getDashboardIntelligence, getCompanyConfiguration, getActiveCompany } from "@/lib/api";
-import type { RiskTrendResponse, DashboardIntelligenceResponse, ClientConfiguration } from "@/lib/api";
+import { DashboardRiskAnalytics, getDashboardRiskAnalytics, getRiskTrend, getEscalationHistory, getCompanyConfiguration, getActiveCompany } from "@/lib/api";
+import type { RiskTrendResponse, EscalationHistoryItem, ClientConfiguration } from "@/lib/api";
 import { RiskScoreTrendCard } from "./risk-score-trend-card";
 import { EscalationHistoryCard } from "./escalation-history-card";
 import { AlertThresholdConfigCard } from "./alert-threshold-config-card";
@@ -392,9 +392,9 @@ export function RiskDashboardClient({ initialData }: { initialData: DashboardRis
   const [trendError, setTrendError] = useState(false);
   const [trendUpdating, setTrendUpdating] = useState(false);
 
-  const [intelItems, setIntelItems] = useState<DashboardIntelligenceResponse | null>(null);
+  const [intelItems, setIntelItems] = useState<EscalationHistoryItem[] | null>(null);
   const [intelError, setIntelError] = useState(false);
-  const [intelUpdating, setIntelUpdating] = useState(false);
+  const [intelUpdating, setIntelUpdating] = useState(true);
 
   const [config, setConfig] = useState<ClientConfiguration | null>(null);
 
@@ -409,11 +409,15 @@ export function RiskDashboardClient({ initialData }: { initialData: DashboardRis
   }
 
   // ── Fetch risk trend (called when range changes or on auto-refresh) ────────
-  const fetchRiskTrend = useCallback(async (range: "7D" | "30D" | "90D") => {
+  const trendRequest = useRef(0);
+  const [seriesArrival, setSeriesArrival] = useState(0);
+  const fetchRiskTrend = useCallback(async (range: "7D" | "30D" | "90D", explicit = false) => {
+    const request = ++trendRequest.current;
     setTrendUpdating(true);
     try {
       const { start, end } = getRangeDates(range);
       const result = await getRiskTrend(start, end);
+      setSeriesArrival(explicit && request === trendRequest.current && result.series.length ? request : 0);
       setRiskTrend(result);
       setTrendError(false);
     } catch {
@@ -427,7 +431,7 @@ export function RiskDashboardClient({ initialData }: { initialData: DashboardRis
   const fetchIntel = useCallback(async () => {
     setIntelUpdating(true);
     try {
-      const result = await getDashboardIntelligence(50);
+      const result = await getEscalationHistory();
       setIntelItems(result);
       setIntelError(false);
     } catch {
@@ -438,12 +442,14 @@ export function RiskDashboardClient({ initialData }: { initialData: DashboardRis
   }, []);
 
   // ── Fetch config on mount ─────────────────────────────────────────────────
+  const [configError, setConfigError] = useState(false);
   const fetchConfig = useCallback(async () => {
     try {
       const activeCompany = await getActiveCompany();
       const cfg = await getCompanyConfiguration(activeCompany.id);
       setConfig(cfg);
-    } catch { /* leave null */ }
+      setConfigError(false);
+    } catch { setConfigError(true); }
   }, []);
 
   // ── Initial loads ─────────────────────────────────────────────────────────
@@ -459,8 +465,8 @@ export function RiskDashboardClient({ initialData }: { initialData: DashboardRis
   // ── Re-fetch trend when range changes ────────────────────────────────────
   const handleRangeChange = useCallback((range: "7D" | "30D" | "90D") => {
     setTrendRange(range);
-    void fetchRiskTrend(range);
-  }, [fetchRiskTrend]);
+    void fetchRiskTrend(range, range !== trendRange);
+  }, [fetchRiskTrend, trendRange]);
 
   // ── Shared 60-second auto-refresh for addon sections ─────────────────────
   useAutoRefresh(async () => {
@@ -610,6 +616,7 @@ export function RiskDashboardClient({ initialData }: { initialData: DashboardRis
         {/* ── Section 1: Risk Score Trend ──────────────────────────────── */}
         <RiskScoreTrendCard
           data={riskTrend}
+          arrival={seriesArrival}
           range={trendRange}
           onRangeChange={handleRangeChange}
           highThreshold={config?.risk.high_threshold ?? 65}
@@ -620,18 +627,19 @@ export function RiskDashboardClient({ initialData }: { initialData: DashboardRis
         {/* ── Sections 2 & 3: Escalation History + Alert Threshold Config side-by-side */}
         <div className="grid gap-5 xl:grid-cols-2">
           <EscalationHistoryCard
-            items={intelItems?.items ?? []}
+            items={intelItems ?? []}
+            onRetry={fetchIntel}
             error={intelError}
             isUpdating={intelUpdating}
           />
           {config ? (
-            <AlertThresholdConfigCard
+            <AlertThresholdConfigCard key={config.company_id}
               config={config}
-              onSaved={(newConfig) => setConfig(newConfig)}
+              onSaved={(newConfig) => setConfig(current => current?.company_id === newConfig.company_id ? newConfig : current)}
             />
           ) : (
             <section className="overflow-hidden rounded-[14px] border border-border bg-surface shadow-[0_4px_18px_rgba(28,23,52,0.06)] flex items-center justify-center py-16">
-              <p className="text-[14px] text-muted">Loading threshold configuration…</p>
+              {configError ? <button onClick={fetchConfig}>Configuration unavailable. Retry</button> : <p className="text-[14px] text-muted">Loading threshold configuration...</p>}
             </section>
           )}
         </div>

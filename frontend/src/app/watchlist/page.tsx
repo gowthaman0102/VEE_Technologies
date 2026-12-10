@@ -48,7 +48,7 @@ function getCategoryIcon(name: string): ReactNode {
 
 function Toggle({ active, onChange, label }: { active: boolean; onChange: () => void; label: string }) {
   return <button type="button" role="switch" aria-checked={active} aria-label={`${active ? "Disable" : "Enable"} ${label}`} onClick={onChange} className={`flex h-7 shrink-0 items-center rounded-full border px-3 text-[10px] font-semibold transition-colors ${active ? "border-primary-border bg-surface text-primary hover:bg-primary-soft" : "border-border bg-surface-raised text-muted hover:border-border-strong hover:text-text"}`}>
-    <span>{active ? "Enabled" : "Disabled"}</span>
+    <span aria-hidden="true" className="nova-switch" /><span>{active ? "Enabled" : "Disabled"}</span>
   </button>;
 }
 

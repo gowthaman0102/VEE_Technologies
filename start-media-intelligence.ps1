@@ -163,11 +163,12 @@ if (-not (Test-Port 3000)) {
 
     Write-Host "Starting dashboard..." -ForegroundColor Yellow
 
+
     Start-Process powershell -ArgumentList @(
         "-NoExit",
         "-ExecutionPolicy", "Bypass",
         "-Command",
-        "cd '$frontend'; npm run dev"
+        "cd '$frontend'; npm run dev -- --hostname 127.0.0.1"
     )
 
     Start-Sleep -Seconds 4

@@ -1,0 +1,119 @@
+﻿[issues]
+UNIQUE TypeError: Cannot read properties of null (reading 'opacity')
+    at colorAlpha (webpack-internal:///(app-pages-browser)/./node_modules/three-globe/dist/three-globe.mjs:797:88)
+    at ThreeDigest.updateObj (webpack-internal:///(app-pages-browser)/./node_modules/three-globe/dist/three-globe.mjs:1080:31)
+UNIQUE TypeError: Cannot read properties of null (reading 'opacity')
+    at colorAlpha (webpack-internal:///(app-pages-browser)/./node_modules/three-globe/dist/three-globe.mjs:797:88)
+    at eval (webpack-internal:///(app-pages-browser)/./node_modules/three-globe/dist/three-globe.mjs:3431:52)
+ISSUE Runtime TypeError
+Cannot read properties of null (reading 'opacity')
+ISSUE Runtime TypeError
+Cannot read properties of null (reading 'opacity')
+ISSUE Console TypeError
+globeRef.current.globeMaterial is not a function
+src\components\coverage-globe.tsx (179:43) @ Object.onGlobeReady
+src\components\coverage-globe.tsx (179:43)
+[globe]
+HQ OpenAI Headquarters
+Click for details line [105, 82, 71.5669937133789, 229.5601348876953]
+zoom [105, 82, 71.5669937133789, 229.5601348876953] [105, 82, 63.157222747802734, 228.27613830566406]
+behind True
+mobile OpenAI Headquarters
+Click for details [105, 82, 40.566993713378906, 229.5601348876953]
+revisit OpenAI Headquarters
+Click for details
+[globe-prod]
+HQ OpenAI Headquarters
+Click for details line [105, 82, 71.5669937133789, 229.5601348876953]
+zoom [105, 82, 71.5669937133789, 229.5601348876953] [105, 82, 63.15671157836914, 228.28973388671875]
+behind True
+mobile OpenAI Headquarters
+Click for details [105, 82, 30.68306541442871, 229.5601348876953]
+revisit OpenAI Headquarters
+Click for details
+[risk-dev-final]
+START [100, 99, 57] {'medium_threshold': 57, 'high_threshold': 99, 'critical_threshold': 100}
+SAVE 200 {"risk":{"critical_threshold":100,"high_threshold":99,"medium_threshold":57}}
+STORED {"medium_threshold": 57, "high_threshold": 99, "critical_threshold": 100}
+FRESH [100, 99, 57]
+SAVE 200 {"risk":{"critical_threshold":100,"high_threshold":99,"medium_threshold":56}}
+STORED {"medium_threshold": 56, "high_threshold": 99, "critical_threshold": 100}
+FRESH [100, 99, 56]
+SAVE 200 {"risk":{"critical_threshold":100,"high_threshold":99,"medium_threshold":56}}
+INVALID [100, 99, 99] 422
+INVALID [101, 99, 56] 422
+INVALID [100, 99, -1] 422
+SAVE 503 {"risk":{"critical_threshold":100,"high_threshold":99,"medium_threshold":55}}
+SAVE 200 {"risk":{"critical_threshold":100,"high_threshold":99,"medium_threshold":55}}
+NONQUALIFY {'action': 'monitor', 'requires_human_review': False, 'requires_immediate_alert': False}
+SAVE 200 {"risk":{"critical_threshold":80,"high_threshold":60,"medium_threshold":40}}
+QUALIFY {'action': 'escalate', 'requires_human_review': True, 'requires_immediate_alert': True}
+HISTORY {'article_id': 829, 'title': "Researchers report using Anthropic's Claude to hack OpenAI's ChatGPT - CBS News", 'risk_level': 'critical', 'escalation_action': 'escalate', 'updated_at': '2026-12-05T11:04:35.566167Z'}
+STORED EVENT {'id': 552, 'article_id': 829, 'company_id': 3, 'risk_level': 'critical', 'updated_at': '2026-12-05T11:04:35.566167Z', 'escalation_action': 'escalate'}
+REPEAT SQL COUNT 1
+HISTORY RETRY PASS
+RESTORE 200 {'medium_threshold': 57, 'high_threshold': 99, 'critical_threshold': 100}
+[risk-prod]
+START [100, 99, 57] {'medium_threshold': 57, 'high_threshold': 99, 'critical_threshold': 100}
+SAVE 200 {"risk":{"critical_threshold":100,"high_threshold":99,"medium_threshold":57}}
+STORED {"medium_threshold": 57, "high_threshold": 99, "critical_threshold": 100}
+FRESH [100, 99, 57]
+SAVE 200 {"risk":{"critical_threshold":100,"high_threshold":99,"medium_threshold":56}}
+STORED {"medium_threshold": 56, "high_threshold": 99, "critical_threshold": 100}
+FRESH [100, 99, 56]
+SAVE 200 {"risk":{"critical_threshold":100,"high_threshold":99,"medium_threshold":56}}
+INVALID [100, 99, 99] 422
+INVALID [101, 99, 56] 422
+INVALID [100, 99, -1] 422
+SAVE 503 {"risk":{"critical_threshold":100,"high_threshold":99,"medium_threshold":55}}
+SAVE 200 {"risk":{"critical_threshold":100,"high_threshold":99,"medium_threshold":55}}
+NONQUALIFY {'action': 'monitor', 'requires_human_review': False, 'requires_immediate_alert': False}
+SAVE 200 {"risk":{"critical_threshold":80,"high_threshold":60,"medium_threshold":40}}
+QUALIFY {'action': 'escalate', 'requires_human_review': True, 'requires_immediate_alert': True}
+HISTORY {'article_id': 829, 'title': "Researchers report using Anthropic's Claude to hack OpenAI's ChatGPT - CBS News", 'risk_level': 'critical', 'escalation_action': 'escalate', 'updated_at': '2026-12-05T11:04:10.788919Z'}
+STORED EVENT {'id': 552, 'article_id': 829, 'company_id': 3, 'risk_level': 'critical', 'updated_at': '2026-12-05T11:04:10.788919Z', 'escalation_action': 'escalate'}
+REPEAT SQL COUNT 1
+HISTORY RETRY PASS
+RESTORE 200 {'medium_threshold': 57, 'high_threshold': 99, 'critical_threshold': 100}
+[routes-prod]
+OVERVIEW 2107 AI Stocks Slide And Nasdaq Futures Fall After Report Of OpenAI’s Revenue Woes - Forbes
+READER http://127.0.0.1:8107/api/v1/articles/2213 Disclosures From Anthropic, OpenAI Led to US NSA's Encryption Warnings - marketscreener.com
+ANALYTICS http://127.0.0.1:8107/api/v1/analytics/overview?company_id=3&start=2026-11-28T11%3A02%3A11.269Z&end=2026-12-05T11%3A02%3A11.269Z true {'company_id': 3, 'start': '2026-11-28T11:02:11.269000Z', 'end': '2026-12-05T11:02:11.269000Z', 'total_articles': 111, 'total_events': 93, 'sentiment': {'positive': 12, 'neutral': 52, 'negative': 59},
+SEARCH OpenAI ['query', 'count', 'results'] {'query': 'OpenAI', 'count': 50, 'results': [{'article_id': 2213, 'title': "Disclosures From Anthropic, OpenAI Led to US NSA's Encryption Warnings - marketscreener.com", 'source_name': 'marketscreener.com', 'url': 'https
+SEARCH audit-no-match-716261 ['query', 'count', 'results'] {'query': 'audit-no-match-716261', 'count': 0, 'results': []}
+REPORT 200 {"report_id":256,"status":"success","filename":"company-3-standard-2026-11-23-to-2026-11-30-detailed.pdf","content_type":"application/pdf","error":null,"batch_id":"368a79b8-96fc-488e-9424-bca3fe3ee872"}
+CATEGORY 201 {"id":44,"company_id":3,"name":"Audit monitoring 716261","description":null,"priority":"high","is_active":true}
+CATEGORY consumer Companies OK
+[extra]
+APPLE MISSING HQ no stale dialog/card []
+SECOND HQ FIXTURE FACILITY IMAGE UNAVAILABLE
+SCOPE Apple [] {'medium_threshold': 40, 'high_threshold': 60, 'critical_threshold': 80}
+REPORT DOWNLOAD company-3-standard-2026-11-23-to-2026-11-30-detailed.pdf 7797 b'%PDF-'
+90 DAYS 2026-09-06T11:05:27.073000Z 2026-12-05T11:05:27.073000Z 863
+MOBILE LINKS ['Overview', 'Intelligence', 'Risk Analytics', 'Analytics', 'Search', 'Reports', 'Companies', 'Article Settings']
+MOBILE RISK http://127.0.0.1:3108/risk [390, 390]
+CONFIG read retry PASS
+[extra2]
+DEV BADGE ['Open Next.js Dev Tools']
+DRILLDOWN 200 {'metric': 'immediate_alert', 'value': None, 'total': 129, 'page': 1, 'page_size': 20, 'items': [{'article_id': 829, 'title': "Researchers report using Anthropic's Claude to hack OpenAI's ChatGPT - CBS News", 'source_name': 'CBS News', 'url': 'https://news.google.com/rss/articles/CBMingFBVV95cUxNcHVzSFc2WW9oMDNSWEJTUml
+SEMANTIC 200 {"query":"OpenAI encryption warnings","count":50,"results":[{"article_id":2213,"title":"Disclosures From Anthropic, OpenAI Led to US NSA's Encryption Warnings - marketscreener.com","source_name":"marketscreener.com","url":"https://news.google.com/rss/articles/CBMivwFBVV95cUxPYmN0S3MyenJabHduajlYVjBNN2tBYW9JNFdYV0Y4WkxpdkNLdUpTRUhhMDZOOHhleEoyTnV
+[finish]
+deleted 200
+readback absent
+download 256 company-3-standard-2026-11-23-to-2026-11-30-detailed.pdf 7797
+download 257 company-3-standard-2026-11-23-to-2026-11-30-detailed.xlsx 12984
+download 258 company-3-standard-2026-11-23-to-2026-11-30-detailed.csv 1513
+[reload]
+HARD RELOAD [100, 99, 56]
+HARD RELOAD [100, 99, 57]
+LOADING Escalation history
+Updating...
+POPULATED 10
+[Final production rebuild]
+FRESH [100, 99, 57]
+FRESH [100, 99, 56]
+HISTORY {'article_id': 829, 'title': "Researchers report using Anthropic's Claude to hack OpenAI's ChatGPT - CBS News", 'risk_level': 'critical', 'escalation_action': 'escalate', 'updated_at': '2026-12-06T05:45:56.430948Z'}
+STORED EVENT {'id': 552, 'article_id': 829, 'company_id': 3, 'risk_level': 'critical', 'updated_at': '2026-12-06T05:45:56.430948Z', 'escalation_action': 'escalate'}
+REPEAT SQL COUNT 1
+HISTORY RETRY PASS
+RESTORE 200 {'medium_threshold': 57, 'high_threshold': 99, 'critical_threshold': 100}

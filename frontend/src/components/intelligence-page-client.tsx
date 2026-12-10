@@ -546,7 +546,7 @@ export function IntelligencePageClient({ initialItems }: Props) {
                 {paginatedItems.map((item, index) => {
                   const tags = [item.monitoring_topic, item.event_type].filter(Boolean).slice(0, 2);
                   return (
-                    <div key={item.article_id} className="flex items-start gap-3 border-b border-border px-2 py-3 last:border-b-0 hover:bg-surface-raised">
+                    <div key={item.article_id} className="nova-article hover:border-border-strong focus-within:border-border-strong focus-within:bg-surface-raised flex items-start gap-3 border-b border-border px-2 py-3 last:border-b-0 hover:bg-surface-raised">
                       <div className="w-5 pt-2 text-right text-[12px] font-medium text-muted">{(page - 1) * pageSize + index + 1}</div>
                       <div className="flex shrink-0 pt-1"><PublisherLogo publisherName={item.publisher_name || item.source_name || "Nova Cops"} size={42} className="rounded-[10px]" /></div>
 
@@ -703,7 +703,7 @@ export function IntelligencePageClient({ initialItems }: Props) {
               {filteredItems.map((item, index) => {
                 const tags = [item.monitoring_topic, item.event_type].filter(Boolean).slice(0, 2);
                 return (
-                  <div key={item.article_id} className="flex items-start gap-3 rounded-xl border border-border bg-surface px-3 py-3 hover:bg-surface-raised transition-colors">
+                  <div key={item.article_id} className="nova-article hover:border-border-strong focus-within:border-border-strong focus-within:bg-surface-raised flex items-start gap-3 rounded-xl border border-border bg-surface px-3 py-3 hover:bg-surface-raised transition-colors">
                     <div className="w-6 pt-1 text-right text-[12px] font-medium text-muted">{index + 1}</div>
                     <div className="flex shrink-0 pt-0.5">
                       <PublisherLogo publisherName={item.publisher_name || item.source_name || "Nova Cops"} size={38} className="rounded-[8px]" />

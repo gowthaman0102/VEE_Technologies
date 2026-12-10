@@ -95,13 +95,13 @@ function PriorityTopicCard({ priority, topics, index }: { priority: "high" | "me
           className={`flex items-center gap-1 rounded-md px-2 py-1 text-[13px] font-bold ${styles.iconColor} transition-opacity hover:bg-white/40 hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35`}
         >
           {topics.length} {topics.length === 1 ? "Topic" : "Topics"}
-          <ChevronRight size={16} aria-hidden="true" className={`transition-transform ${expanded ? "rotate-90" : ""}`} />
+          <ChevronRight size={16} aria-hidden="true" className={`nova-chevron ${expanded ? "rotate-180" : ""}`} />
         </button>
       </div>
 
       <ul className="relative z-10 mt-3 flex-1 space-y-1.5">
         {visibleTopics.map((t, i) => (
-          <li key={t} className="flex cursor-default items-start gap-2 text-[12px] font-medium text-text transition-colors hover:text-primary animate-[fadeInUp_0.3s_ease-out_both]" style={{ animationDelay: `${(i * 30)}ms` }}>
+          <li key={t} className={`${i >= 5 ? "nova-detail" : ""} flex cursor-default items-start gap-2 text-[12px] font-medium text-text transition-colors hover:text-primary`}>
             <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${styles.dot}`} aria-hidden="true" />
             {t}
           </li>
@@ -134,6 +134,23 @@ function groupTopics(company: DashboardCompanyItem) {
   return grouped;
 }
 
+function getMarkers(overview: CompanyOverview): CoverageMarker[] {
+  const markers = new Map<string, CoverageMarker>();
+  const records = [...overview.headquarters, ...overview.official_locations.flatMap(group => group.locations)];
+  for (const location of records) {
+    const { latitude, longitude, label, city, country, location_type: locationType } = location;
+    if (!Number.isFinite(latitude) || Math.abs(latitude) > 90 ||
+        !Number.isFinite(longitude) || Math.abs(longitude) > 180) continue;
+    const names = [label, city, country, locationType].map(value => value.trim().toLowerCase());
+    const id = JSON.stringify([...names, latitude, longitude === 180 ? -180 : longitude]);
+    if (markers.has(id)) continue;
+    const isHQ = overview.headquarters.includes(location) || locationType.toLowerCase() === "headquarters";
+    markers.set(id, { id, latitude, longitude, label, city, country, locationType, isHQ,
+      color: isHQ ? "#ffe6a3" : "#b6d9ff", size: isHQ ? 0.85 : 0.55 });
+  }
+  return Array.from(markers.values());
+}
+
 export function CompaniesPageClient({
   initialData,
   initialOverview,
@@ -143,7 +160,7 @@ export function CompaniesPageClient({
 }) {
   const [data, setData] = useState(initialData);
   const [overview, setOverview] = useState(initialOverview);
-  const [selectedLocation, setSelectedLocation] = useState<CoverageMarker | null>(null);
+  const [selection, setSelection] = useState<{ companyId: number; markerId: string } | null>(null);
   
   
   const company = data.items[0];
@@ -151,10 +168,11 @@ export function CompaniesPageClient({
   useAutoRefresh(async () => {
     try {
       const nextData = await getDashboardCompanies();
+      const nextCompany = nextData.items[0];
+      const nextOverview = nextCompany ? await getCompanyOverview(nextCompany.id) : null;
+      if (nextCompany?.id !== company?.id) setSelection(null);
+      setOverview(nextOverview);
       setData(nextData);
-      if (nextData.items[0]) {
-        setOverview(await getCompanyOverview(nextData.items[0].id));
-      }
     } catch (error) {
       console.error("Failed to refresh companies data", error);
     }
@@ -163,6 +181,13 @@ export function CompaniesPageClient({
   if (!company) return <main className="px-6 py-8 lg:px-8"><EmptyState title="No monitored companies found." /></main>;
   
   const topics = groupTopics(company);
+  const markers = overview ? getMarkers(overview) : [];
+  const selectedLocation = selection?.companyId === company.id ? markers.find(marker => marker.id === selection.markerId) : null;
+  function setSelectedLocation(marker: CoverageMarker | null) {
+    setSelection(marker ? { companyId: company.id, markerId: marker.id } : null);
+  }
+  const locationSummary = `${markers.length} (${new Set(markers.map(marker => marker.country).filter(Boolean)).size} countries)`;
+  const headquarters = markers.find(marker => marker.isHQ);
 
   return (
     <main className="companies-page relative min-h-[calc(100vh-74px)] w-full overflow-hidden bg-surface-raised">
@@ -170,7 +195,7 @@ export function CompaniesPageClient({
           <div className="relative z-10 mx-auto flex min-h-full w-full max-w-[1600px] flex-col gap-5 px-5 pt-8 pb-5 sm:px-6 lg:px-8">
         <CosmicPageHero
   variant="intelligence"
-  imageSrc="/companies-hero.png"
+  imageSrc="/hero-globe.png"
   eyebrow="COMPANIES"
   title="Live Intelligence Overview"
   description={`Real-time analysis from ${company.name} across monitored sources.`}
@@ -268,47 +293,21 @@ export function CompaniesPageClient({
               <p className="mt-1.5 text-[15px] text-muted">Verified company locations and operating geographies</p>
             </div>
 
-            <div className="relative w-full h-[480px] rounded-2xl border border-white/20 bg-[radial-gradient(circle_at_50%_50%,#2d1b69_0%,#150a35_100%)] shadow-2xl flex items-center justify-center">
-              {/* Subtle digital grid overlay for cyber theme */}
-              <div className="absolute inset-0 z-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCI+PGRlZnM+PHBhdHRlcm4gaWQ9ImdyaWQiIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTSAwIDQwIEwgNDAgNDAgTCA0MCAwIiBmaWxsPSJub25lIiBzdHJva2U9InJnYmEoMjU1LDI1NSwyNTUsMC4wMykiIHN0cm9rZS13aWR0aD0iMSIvPjwvcGF0dGVybj48L2RlZnM+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0idXJsKCNncmlkKSIvPjwvc3ZnPg==')] opacity-50 rounded-2xl pointer-events-none"></div>
-
+            <div className="relative flex h-[clamp(320px,75vw,480px)] w-full items-center justify-center overflow-hidden rounded-2xl bg-[radial-gradient(ellipse_at_center,#172039,#0a1020)]">
               <CoverageGlobe
+                key={overview.company.id}
                 onMarkerClick={(marker) => setSelectedLocation(marker)}
-                markers={overview.headquarters.map((location): CoverageMarker => ({
-                  label: "OpenAI Headquarters — San Francisco, United States",
-                  latitude: location.latitude,
-                  longitude: location.longitude,
-                  color: "#a5f3fc",
-                  size: 0.55,
-                  locationType: location.location_type,
-                  city: location.city,
-                  country: location.country,
-                  isHQ: true,
-                  imageUrl: overview.company.name === "OpenAI" && location.city === "San Francisco" ? "/images/openai-headquarters.jpg" : undefined
-                })).concat(overview.official_locations.flatMap((country) => country.locations
-                  .filter((location) => location.location_type !== "headquarters")
-                  .map((location): CoverageMarker => ({
-                    label: `${location.label}: ${location.city}, ${location.country}`,
-                    latitude: location.latitude,
-                    longitude: location.longitude,
-                    color: "#c4b5fd",
-                    size: 0.32,
-                    locationType: location.location_type,
-                    city: location.city,
-                    country: country.country,
-                    isHQ: false,
-                    imageUrl: undefined
-                  })) ))}
+                markers={markers}
               />
 
             {/* Dynamic Popup Modal */}
               {selectedLocation && (
                 <div 
-                  className="absolute inset-0 z-50 flex items-center justify-center bg-[#0d091e]/60 backdrop-blur-[2px] animate-[fadeIn_0.2s_ease-out]"
+                  className="absolute inset-0 z-50 flex items-center justify-center nova-location-backdrop"
                   onClick={() => setSelectedLocation(null)}
                 >
                   <div 
-                    className="relative w-[360px] rounded-2xl border border-violet-400/30 bg-[#161033] shadow-[0_20px_50px_rgba(20,10,40,0.8)] animate-[dashboard-rise-in_0.3s_ease-out]"
+                    className="relative w-[360px] max-w-[calc(100%_-_1rem)] max-h-full overflow-auto rounded-2xl border border-violet-400/30 bg-[#161033] shadow-[0_20px_50px_rgba(20,10,40,0.8)] nova-popup"
                     onClick={(e) => e.stopPropagation()}
                     role="dialog"
                     aria-label={`Location details for ${selectedLocation.label}`}
@@ -359,15 +358,21 @@ export function CompaniesPageClient({
             </div>
 
             {/* Info Strip - Placed below globe in normal document flow */}
-            <div className="mt-6 flex w-full max-w-[500px] items-center justify-around rounded-xl border border-white/10 bg-surface/40 px-8 py-4 shadow-sm">
+            <div className="mt-6 flex w-full max-w-[500px] items-center justify-around rounded-xl border border-white/10 bg-surface/40 gap-2 px-3 py-4 sm:px-8 shadow-sm">
                 <div className="flex flex-col items-center">
                   <span className="text-[10px] uppercase tracking-wide text-muted">Headquarters</span>
-                  <span className="font-semibold text-text whitespace-nowrap text-sm mt-0.5">{overview.headquarters[0] ? `${overview.headquarters[0].city}, ${overview.headquarters[0].country}` : "Not configured"}</span>
+                  <span className="font-semibold text-text text-center text-sm mt-0.5">{headquarters ? <button type="button" onClick={() => setSelectedLocation(headquarters)}>{[headquarters.city, headquarters.country].filter(Boolean).join(", ")}</button> : "Not configured"}</span>
                 </div>
                 <div className="w-px h-8 bg-white/10"></div>
                 <div className="flex flex-col items-center">
                   <span className="text-[10px] uppercase tracking-wide text-muted">Locations</span>
-                  <span className="font-semibold text-text whitespace-nowrap text-sm mt-0.5">{overview.official_locations?.reduce((acc, loc) => acc + loc.locations.length, 0) || 0} <span className="text-muted font-normal">({overview.official_locations?.length || 0} countries)</span></span>
+                  {markers.length > 0 ? (
+                    <select aria-label="Location details" value="" className="mt-0.5 w-32 max-w-full text-sm font-semibold text-text"
+                      onChange={event => setSelectedLocation(markers.find(marker => marker.id === event.target.value) ?? null)}>
+                      <option value="">{locationSummary}</option>
+                      {markers.map(marker => <option key={marker.id} value={marker.id}>{[marker.label, marker.city, marker.country].filter(Boolean).join(", ")}</option>)}
+                    </select>
+                  ) : <span className="mt-0.5 text-sm font-semibold text-text">{locationSummary}</span>}
                 </div>
             </div>
           </section>

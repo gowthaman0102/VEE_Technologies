@@ -151,14 +151,14 @@ function ImpactCategoryRow({
   const percentage = totalImpact > 0 ? (value / totalImpact) * 100 : 0;
 
   return (
-    <div style={{ animationDelay: `${index * 55}ms` }} className="analytics-row-enter rounded-xl border border-transparent bg-[#FBFAFF] px-3 py-2.5 transition-colors hover:border-[#E9E5F4] hover:bg-white">
+    <div className=" rounded-xl border border-transparent bg-[#FBFAFF] px-3 py-2.5 transition-colors hover:border-[#E9E5F4] hover:bg-white">
       <div className="flex items-center gap-3">
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EEE9FF] text-primary"><Icon size={16} strokeWidth={2} aria-hidden="true" /></span>
         <span className="flex-1 text-[13px] font-semibold text-text-body">{formatLabel(label)}</span>
         <span className="text-[13px] font-bold tabular-nums text-text">{value.toLocaleString()}</span>
         <button type="button" onClick={onViewArticles} disabled={value === 0} aria-label={`View ${value} ${formatLabel(label)} articles`} className="rounded-full p-1 text-muted transition-colors hover:bg-primary-soft hover:text-primary disabled:cursor-not-allowed disabled:opacity-35"><ChevronRight size={15} aria-hidden="true" /></button>
       </div>
-      <div className="ml-11 mt-2 flex items-center gap-3"><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#ECEAF5]"><div className="analytics-impact-bar h-full rounded-full bg-gradient-to-r from-[#9A7AE8] to-[#6B4DE6]" style={{ width: `${percentage}%` }} /></div><span className="w-10 text-right text-[11px] font-semibold text-muted">{percentage.toFixed(1)}%</span></div>
+      <div className="ml-11 mt-2 flex items-center gap-3"><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#ECEAF5]"><div className="analytics-impact-bar h-full rounded-full bg-gradient-to-r from-[#9A7AE8] to-[#6B4DE6]" style={{ width: `${percentage}%`, animationDelay: `${Math.min(index * 60, 120)}ms` }} /></div><span className="w-10 text-right text-[11px] font-semibold text-muted">{percentage.toFixed(1)}%</span></div>
     </div>
   );
 }

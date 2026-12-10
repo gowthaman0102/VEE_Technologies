@@ -3,8 +3,32 @@ from unittest.mock import AsyncMock
 import pytest
 
 from app.services.dashboard_service import (
+    get_escalation_history,
     get_dashboard_overview,
 )
+
+
+@pytest.mark.asyncio
+async def test_history_reads_qualifying_assessments_before_limit_without_insights():
+    from sqlalchemy import create_engine
+
+    engine = create_engine("sqlite://")
+    with engine.begin() as connection:
+        execute = connection.exec_driver_sql
+        execute("CREATE TABLE companies (id INTEGER, is_active BOOLEAN)")
+        execute("CREATE TABLE articles (id INTEGER, title TEXT)")
+        execute("CREATE TABLE risk_assessments (id INTEGER, company_id INTEGER, article_id INTEGER, "
+                "risk_level TEXT, escalation_action TEXT, updated_at TEXT)")
+        execute("INSERT INTO companies VALUES (1,1),(2,0)")
+        execute("INSERT INTO articles VALUES (1,'older'),(2,'newer')")
+        execute("INSERT INTO risk_assessments VALUES (1,1,1,'high','review','2026-01-01'),"
+                "(2,1,2,'critical','escalate','2026-01-02'),(3,2,1,'critical','escalate','2026-01-03')")
+        execute("INSERT INTO risk_assessments VALUES (?,1,1,'medium','monitor',?)",
+                [(value, "2026-02-01") for value in range(4, 65)])
+        db = AsyncMock()
+        db.execute.side_effect = connection.execute
+        rows = await get_escalation_history(db)
+        assert [row["title"] for row in rows] == ["newer", "older"]
 
 
 @pytest.mark.asyncio

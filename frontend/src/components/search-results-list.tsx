@@ -1,3 +1,4 @@
+import { useArrival } from "./use-arrival";
 import { useState } from "react";
 import { Download } from "lucide-react";
 import { ArticleMetadata } from "@/components/article-metadata";
@@ -12,6 +13,7 @@ export function SearchResultsList({
   companyId,
   mode,
   query,
+  arrival = 0,
   embedded = false,
 }: {
   results: SearchResult[];
@@ -20,8 +22,10 @@ export function SearchResultsList({
   companyId: number | null;
   mode: "keyword" | "semantic";
   query: string;
+  arrival?: number;
   embedded?: boolean;
 }) {
+  const list = useArrival<HTMLUListElement>(arrival || null, true);
   const [format, setFormat] = useState<"pdf" | "xlsx" | "csv">("csv");
   const [exporting, setExporting] = useState(false);
   const [message, setMessage] = useState("");
@@ -61,7 +65,7 @@ export function SearchResultsList({
         </div>
       </div>
       {message && <p role="status" className="mb-3 text-xs text-muted">{message}</p>}
-      {results.length ? <ul className="divide-y divide-border">
+      {results.length ? <ul ref={list} className="nova-results divide-y divide-border">
         {results.map((result) => <li key={result.article_id} className="py-4 first:pt-0 last:pb-0"><article className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0"><ArticleMetadata publisherName={result.publisher_name} publishedAt={result.published_at} collectedAt={result.collected_at} compact /><h3 className="mt-2 text-sm font-semibold text-text">{result.title}</h3><p className="mt-1 text-xs text-muted">{result.source_name}</p>
             <div className="mt-3 flex flex-wrap gap-2">{mode === "semantic" && result.similarity !== undefined && <Badge>Similarity {result.similarity.toFixed(3)}</Badge>}{result.sentiment && <Badge tone={toneForSentiment(result.sentiment)}>Sentiment: {result.sentiment}</Badge>}{result.risk_level && <Badge>Risk: {result.risk_level}{result.risk_score !== null ? ` (${result.risk_score})` : ""}</Badge>}</div>

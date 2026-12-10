@@ -55,6 +55,18 @@ def test_risk_thresholds_require_strict_order():
         RiskConfiguration(medium_threshold=60, high_threshold=60, critical_threshold=80)
 
 
+@pytest.mark.parametrize(("score", "expected"), [
+    (56.99, "low"), (57, "medium"), (57.01, "medium"),
+    (98.99, "medium"), (99, "high"), (99.01, "high"),
+    (99.99, "high"), (100, "critical"),
+])
+def test_custom_risk_boundaries(score, expected):
+    from app.services.risk_rule_service import risk_level_from_score
+
+    settings = RiskConfiguration(medium_threshold=57, high_threshold=99, critical_threshold=100)
+    assert risk_level_from_score(score, settings) == expected
+
+
 def test_report_sections_reject_unknown_keys():
     with pytest.raises(ValidationError):
         ReportConfiguration(enabled_sections=["unsupported"])

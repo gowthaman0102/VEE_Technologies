@@ -102,7 +102,7 @@ export function RiskDrilldownModal({
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center p-4 sm:p-6">
       <div 
-        className="absolute inset-0 bg-text/40 transition-opacity duration-200" 
+        className="absolute inset-0 bg-text/40 nova-backdrop"
         onClick={onClose} 
         aria-hidden="true" 
       />
@@ -111,7 +111,7 @@ export function RiskDrilldownModal({
         role="dialog" 
         aria-modal="true" 
         aria-labelledby="risk-drilldown-title" 
-          className="relative flex h-[85vh] w-full max-w-[1200px] flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-[0_2px_8px_rgba(28,23,52,0.10)] transition-all duration-200 ease-out sm:h-[80vh] scale-100"
+          className="relative flex h-[85vh] w-full max-w-[1200px] flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-[0_2px_8px_rgba(28,23,52,0.10)] nova-drilldown sm:h-[80vh] scale-100"
       >
         <header className="flex flex-col gap-4 border-b border-border bg-surface px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div className="flex-1">

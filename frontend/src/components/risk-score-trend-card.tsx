@@ -5,6 +5,7 @@ import { RiskTrendResponse } from "@/lib/api";
 
 type Props = {
   data: RiskTrendResponse | null;
+  arrival?: number;
   range: "7D" | "30D" | "90D";
   onRangeChange: (r: "7D" | "30D" | "90D") => void;
   highThreshold: number;
@@ -12,7 +13,7 @@ type Props = {
   isUpdating?: boolean;
 };
 
-export function RiskScoreTrendCard({ data, range, onRangeChange, highThreshold, error, isUpdating }: Props) {
+export function RiskScoreTrendCard({ data, arrival, range, onRangeChange, highThreshold, error, isUpdating }: Props) {
   const points = (data?.series ?? []).map((s) => ({
     label: s.period ?? s.bucket ?? null,
     avg: s.average_risk_score,
@@ -83,14 +84,14 @@ export function RiskScoreTrendCard({ data, range, onRangeChange, highThreshold, 
             </text>
 
             {hasData && (
-              <>
+              <g key={arrival} className={arrival ? "nova-series" : undefined}>
                 <polygon points={areaPoints} fill="var(--color-primary)" opacity="0.1" />
                 <polyline points={linePoints} fill="none" stroke="var(--color-primary)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
                 {/* Data dots */}
                 {xs.map((x, i) => (
                   <circle key={i} cx={x} cy={ys[i]} r="3" fill="var(--color-surface)" stroke="var(--color-primary)" strokeWidth="2" />
                 ))}
-              </>
+              </g>
             )}
           </svg>
         </div>

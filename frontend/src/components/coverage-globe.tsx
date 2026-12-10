@@ -1,12 +1,14 @@
 "use client";
 
+import type { GlobeMethods } from "react-globe.gl";
 import dynamic from "next/dynamic";
-import { useEffect, useState, useRef } from "react";
+import { Component, type ReactNode, useCallback, useEffect, useState, useRef } from "react";
 import * as THREE from 'three';
 
-const Globe = dynamic(() => import("react-globe.gl"), { ssr: false });
+const Globe = dynamic(() => import("./coverage-globe-renderer"), { ssr: false });
 
 export type CoverageMarker = {
+  id: string;
   label: string;
   latitude: number;
   longitude: number;
@@ -19,282 +21,175 @@ export type CoverageMarker = {
   isHQ?: boolean;
 };
 
-type GlobeInstance = {
-  getCoords?: (lat: number, lng: number, altitude?: number) => { x: number; y: number; z: number } | undefined;
-  camera?: () => THREE.Camera;
-  controls?: () => { autoRotate: boolean; autoRotateSpeed: number; enableZoom: boolean; minDistance: number; maxDistance: number; getDistance: () => number };
-  pointOfView?: (pov: { lat: number; lng: number; altitude: number }, duration?: number) => void;
-  scene?: () => THREE.Scene;
-  globeMaterial?: () => THREE.MeshStandardMaterial;
-  resumeAnimation?: () => void;
-  pauseAnimation?: () => void;
-};
+class GlobeBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    return this.state.failed
+      ? <p className="p-6 text-center text-white">3D visualization unavailable.</p>
+      : this.props.children;
+  }
+}
 
-export function CoverageGlobe({
-  markers,
-  onMarkerClick,
-}: {
+export function CoverageGlobe(props: GlobeProps) {
+  return <GlobeBoundary><GlobeStage {...props} /></GlobeBoundary>;
+}
+
+type GlobeProps = {
   markers: CoverageMarker[];
   onMarkerClick?: (marker: CoverageMarker) => void;
-}) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const globeRef = useRef<any>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [dimensions, setDimensions] = useState({ width: 400, height: 400 });
-  const [webglSupported, setWebglSupported] = useState(true);
+};
 
-  // Check WebGL Support
-  useEffect(() => {
-    try {
-      const canvas = document.createElement("canvas");
-      const gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
-      if (!gl) {
-        requestAnimationFrame(() => setWebglSupported(false));
-      }
-    } catch {
-      requestAnimationFrame(() => setWebglSupported(false));
-    }
-  }, []);
+function GlobeStage({
+  markers,
+  onMarkerClick,
+}: GlobeProps) {
+  const globeRef = useRef<GlobeMethods | undefined>(undefined);
+  const initialized = useRef<GlobeMethods | undefined>(undefined);
+  const container = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLButtonElement>(null);
+  const line = useRef<SVGLineElement>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const [supported, setSupported] = useState<boolean | null>(null);
+  const [ready, setReady] = useState(false);
+  const [material] = useState(() => new THREE.MeshPhongMaterial({ color: 0xffffff, specular: 0x080808, shininess: 4 }));
+  useEffect(() => () => material.dispose(), [material]);
+  const hq = markers.find(marker => marker.isHQ);
 
-  // ResizeObserver for canvas wrapper
   useEffect(() => {
-    if (!containerRef.current) return;
-    const observer = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        const width = entry.contentRect.width;
-        const height = entry.contentRect.height;
-        setDimensions({ width, height });
-      }
+    const frame = requestAnimationFrame(() => {
+      const context = document.createElement("canvas").getContext("webgl2");
+      setSupported(Boolean(context));
+      context?.getExtension("WEBGL_lose_context")?.loseContext();
     });
-    observer.observe(containerRef.current);
-    return () => observer.disconnect();
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      setSize({ width, height });
+    });
+    observer.observe(container.current!);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
   }, []);
 
-  // IntersectionObserver + Visibility API to pause rendering
   useEffect(() => {
-    if (!globeRef.current || !containerRef.current) return;
-    
-    const handleVisibility = (isVisible: boolean) => {
-      if (!globeRef.current) return;
-      try {
-        if (isVisible && document.visibilityState === "visible") {
-          if (globeRef.current.resumeAnimation) globeRef.current.resumeAnimation();
-        } else {
-          if (globeRef.current.pauseAnimation) globeRef.current.pauseAnimation();
-        }
-      } catch {
-        // Ignore if methods don't exist
-      }
+    const globe = globeRef.current;
+    const root = container.current;
+    if (!ready || !globe || !root) return;
+    const canvas = globe.renderer().domElement;
+    const onContextLost = () => {
+      setSupported(false);
+      setReady(false);
     };
-
-    const observer = new IntersectionObserver(
-      (entries) => handleVisibility(entries[0].isIntersecting),
-      { threshold: 0 }
-    );
-    
-    observer.observe(containerRef.current);
-    
-    const onVisChange = () => {
-      // Re-evaluate intersection if needed, but for simplicity rely on visibility API directly here
-      if (document.visibilityState !== "visible") handleVisibility(false);
+    canvas.addEventListener("webglcontextlost", onContextLost);
+    let visible = false;
+    const update = () => {
+      if (visible && !document.hidden) globe.resumeAnimation();
+      else globe.pauseAnimation();
     };
-    
-    document.addEventListener("visibilitychange", onVisChange);
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      update();
+    });
+    observer.observe(root);
+    update();
+    document.addEventListener("visibilitychange", update);
     return () => {
       observer.disconnect();
-      document.removeEventListener("visibilitychange", onVisChange);
+      document.removeEventListener("visibilitychange", update);
+      canvas.removeEventListener("webglcontextlost", onContextLost);
     };
-  }, []);
-
-  const hqMarker = markers.find(m => m.isHQ);
-  const [hqPos, setHqPos] = useState<{x: number, y: number, occluded: boolean} | null>(null);
+  }, [ready]);
 
   useEffect(() => {
-    if (!globeRef.current || !hqMarker) return;
-    
-    let animationFrameId: number;
-    const updatePosition = () => {
-      try {
-        const globe = globeRef.current as GlobeInstance | null;
-        if (globe && globe.getCoords && globe.camera && dimensions.width > 0) {
-          const coords = globe.getCoords(hqMarker.latitude, hqMarker.longitude, 0);
-          const camera = globe.camera();
-          if (coords && camera) {
-            // Manual projection using THREE
-            const vector = new THREE.Vector3(coords.x, coords.y, coords.z);
-            vector.project(camera);
-            const screenX = (vector.x * 0.5 + 0.5) * dimensions.width;
-            const screenY = (vector.y * -0.5 + 0.5) * dimensions.height;
-            
-            if (!isNaN(screenX) && !isNaN(screenY)) {
-              setHqPos({ x: screenX, y: screenY, occluded: false });
-            }
-          }
-        }
-      } catch {
-        // Ignore position calculation errors
-      }
-      animationFrameId = requestAnimationFrame(updatePosition);
+    const globe = globeRef.current;
+    const button = card.current;
+    const connector = line.current;
+    if (!ready || !globe || !hq || !button || !connector) return;
+    const point = new THREE.Vector3().copy(globe.getCoords(hq.latitude, hq.longitude, 0));
+    const projected = new THREE.Vector3();
+    const direction = new THREE.Vector3();
+    const root = container.current!;
+    const draw = () => {
+      const camera = globe.camera();
+      camera.updateMatrixWorld();
+      projected.copy(point).project(camera);
+      const canvas = globe.renderer().domElement.getBoundingClientRect();
+      const bounds = root.getBoundingClientRect();
+      const x = canvas.left - bounds.left + (projected.x + 1) * canvas.width / 2;
+      const y = canvas.top - bounds.top + (1 - projected.y) * canvas.height / 2;
+      const visible = point.dot(direction.subVectors(camera.position, point)) > point.length() * 0.01 && Math.abs(projected.z) <= 1
+        && x >= 0 && x <= size.width && y >= 0 && y <= size.height;
+      button.style.visibility = connector.style.visibility = visible ? "visible" : "hidden";
+      connector.setAttribute("x1", String(button.offsetLeft + button.offsetWidth / 2));
+      connector.setAttribute("y1", String(button.offsetTop + button.offsetHeight));
+      connector.setAttribute("x2", String(x));
+      connector.setAttribute("y2", String(y));
     };
-    
-    updatePosition();
-    return () => cancelAnimationFrame(animationFrameId);
-  }, [hqMarker, dimensions]);
+    const controls = globe.controls();
+    controls.addEventListener("change", draw);
+    const observer = new ResizeObserver(draw);
+    observer.observe(button);
+    const frame = requestAnimationFrame(draw);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      controls.removeEventListener("change", draw);
+    };
+  }, [ready, hq, size]);
 
-  const onGlobeReady = () => {
-    if (globeRef.current) {
-      try {
-        const controls = globeRef.current.controls();
-        const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        if (controls) {
-          controls.autoRotate = !prefersReducedMotion; // Continuous rotation
-          controls.autoRotateSpeed = 0.5; // Slow smooth rotation
-          controls.enableZoom = false; // Disable zoom to keep static size
-          controls.minDistance = controls.getDistance();
-          controls.maxDistance = controls.getDistance();
-        }
-
-        // Point to North America initially with a much closer altitude (1.2 instead of 2.2) to make the globe large!
-        globeRef.current.pointOfView({ lat: 39, lng: -98, altitude: 1.2 }, 0);
-
-        // Adjust lighting for a highly realistic 3D cyber-theme
-        const scene = globeRef.current.scene();
-        if (scene) {
-          // Add a new strong HemisphereLight to ensure the entire globe is evenly lit
-          const hemiLight = new THREE.HemisphereLight(0xffffff, 0xffffff, 4.0);
-          scene.add(hemiLight);
-
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          scene.children.forEach((child: any) => {
-            if (child.type === 'AmbientLight') {
-              child.intensity = Math.PI * 2; // For newer THREE.js versions
-            }
-            if (child.type === 'DirectionalLight') {
-              child.intensity = Math.PI; 
-              child.position.set(100, 50, 100); 
-            }
-          });
-        }
-        
-        const material = globeRef.current.globeMaterial();
-        if (material) {
-          if (material.color) material.color.set('#ffffff');
-          if (material.emissive) material.emissive.set('#1a1a1a'); // Slight inner glow prevents pure black
-          if (material.shininess !== undefined) material.shininess = 35;
-        }
-
-      } catch (err) {
-        console.error("Globe init error:", err);
-      }
-    }
-  };
-
-  if (!webglSupported) {
-    return (
-      <div className="flex h-full w-full items-center justify-center rounded-2xl border border-white/10 bg-surface/50 p-6 text-center">
-        <p className="text-sm font-medium text-muted">3D visualization unavailable.<br/>Your browser does not support WebGL.</p>
-      </div>
-    );
-  }
-
-  // Label coordinates (fixed top-left)
-  const labelX = 60;
-  const labelY = 60;
+  const onReady = useCallback(() => {
+    const globe = globeRef.current;
+    if (!globe || initialized.current === globe) return;
+    const controls = globe.controls();
+    controls.autoRotate = false;
+    controls.minDistance = globe.getGlobeRadius() * 1.6;
+    controls.maxDistance = globe.getGlobeRadius() * 5;
+    const target = hq ?? markers[0];
+    globe.pointOfView({ lat: target?.latitude ?? 15, lng: target?.longitude ?? 0, altitude: Math.max(2.3, 2.3 * size.height / size.width) }, 0);
+    const sun = new THREE.DirectionalLight(0xfff7e9, 2.0);
+    sun.position.copy(globe.camera().position).applyAxisAngle(new THREE.Vector3(0, 1, 0), -0.65);
+    globe.lights([new THREE.HemisphereLight(0xe1edff, 0xbec4d0, 1.45), sun]);
+    initialized.current = globe;
+    setReady(true);
+  }, [hq, markers, size]);
 
   return (
-    <div 
-      className="globe-root relative flex w-full h-full items-center justify-center mx-auto z-10" 
-      ref={containerRef}
-      style={{
-        aspectRatio: "1 / 1",
-        maxWidth: "min(100%, 410px)",
-        "--globe-marker": "#00f3ff",
-        "--globe-accent": "#b8adff",
-      } as React.CSSProperties}
-    >
-      <div 
-        role="img" 
-        aria-label="Interactive 3D globe showing global company presence" 
-        className="absolute inset-0 flex items-center justify-center"
-      >
-        <Globe
-          ref={globeRef}
-          onGlobeReady={onGlobeReady}
-          width={dimensions.width}
-          height={dimensions.height}
-          backgroundColor="rgba(0,0,0,0)"
-          globeImageUrl="//unpkg.com/three-globe/example/img/earth-blue-marble.jpg"
-          bumpImageUrl="//unpkg.com/three-globe/example/img/earth-topology.png"
-          pointsData={markers}
-          pointLat="latitude"
-          pointLng="longitude"
-          pointColor={(d: object) => (d as CoverageMarker).isHQ ? "var(--globe-marker)" : "var(--globe-accent)"}
-          pointRadius={(d: object) => (d as CoverageMarker).isHQ ? 0.8 : 0.4}
-          pointsMerge={false}
-          ringsData={markers}
-          ringLat="latitude"
-          ringLng="longitude"
-          ringColor={(d: object) => (d as CoverageMarker).isHQ ? "var(--globe-marker)" : "var(--globe-accent)"}
-          ringMaxRadius={(d: object) => (d as CoverageMarker).isHQ ? 8 : 4}
-          ringPropagationSpeed={2}
-          ringRepeatPeriod={800}
-          enablePointerInteraction
-          onPointClick={(d: object) => {
-            if (onMarkerClick) onMarkerClick(d as CoverageMarker);
-          }}
-          showAtmosphere
-          atmosphereColor="#00f3ff"
-          atmosphereAltitude={0.15}
-        />
-      </div>
-      {/* Dynamic SVG Connector and Label Overlay */}
-      <div className="absolute inset-0 pointer-events-none z-20">
-        <svg className="absolute inset-0 w-full h-full">
-          <defs>
-            <filter id="glow">
-              <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
-              <feMerge>
-                <feMergeNode in="coloredBlur"/>
-                <feMergeNode in="SourceGraphic"/>
-              </feMerge>
-            </filter>
-          </defs>
-          {hqPos && (
-            <>
-              <path
-                d={`M ${labelX + 190} ${labelY + 55} C ${labelX + 190} ${(labelY + 55 + hqPos.y) / 2 + 30} ${hqPos.x} ${(labelY + 55 + hqPos.y) / 2 - 30} ${hqPos.x} ${hqPos.y}`}
-                fill="none"
-                stroke="#00f3ff"
-                strokeWidth="2"
-                filter="url(#glow)"
-                opacity="0.9"
-              />
-              <circle cx={hqPos.x} cy={hqPos.y} r="7" fill="#00f3ff" opacity="0.25" />
-              <circle cx={hqPos.x} cy={hqPos.y} r="3.5" fill="#00f3ff" filter="url(#glow)" />
-            </>
-          )}
+    <div ref={container} className="globe-root relative h-full w-full max-w-[600px] overflow-hidden">
+      {supported === false && <p className="p-6 text-center text-white">3D visualization unavailable. WebGL 2 is required.</p>}
+      {supported && size.width > 0 && <Globe
+        instanceRef={globeRef}
+        width={size.width}
+        height={size.height}
+        onMounted={onReady}
+        animateIn={false}
+        globeMaterial={material}
+        globeImageUrl="/earth-blue-marble.jpg"
+        backgroundColor="rgba(0,0,0,0)"
+        pointsData={markers}
+        pointLat="latitude"
+        pointLng="longitude"
+        pointColor="color"
+        pointRadius="size"
+        pointAltitude={0}
+        pointsTransitionDuration={0}
+        onPointClick={(d: object) => onMarkerClick?.(d as CoverageMarker)}
+        atmosphereColor="#b4d2ed"
+        atmosphereAltitude={0.065}
+      />}
+      {ready && hq && <>
+        <svg className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
+          <line ref={line} style={{ visibility: "hidden" }} stroke="#b4d2ed" strokeWidth="1" />
         </svg>
-
-        {/* Label card - ALWAYS VISIBLE */}
-        <div
-          className="absolute rounded-xl border border-[#00f3ff]/70 bg-[#080420]/90 backdrop-blur-md px-4 py-3 shadow-[0_0_24px_rgba(0,243,255,0.25)] pointer-events-auto cursor-pointer transition-transform hover:scale-105"
-          style={{ top: labelY, left: labelX, minWidth: 200 }}
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            if (hqMarker && onMarkerClick) onMarkerClick(hqMarker);
-          }}
-        >
-          <div className="flex items-start gap-2">
-            <div className="mt-1 w-2 h-2 rounded-full bg-[#00f3ff] shadow-[0_0_6px_#00f3ff] flex-shrink-0" />
-            <div className="flex flex-col">
-              <span className="text-[13px] font-bold text-white tracking-wide leading-tight">OpenAI Headquarters</span>
-              <span className="text-[11px] font-medium text-[#94a3b8] leading-tight mt-0.5">San Francisco, United States</span>
-              <span className="text-[10px] text-[#00f3ff]/70 mt-1">Click for details</span>
-            </div>
-          </div>
-        </div>
-      </div>
+        <button ref={card} type="button" onClick={() => onMarkerClick?.(hq)}
+          style={{ visibility: "hidden" }}
+          className="absolute left-3 top-3 max-w-[calc(100%_-_1.5rem)] flex flex-col rounded-xl border border-slate-400/70 bg-slate-950/90 px-4 py-2 text-left text-white">
+          <strong className="text-sm">{hq.label} (HQ)</strong>
+          <span className="text-xs">{[hq.city, hq.country].filter(Boolean).join(", ")}</span>
+          <span className="text-xs text-slate-300">Click for details</span>
+        </button>
+      </>}
     </div>
   );
 }

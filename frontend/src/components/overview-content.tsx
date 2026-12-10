@@ -286,6 +286,7 @@ function DetailModal({
 export function OverviewContent({ 
   initialOverview, 
   initialIntelligence,
+  companyId,
   companyName,
   initialAnalyticsOverview,
   initialEventAnalytics,
@@ -297,6 +298,7 @@ export function OverviewContent({
 }: { 
   initialOverview: DashboardOverview;
   initialIntelligence: DashboardIntelligenceItem[];
+  companyId: number;
   companyName: string;
   initialAnalyticsOverview: AnalyticsOverview;
   initialEventAnalytics: EventAnalyticsResponse;
@@ -428,7 +430,7 @@ export function OverviewContent({
 
       {/* ── SECTION 1: COVERAGE KPIs ─────────────────────────────────────── */}
       <section className="mt-2">
-        <ScrollReveal direction="up" delay={0} duration={500}>
+        <ScrollReveal>
           <h2 className="mb-4 text-base font-semibold text-text">Coverage</h2>
         </ScrollReveal>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -478,7 +480,7 @@ export function OverviewContent({
               onOpen={() => openMetric("critical-risk")}
             />,
           ].map((card, i) => (
-            <ScrollReveal key={i} direction="up" delay={i * 60} duration={550} threshold={0.05}>
+            <ScrollReveal key={`${companyId}-${card.key}`} delay={Math.min(i * 30, 90)} threshold={0.05}>
               {card}
             </ScrollReveal>
           ))}
@@ -486,7 +488,7 @@ export function OverviewContent({
       </section>
 
       {/* ── SECTION 2: SIGNAL TRENDS ─────────────────────────────────────── */}
-      <ScrollReveal direction="up" delay={0} duration={700} threshold={0.08}>
+      <ScrollReveal threshold={0.08}>
         <SignalTrendsSection
           trendPoints={trendPoints}
           sentiment={sentiment}
@@ -498,7 +500,7 @@ export function OverviewContent({
       </ScrollReveal>
 
       {/* ── SECTION 3: TOP EVENT TYPES ────────────────────────────────────── */}
-      <ScrollReveal direction="up" delay={0} duration={650} threshold={0.1}>
+      <ScrollReveal threshold={0.1}>
         <TopEventTypesRow
           categoryDistribution={categoryDistribution}
           refreshError={categoryError}
@@ -506,7 +508,7 @@ export function OverviewContent({
       </ScrollReveal>
 
       {/* ── SECTION 4: MONITORING STATUS STRIP ───────────────────────────── */}
-      <ScrollReveal direction="left" delay={0} duration={600} threshold={0.1}>
+      <ScrollReveal threshold={0.1}>
         <MonitoringStatusStrip
           totalCompanies={overview.total_companies}
           lastSyncTimestamp={lastSyncTimestamp}
@@ -516,12 +518,12 @@ export function OverviewContent({
       </ScrollReveal>
 
       {/* ── SECTION 5: QUICK ACTIONS ─────────────────────────────────────── */}
-      <ScrollReveal direction="up" delay={0} duration={700} threshold={0.08}>
+      <ScrollReveal threshold={0.08}>
         <QuickActionsRow />
       </ScrollReveal>
 
       {/* ── Footer note ───────────────────────────────────────────────────── */}
-      <ScrollReveal direction="fade" delay={100} duration={800} threshold={0.1}>
+      <ScrollReveal delay={90} threshold={0.1}>
         <p className="mt-6 text-xs text-muted">
           Note: &quot;Critical Signals&quot; article list removed from Overview · full feed lives on the{" "}
           <Link href="/intelligence" className="font-semibold text-primary hover:underline">

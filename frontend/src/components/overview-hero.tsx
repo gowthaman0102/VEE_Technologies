@@ -1,5 +1,6 @@
 "use client";
 
+import { useArrival } from "./use-arrival";
 import { Building2 } from "lucide-react";
 import { formatRelativeTime } from "@/lib/format";
 
@@ -18,6 +19,7 @@ export function OverviewHero({
   lastUpdated,
   catchupBanner = null,
 }: OverviewHeroProps) {
+  const badge = useArrival<HTMLSpanElement>(liveStatus);
   const updatedLabel = lastUpdated
     ? `Updated ${formatRelativeTime(lastUpdated)}`
     : "Updated just now";
@@ -117,14 +119,14 @@ export function OverviewHero({
 
           <div className="mt-5 flex flex-wrap items-center gap-4">
             <div className="inline-flex items-center gap-1.5 rounded-full border border-low-border bg-low-bg/20 px-2.5 py-1 text-xs font-semibold text-low-bg">
-              <span
+              <span ref={badge} className="nova-status inline-flex items-center gap-1.5"><span
                 className={`h-1.5 w-1.5 rounded-full ${
                   liveStatus === "catching_up"
-                    ? "bg-primary-border animate-pulse motion-reduce:animate-none"
+                    ? "bg-primary-border"
                     : liveStatus === "delayed"
                       ? "bg-amber-400"
                       : liveStatus === "live"
-                        ? "bg-low animate-pulse motion-reduce:animate-none"
+                        ? "bg-low"
                         : "bg-low"
                 }`}
               />
@@ -134,7 +136,7 @@ export function OverviewHero({
                   ? "Delayed"
                   : liveStatus === "updating"
                     ? "Updating"
-                    : "Live Monitoring"}
+                    : "Live Monitoring"}</span>
             </div>
             <div className="flex items-center gap-1.5 text-xs text-sidebar-text font-medium opacity-80">
               <svg className="w-3.5 h-3.5 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor">

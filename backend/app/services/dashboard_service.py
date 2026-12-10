@@ -358,6 +358,23 @@ async def get_dashboard_articles(
     return DashboardArticleResponse(count=len(items), items=items)
 
 
+async def get_escalation_history(db):
+    active_company = (
+        select(Company.id).where(Company.is_active.is_(True))
+        .order_by(Company.id).limit(1).scalar_subquery()
+    )
+    result = await db.execute(
+        select(RiskAssessment.article_id, Article.title, RiskAssessment.risk_level,
+               RiskAssessment.escalation_action, RiskAssessment.updated_at)
+        .join(Article, Article.id == RiskAssessment.article_id)
+        .where(RiskAssessment.company_id == active_company,
+               RiskAssessment.escalation_action.in_(("review", "escalate")))
+        .order_by(RiskAssessment.updated_at.desc(), RiskAssessment.id.desc())
+        .limit(10)
+    )
+    return result.mappings().all()
+
+
 async def get_dashboard_intelligence(
     db,
     *,

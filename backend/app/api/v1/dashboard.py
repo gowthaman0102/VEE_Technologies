@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
 from app.schemas.dashboard import (
+    EscalationHistoryItem,
     DashboardCompaniesResponse,
     DashboardArticleResponse,
     DashboardIntelligenceResponse,
@@ -14,6 +15,7 @@ from app.schemas.dashboard import (
     CompanyOverviewResponse,
 )
 from app.services.dashboard_service import (
+    get_escalation_history,
     get_dashboard_companies,
     get_dashboard_articles,
     get_dashboard_intelligence,
@@ -28,6 +30,11 @@ router = APIRouter(
     prefix="/dashboard",
     tags=["dashboard"],
 )
+
+
+@router.get("/escalations", response_model=list[EscalationHistoryItem])
+async def read_escalation_history(db: AsyncSession = Depends(get_db)):
+    return await get_escalation_history(db)
 
 
 @router.get(

@@ -50,6 +50,7 @@ export default async function Home() {
         <OverviewContent 
           initialOverview={overview}
           initialIntelligence={intelligence.items}
+          companyId={company.id}
           companyName={company.name}
           initialAnalyticsOverview={analyticsOverview}
           initialEventAnalytics={eventAnalytics}

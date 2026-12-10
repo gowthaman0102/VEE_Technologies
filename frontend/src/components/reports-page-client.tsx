@@ -577,6 +577,7 @@ export function ReportsPageClient() {
 
             <button
               type="submit"
+              data-generating={generating || undefined}
               disabled={generating || loading || companyId === null}
               className={`${primaryButton} mt-7 h-[46px] w-full xl:mt-0`}
             >
@@ -762,7 +763,7 @@ export function ReportsPageClient() {
             </div>
             {comparisonError && <p role="alert" className="mt-3 text-xs text-critical">{comparisonError}</p>}
             {comparison && (
-              <div className="mt-4 overflow-x-auto">
+              <div className={`mt-4 overflow-x-auto ${selectedBatchIds.includes(comparison.previousBatch.batch_id) && selectedBatchIds.includes(comparison.currentBatch.batch_id) ? "nova-comparison" : ""}`}>
                 <p className="mb-2 text-[11px] text-muted">Older period: {formatCompactDateTime(comparison.previousBatch.period_start)} → {formatCompactDateTime(comparison.previousBatch.period_end)} · Newer period: {formatCompactDateTime(comparison.currentBatch.period_start)} → {formatCompactDateTime(comparison.currentBatch.period_end)}</p>
                 <table className="w-full min-w-[460px] text-left text-xs">
                   <thead><tr className="border-b border-border text-muted"><th className="py-2 pr-3 font-medium">Metric</th><th className="py-2 pr-3 font-medium">Older</th><th className="py-2 pr-3 font-medium">Newer</th><th className="py-2 font-medium">Change</th></tr></thead>

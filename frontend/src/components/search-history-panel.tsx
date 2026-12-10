@@ -43,7 +43,7 @@ export function SearchHistoryPanel({
                 {entry.mode} A {entry.saved ? "Saved" : "History"} A {new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(entry.createdAt)}
               </p>
             </div>
-            <div className="flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+            <div className="flex items-center gap-1.5 nova-history-actions">
               <button
                 type="button"
                 onClick={() => onRerun(entry)}

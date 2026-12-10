@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ClientConfiguration, updateCompanyConfiguration } from "@/lib/api";
 
 type Props = {
@@ -9,12 +9,25 @@ type Props = {
 };
 
 export function AlertThresholdConfigCard({ config, onSaved }: Props) {
-  const [critical, setCritical] = useState(config.risk.critical_threshold);
-  const [high, setHigh] = useState(config.risk.high_threshold);
-  const [medium, setMedium] = useState(config.risk.medium_threshold);
+  const [draft, setDraft] = useState(config.risk);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  const saving = useRef(false);
+  const { critical_threshold: critical, high_threshold: high, medium_threshold: medium } = draft;
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
+  useEffect(() => {
+    if (status !== "saved" && status !== "error") return;
+    const timer = setTimeout(() => setStatus("idle"), 3000);
+    return () => clearTimeout(timer);
+  }, [status]);
+
   const handleSave = async () => {
+    if (saving.current) return;
+    saving.current = true;
     setStatus("saving");
     try {
       const updated = await updateCompanyConfiguration(config.company_id, {
@@ -24,49 +37,30 @@ export function AlertThresholdConfigCard({ config, onSaved }: Props) {
           medium_threshold: medium,
         },
       });
+      if (!mounted.current) return;
+      if (updated.company_id !== config.company_id) {
+        setStatus("error");
+        return;
+      }
+      setDraft(updated.risk);
       onSaved(updated);
       setStatus("saved");
-      setTimeout(() => setStatus("idle"), 3000);
     } catch {
-      setStatus("error");
-      setTimeout(() => setStatus("idle"), 3000);
+      if (mounted.current) setStatus("error");
+    } finally {
+      saving.current = false;
     }
   };
 
-  const handleCriticalChange = (v: number) => {
-    const newCritical = Math.min(100, Math.max(2, v));
-    setCritical(newCritical);
-    if (newCritical <= high) {
-      const newHigh = newCritical - 1;
-      setHigh(newHigh);
-      if (newHigh <= medium) {
-        setMedium(newHigh - 1);
-      }
-    }
-  };
-
-  const handleHighChange = (v: number) => {
-    const newHigh = Math.min(99, Math.max(1, v));
-    setHigh(newHigh);
-    if (newHigh >= critical) {
-      setCritical(newHigh + 1);
-    }
-    if (newHigh <= medium) {
-      setMedium(newHigh - 1);
-    }
-  };
-
-  const handleMediumChange = (v: number) => {
-    const newMedium = Math.min(98, Math.max(0, v));
-    setMedium(newMedium);
-    if (newMedium >= high) {
-      const newHigh = newMedium + 1;
-      setHigh(newHigh);
-      if (newHigh >= critical) {
-        setCritical(newHigh + 1);
-      }
-    }
-  };
+  function edit(key: keyof typeof draft, value: number) {
+    if (!Number.isInteger(value)) return;
+    setStatus("idle");
+    setDraft(previous => {
+      const low = key === "critical_threshold" ? previous.high_threshold + 1 : key === "high_threshold" ? previous.medium_threshold + 1 : 0;
+      const high = key === "medium_threshold" ? previous.high_threshold - 1 : key === "high_threshold" ? previous.critical_threshold - 1 : 100;
+      return { ...previous, [key]: Math.max(low, Math.min(high, value)) };
+    });
+  }
 
   return (
     <section className="overflow-hidden rounded-[14px] border border-border bg-surface shadow-[0_4px_18px_rgba(28,23,52,0.06)] flex flex-col h-full">
@@ -77,11 +71,11 @@ export function AlertThresholdConfigCard({ config, onSaved }: Props) {
       </div>
 
       <div className="p-6 flex-1 flex flex-col justify-between space-y-6">
-        <div className="space-y-6">
-          <ThresholdSlider label="Critical alert at" value={critical} color="var(--color-critical)" onChange={handleCriticalChange} />
-          <ThresholdSlider label="High alert at" value={high} color="#ea580c" onChange={handleHighChange} />
-          <ThresholdSlider label="Medium alert at" value={medium} color="#eab308" onChange={handleMediumChange} />
-        </div>
+        <fieldset disabled={status === "saving"} className="space-y-6">
+          <ThresholdSlider label="Critical alert at" value={critical} color="var(--color-critical)" limits={[high + 1, 100]} onChange={v => edit("critical_threshold", v)} />
+          <ThresholdSlider label="High alert at" value={high} color="#ea580c" limits={[medium + 1, critical - 1]} onChange={v => edit("high_threshold", v)} />
+          <ThresholdSlider label="Medium alert at" value={medium} color="#eab308" limits={[0, high - 1]} onChange={v => edit("medium_threshold", v)} />
+        </fieldset>
         
         <button
           onClick={handleSave}
@@ -95,23 +89,27 @@ export function AlertThresholdConfigCard({ config, onSaved }: Props) {
   );
 }
 
-function ThresholdSlider({ label, value, color, onChange }: { label: string, value: number, color: string, onChange: (v: number) => void }) {
+function ThresholdSlider({ limits, label, value, color, onChange }: { limits: [number, number], label: string, value: number, color: string, onChange: (v: number) => void }) {
+  const id = useId();
   return (
     <div>
       <div className="flex items-center justify-between mb-2">
-        <span className="text-[13px] font-medium text-text">{label}</span>
+        <label htmlFor={id} className="text-[13px] font-medium text-text">{label}</label>
         <span className="text-[13px] font-bold text-text">{value}</span>
       </div>
+      <span className="sr-only" id={id + "-help"}>Allowed range {limits[0]} to {limits[1]}.</span>
       <input
+        id={id} aria-describedby={id + "-help"} step={1}
         type="range"
         min="0"
         max="100"
         value={value}
-        onChange={(e) => onChange(parseInt(e.target.value, 10))}
-        className="w-full h-1.5 bg-border rounded-lg appearance-none cursor-pointer"
+        onChange={(e) => onChange(e.target.valueAsNumber)}
+        className="nova-range w-full h-1.5 bg-border rounded-lg appearance-none cursor-pointer"
         style={{
+          "--severity": color,
           background: `linear-gradient(to right, ${color} ${value}%, var(--color-border) ${value}%)`
-        }}
+        } as React.CSSProperties}
       />
     </div>
   );

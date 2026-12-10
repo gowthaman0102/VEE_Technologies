@@ -1,0 +1,75 @@
+# Nova Cops Media Intelligence audit
+
+The three reported Companies issues reproduced on checkout `4f8aede`. After repair, the development badge contained only “Open Next.js Dev Tools”. Chrome rendered the globe in both development and production. Production threshold saves and escalation history passed against PostgreSQL. The application exposes eight navigable pages. Each received a browser workflow check.
+
+## Baseline
+
+The baseline visit on December 4 used a fresh Chrome session, an active OpenAI record, and the webpack development server. Open `/companies`, scroll the globe into view, open “3 Issues”, and advance through the three entries. The first two appeared during marker rendering and the third when the globe texture finished loading. Locations below refer to the original checkout and development stack.
+
+| Entry | Exact message | Source | Cause and verification |
+|---|---|---|---|
+| 1 · Runtime TypeError | `Cannot read properties of null (reading 'opacity')` | `three-globe.mjs:797:88` in `colorAlpha`, called by `ThreeDigest.updateObj` at `1080:31`. Application input at `coverage-globe.tsx:231` | The point accessor supplied a CSS variable expression to a JavaScript color parser. Passing the marker's hex color eliminated the exception. |
+| 2 · Runtime TypeError | `Cannot read properties of null (reading 'opacity')` | Same parser, ring animation at `three-globe.mjs:3431:52`. Application input at `coverage-globe.tsx:237` | The ring accessor supplied the same kind of expression. The animation repeatedly logged the exception. Using the marker's hex color fixed this path as well. |
+| 3 · Console TypeError | `globeRef.current.globeMaterial is not a function` | `src/components/coverage-globe.tsx:179:43`, `Object.onGlobeReady` | The client-only dynamic import resolved to the React globe. Its ref provided controls, camera and projection methods. The installed React interface declares material as a prop. A typed ref and a `MeshPhongMaterial` prop preserve emissive styling and shininess. |
+
+During the baseline browser visits, Next served Companies with HTTP 200. Its dev log mirrored the browser opacity errors. An earlier readiness probe received 500 while FastAPI was starting. The three badge entries reproduced after the API was ready. The post-repair browser visits produced no globe exceptions. Chrome's software WebGL driver logged read-pixel performance warnings during captures.
+
+## Workflow evidence
+
+| Route | Action and expected result | Observed result | Root cause or files changed | Result |
+|---|---|---|---|---|
+| Companies | Open OpenAI coverage and revisit after Risk. Expect a textured globe, points, rings, lights and an interactive callout. | The default camera and lighting rendered and the callout opened on return. A further rapid-navigation check exposed an intermittent missing callout. The lazy renderer now initializes once per attached globe instance on mount or texture readiness. Local texture files match the installed three-globe example assets by SHA-256. | Three baseline defects above and initialization timing. `coverage-globe.tsx`, `coverage-globe-renderer.tsx`, `public/earth-blue-marble.jpg`, `public/earth-topology.png` | Passed, dev and production |
+| Companies | Rotate, wheel-zoom, scroll and resize. Expect the line to meet the HQ point and card and disappear on the far side. | OpenAI HQ came from `_KNOWN_HQ` at latitude 37.7749, longitude −122.4194. Offices came from `_KNOWN_OFFICES`. At desktop the card endpoint was (105, 82) and the globe endpoint (71.57, 229.56). Zoom moved the latter to (63.16, 228.29). Rotation hid both line and card. The card remained aligned at 390 px. | The original projection could start before the ref was ready, used fixed card offsets and never tested occlusion. `coverage-globe.tsx` now uses the globe projection, camera-facing test and measured card edge. | Passed, dev and production |
+| Companies | Open details with Enter, change active company and refresh while details are open. Expect the selected location or an absent callout for missing HQ. | OpenAI details showed San Francisco. Switching the isolated database to Apple cleared the old dialog and callout. Apple's real overview returned an empty HQ list. With a Cupertino HQ fixture in its overview response, the Apple callout opened Cupertino details. | Hardcoded OpenAI label, permanently visible card and stale location state. `companies-page-client.tsx`, `coverage-globe.tsx`. Removed a reference to a missing HQ photo. | Passed. Second populated HQ used a fixture |
+| Risk Analytics | Save displayed thresholds, reload with browser cache disabled, then open a fresh session. Expect identical company-scoped values. | The initial critical/high/medium values were 100/99/57. PUT returned 200 and SQL read back 100/99/57. Changed only medium to 56. PUT, SQL, hard reload and a fresh context returned 100/99/56. Repeated save succeeded. Restored and read back 100/99/57. | Persistence already worked. `alert-threshold-config-card.tsx` improves save feedback, disables edits in flight and labels slider controls. | Passed, dev and production |
+| Risk Analytics | Check invalid settings and force an actual database write failure. Expect validation, retained edits and a successful retry. | Tied medium/high, critical 101 and medium −1 each returned 422. A rejecting trigger on the isolated settings table produced 503. The UI showed “Save failed” with medium 55 retained. Removing the trigger and retrying stored 55. An injected configuration-read failure displayed a retry control which recovered the sliders. | Previously a database exception surfaced as an opaque browser network failure and configuration-read errors left the card loading. `api/v1/companies.py`, `alert-threshold-config-card.tsx`, `risk-dashboard-client.tsx` | Passed |
+| Risk Analytics | Classify scores on each side of a configured boundary and at 100. | All eight expected classifications matched the evaluator using the persisted OpenAI settings. See score table below. | Inclusive comparisons and strict configuration order already worked. Added regression cases in `test_client_configuration.py`. | Passed |
+| Risk Analytics | Assess article 829 through the normal risk API. Expect qualifying decisions in the correct company's history, most recent first. | Score 81 produced “monitor” under 100/99/55. Saving 80/60/40 alone left it absent. Reassessment produced “critical / escalate”. Article 829 appeared first, with the stored timestamp, after two reloads. Reassessment left one database row. Apple had empty history. | Former UI filtered the latest 50 intelligence rows after an inner join to insights and sorted by insight update time. One qualifying assessment in the clone lacked an insight. New query filters assessments before limiting to ten and orders by assessment update time and ID. `api/v1/dashboard.py`, `schemas/dashboard.py`, `services/dashboard_service.py`, `lib/api.ts`, `risk-dashboard-client.tsx`, `escalation-history-card.tsx`, `test_dashboard_service.py` | Passed, dev and production |
+| Risk Analytics | Delay history, return an error, retry, and compare with a truly empty company. | Delayed response showed “Updating...” then ten rows. Injected 503 showed “Failed to load” and Retry. Retry restored the article. Apple displayed “No recent escalations”. Immediate-alert drilldown returned 129 matching items and opened the list containing article 829. | History card and query changes above distinguish request state from an empty result. | Passed |
+| Overview · `/` | Open Total Articles and compare the first modal row to the detail response. | Response count was 2,107. The modal showed the matching Forbes article beginning “AI Stocks Slide And Nasdaq Futures Fall”. Close returned to the overview. | Existing `overview-content.tsx` and dashboard articles API | Passed |
+| Intelligence · `/intelligence` | Search for a nonexistent string, clear it, open View Article and compare the reader with the detail response. | Empty query result displayed zero matches. Clearing restored the feed. Reader title matched article 2213, “Disclosures From Anthropic, OpenAI Led to US NSA's Encryption Warnings - marketscreener.com”. | Existing intelligence filters and article reader | Passed |
+| Analytics · `/analytics` | Select the 90-day tab. Expect the range and dataset to update for OpenAI. | Confirmed the company-3 request covering September 6 to December 5 returned 863 articles. The seven-day response contained 111. | Existing analytics time range and overview API | Passed |
+| Search · `/search` | Run keyword, empty-result and semantic searches. Compare first result to the API. | “OpenAI” returned 50 keyword results with article 2213 first. An invented term returned zero and displayed the empty state. “OpenAI encryption warnings” returned 50 semantic results with 2213 first. | Existing keyword and embedding search paths | Passed |
+| Reports · `/reports` | Generate a previous-week report and download its formats from history. | Batch `368a79b8-96fc-488e-9424-bca3fe3ee872` succeeded. Downloaded PDF 256 (7,797 bytes, verified PDF signature), Excel 257 (12,984 bytes) and CSV 258 (1,513 bytes). Sizes matched the three stored payloads. | Existing report generator, history and download actions | Passed |
+| Article Settings · `/watchlist` | Add a high-priority category, inspect its Companies consumer, delete it and check read-back. | Creation returned 201, ID 44. “Audit monitoring 716261” appeared in expanded high-priority topics on Companies. Deletion through Article Settings removed it from the API read-back. | Existing category CRUD and Companies monitoring topics | Passed |
+| Navigation | At 390 px, open the mobile menu with Enter, follow Risk Analytics, then request an unknown route. | The menu listed all eight destinations. Risk opened with sliders, and body width matched the 390 px viewport. The unknown route showed the framework 404 page. | Existing navigation, mobile menu and routing | Passed |
+
+## Threshold and history semantics
+
+Settings belong to a company. The browser reads the active company, gets its configuration and PUTs the three slider values to `/api/v1/companies/{id}/configuration`. The Pydantic model requires integers from 0 to 100 with medium < high < critical. The service commits the risk JSON in `company_configurations` and reads the configuration back. Each new assessment fetches that company's configuration. Changing thresholds leaves existing decisions in place until reassessment.
+
+| Score | 56.99 | 57 | 57.01 | 98.99 | 99 | 99.01 | 99.99 | 100 |
+|---|---|---|---|---|---|---|---|---|
+| Observed severity | Low | Medium | Medium | Medium | High | High | High | Critical |
+
+The current triage formula can generate at most 92 (40% × 80 priority, 40% × 100 urgency, 20% × 100 confidence). The classifier accepts 100. Scores of 99 and 100 were exercised directly at the classifier. The normal assessment entry point was exercised with the reachable score of 81.
+
+The trigger was `POST /api/v1/risk/articles/829` with company ID 3. High maps to review, critical to escalate, medium to monitor and low to ignore. The application stores the latest assessment for each article/company pair. Its history panel therefore lists current qualifying assessments across all dates. The production run matched stored assessment 552, article 829, critical, escalate, updated `2026-12-05T11:04:10.788919Z`. The development repeat recorded `2026-12-05T11:04:35.566167Z`. The unique record and rendered timestamp survived repeat submission and reload.
+
+## Environment, commands and remaining coverage
+
+Read the root README, demo runbook, frontend instructions, the installed Next lazy-loading guide, package lock, Python pins, route files and pytest configuration. Existing local edits to `frontend/AGENTS.md` and `start-media-intelligence.ps1` preceded the audit. The frontend uses npm with locked Next 16.5.0, React and React DOM 19.2.8, react-globe.gl 2.38.0, globe.gl 2.46.2, three-globe 2.45.2, Three 0.186.1, TypeScript 5.9.3 and ESLint 9.39.5. Backend pins include FastAPI 0.141.1, asyncpg 0.31.0 and Celery 5.6.3.
+
+The documented launcher starts FastAPI, Next, Redis and Celery. For testing, the launcher components were started separately against a local PostgreSQL clone containing 2,224 articles. The audit used an isolated Redis broker and company 3, OpenAI. No application login exists. The initial baseline used the documented localhost ports. Follow-up dev/production runs used isolated ports and a frontend copy so the existing local instance could continue running.
+
+| Command actually exercised | Outcome |
+|---|---|
+| `initdb`, `pg_ctl`, `pg_dump --no-owner --no-acl` piped to `psql -v ON_ERROR_STOP=1` | Isolated cluster on loopback port 55437. Dump and restore both exited 0. |
+| `python -m uvicorn app.main:app --host 127.0.0.1 --port 8107` | API served the clone. Test configuration used `APP_ENV=test` and `DEBUG=false`. |
+| `npm.cmd run dev -- --hostname 127.0.0.1 -p 3107` | Webpack development server. Companies and Risk Analytics UI checks passed. |
+| `npm.cmd run lint` and `node_modules/.bin/tsc.cmd --noEmit` in frontend | Both exited 0. |
+| `.venv/Scripts/python -m pytest -q` | 494 passed. One upstream Starlette/AnyIO deprecation warning. Includes nine new regression cases. |
+| `npm.cmd run build` and `node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3108` | Build and TypeScript succeeded. Production server started. Ran the browser workflows against this build. |
+| Python Playwright with installed Chrome, WebGL 2 and SwiftShader | Desktop/mobile captures at the same initial camera (39°, −98°, altitude 1.2) with reduced motion. Chrome DevTools Protocol disabled cache for the hard reload. |
+
+During navigation Chrome cancelled pending live streams, prefetches and page-specific requests. The baseline globe exceptions, intentional 503s, invalid-setting 422s and unknown-route 404 are identified above. Intelligence also received external favicon 404s for two publishers. Publisher-logo availability remains dependent on the external service.
+
+Live ingestion completion, scheduled report execution and external message delivery were outside the isolated UI run. They require a running test worker/scheduler and a test delivery destination. The real second-company HQ check is limited by the source catalog, which only supplies populated coordinates for OpenAI. Device coverage used Chrome with software WebGL at desktop and mobile viewport sizes.
+
+## Captures
+
+| Baseline | Repaired development | Production | Mobile production |
+|---|---|---|---|
+| [Globe before](globe-before.png) | [Globe after](globe-after.png) | [Globe after production build](globe-production.png) | [390 px globe](globe-production-mobile.png) |
+
+[Development escalation history](risk-history-3107.png) · [Production escalation history](risk-history-3108.png) · [Browser and API observations](browser-observations.txt) · [Repeatable browser regression](check_globe.py)

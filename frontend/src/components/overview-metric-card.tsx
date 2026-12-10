@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-const HIGHLIGHT_DURATION_MS = 900;
+import { useArrival } from "./use-arrival";
 
 export function OverviewMetricCard({
   label,
@@ -32,28 +31,8 @@ export function OverviewMetricCard({
   trendColorClass?: string;
   onOpen?: () => void;
 }) {
-  const prevValueRef = useRef<string | number | null>(null);
-  const [isHighlighted, setIsHighlighted] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // Use the primary violet accent for positive or static movement.
+  const tint = useArrival<HTMLSpanElement>(value);
   const resolvedTrendColor = trendColorClass ?? "text-low";
-
-  useEffect(() => {
-    if (prevValueRef.current === null) {
-      prevValueRef.current = value;
-      return;
-    }
-    if (prevValueRef.current !== value) {
-      prevValueRef.current = value;
-      if (timerRef.current) clearTimeout(timerRef.current);
-      setIsHighlighted(true);
-      timerRef.current = setTimeout(() => setIsHighlighted(false), HIGHLIGHT_DURATION_MS);
-    }
-  }, [value]);
-
-  useEffect(() => () => { if (timerRef.current) clearTimeout(timerRef.current); }, []);
-
   const Component = onOpen ? "button" : "div";
   const buttonProps = onOpen
     ? { onClick: onOpen, type: "button" as const, "aria-label": `View details for ${label}` }
@@ -64,17 +43,15 @@ export function OverviewMetricCard({
       {...buttonProps}
       style={{ boxShadow: `0 2px 10px ${sparklineColor}12` }}
       className={[
-        "relative flex h-full w-full flex-col justify-between overflow-hidden rounded-xl border text-left transition-colors duration-150",
+        "isolate relative flex h-full w-full flex-col justify-between overflow-hidden rounded-xl border text-left transition-colors duration-150",
         bgClass || "bg-surface",
         borderClass || "border-border",
         onOpen
           ? "cursor-pointer hover:border-border-strong hover:shadow-[0_2px_8px_rgba(28,23,52,0.10)]"
           : "",
-        isHighlighted
-          ? "ring-2 ring-offset-1 ring-primary-border/60"
-          : "shadow-[0_1px_2px_rgba(28,23,52,0.06)]",
       ].join(" ")}
     >
+      <span ref={tint} aria-hidden="true" className="nova-tint pointer-events-none absolute inset-0 -z-10 rounded-[inherit] bg-primary-soft opacity-0" />
       {/* Top row: icon + trend badge */}
       <div className="flex items-start justify-between px-5 pt-5 pb-0">
         {/* Icon block */}
@@ -117,13 +94,9 @@ export function OverviewMetricCard({
 
       {/* Big number */}
       <p
-        key={String(value)}
         className={[
           "px-5 mt-2 pb-6 text-[38px] font-semibold leading-none tracking-tight tabular-nums",
           valueColorClass || "text-text",
-          "transition-transform duration-300 ease-out",
-          isHighlighted ? "scale-[1.04] origin-left" : "scale-100",
-          "motion-reduce:scale-100 motion-reduce:transition-none",
         ].join(" ")}
       >
         {value}

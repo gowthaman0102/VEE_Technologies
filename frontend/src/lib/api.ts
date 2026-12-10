@@ -159,6 +159,15 @@ export async function updateCompanyConfiguration(
   return response.json();
 }
 
+export type EscalationHistoryItem = Pick<DashboardIntelligenceItem,
+  "article_id" | "title" | "risk_level" | "escalation_action" | "updated_at">;
+
+export async function getEscalationHistory(): Promise<EscalationHistoryItem[]> {
+  const response = await fetch(`${API_BASE_URL}/dashboard/escalations`, { cache: "no-store" });
+  if (!response.ok) throw new Error(`Escalation history request failed (${response.status})`);
+  return response.json();
+}
+
 export async function getDashboardOverview(): Promise<DashboardOverview> {
   const response = await fetch(
     `${API_BASE_URL}/dashboard/overview`,

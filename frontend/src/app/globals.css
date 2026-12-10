@@ -223,8 +223,6 @@ body {
 }
 
 .cosmic-hero-visual { position: absolute; inset: 0 0 0 35%; z-index: 0; overflow: hidden; background: radial-gradient(circle at 68% 58%, rgba(123, 92, 255, 0.28), transparent 28%), linear-gradient(90deg, var(--hero-bg-1), transparent 40%); }
-.cosmic-hero-visual-intelligence::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 60% 35%, rgba(181, 139, 255, 0.4), transparent 22%), radial-gradient(circle at 25% 30%, rgba(116, 90, 255, 0.26), transparent 24%), linear-gradient(180deg, rgba(18, 13, 43, 0.08), rgba(18, 13, 43, 0.36)); animation: cosmic-intelligence-glow 7s ease-in-out infinite alternate; }
-.cosmic-hero-visual-intelligence::after { content: ""; position: absolute; right: 12%; top: 16%; width: 210px; height: 210px; border: 1px solid rgba(180, 160, 255, 0.4); border-radius: 50%; box-shadow: 0 0 26px rgba(123, 92, 255, 0.22), inset 0 0 24px rgba(123, 92, 255, 0.12); animation: cosmic-intelligence-ring 12s linear infinite; }
 .cosmic-hero-stars { position: absolute; inset: 0; opacity: 0.65; background-image: radial-gradient(circle at 19% 27%, #d7cdff 0 1px, transparent 1.5px), radial-gradient(circle at 38% 68%, #9b7bff 0 1px, transparent 1.5px), radial-gradient(circle at 61% 18%, #d7cdff 0 1px, transparent 1.5px), radial-gradient(circle at 78% 33%, #9b7bff 0 1px, transparent 1.5px), radial-gradient(circle at 91% 72%, #d7cdff 0 1px, transparent 1.5px), radial-gradient(circle at 48% 42%, #9b7bff 0 1px, transparent 1.5px); background-size: 180px 130px, 220px 170px, 240px 190px, 190px 150px, 270px 210px, 160px 140px; animation: cosmic-star-drift 10s ease-in-out infinite alternate; }
 .cosmic-hero-grid { position: absolute; inset: 0; opacity: 0.15; background-image: linear-gradient(rgba(155, 123, 255, 0.18) 1px, transparent 1px), linear-gradient(90deg, rgba(155, 123, 255, 0.12) 1px, transparent 1px); background-size: 54px 54px; mask-image: linear-gradient(90deg, transparent, black 40%, transparent); }
 .cosmic-hero-planet { position: absolute; right: 8%; bottom: -190px; width: min(42vw, 520px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 25%, rgba(166, 108, 255, 0.32), transparent 35%), radial-gradient(circle at 50% 50%, #17114b 0 54%, #0b092c 69%, transparent 70%); box-shadow: 0 -8px 48px rgba(123, 92, 255, 0.4), 0 -1px 0 1px rgba(199, 184, 255, 0.45); animation: cosmic-planet-breathe 8s ease-in-out infinite alternate; }
@@ -264,27 +262,10 @@ body {
 .cosmic-page-hero { margin-inline: auto; border-radius: 0.75rem; height: 236px; }
 .cosmic-hero-visual { inset: 0; background: var(--sidebar); }
 .cosmic-hero-image { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: center right; filter: saturate(1.2) brightness(1.08); }
-.cosmic-hero-bg { position: absolute; inset: 0; z-index: 0; background-image: linear-gradient(90deg, rgba(42, 32, 89, 0.86), rgba(42, 32, 89, 0.7) 40%, rgba(42, 32, 89, 0.18) 100%); background-size: cover; background-position: center right; background-repeat: no-repeat; }
-.cosmic-hero-bg[style*="background-image"] { background-size: cover; background-position: center right; }
-.cosmic-hero-bg-anim { animation: cosmic-hero-pan 14s ease-in-out infinite alternate; }
 .cosmic-hero-lines-anim { opacity: 0.22; mix-blend-mode: screen; animation: cosmic-hero-lines-drift 9s ease-in-out infinite alternate-reverse; }
-.cosmic-hero-network { position: absolute; inset: 0 0 0 auto; z-index: 1; width: 68%; height: 100%; pointer-events: none; }
-.cosmic-hero-network-paths { animation: cosmic-hero-network-drift 8s ease-in-out infinite alternate; transform-origin: center; }
-.cosmic-hero-network-nodes { animation: cosmic-hero-network-pulse 3.5s ease-in-out infinite; transform-origin: center; }
-.cosmic-hero-network-particles { animation: cosmic-hero-network-particles 5s ease-in-out infinite alternate; }
-.cosmic-hero-network-orbits { animation: cosmic-hero-network-orbits 12s linear infinite; transform-origin: 522px 153px; }
-.cosmic-hero-shimmer { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(120deg, transparent 30%, rgba(255, 255, 255, 0.035) 50%, transparent 70%); animation: cosmic-hero-shimmer 4s ease-in-out infinite; }
 .cosmic-hero-overlay { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, rgba(42, 32, 89, 0.96), rgba(42, 32, 89, 0.72) 48%, transparent); }
 .cosmic-page-hero-content { z-index: 2; height: 236px; min-height: 0; }
-@keyframes cosmic-hero-pan { 0% { background-position: 78% center; transform: scale(1); } 50% { background-position: 91% center; transform: scale(1.05) translate3d(-1%, 1%, 0); } 100% { background-position: 100% center; transform: scale(1.09) translate3d(0, -1%, 0); } }
-@keyframes cosmic-hero-lines-drift { 0% { background-position: 100% 48%; transform: translate3d(1%, 0, 0) scale(1.02); opacity: 0.12; } 50% { background-position: 88% 53%; transform: translate3d(-1%, -1%, 0) scale(1.06); opacity: 0.28; } 100% { background-position: 76% 47%; transform: translate3d(-2%, 1%, 0) scale(1.1); opacity: 0.16; } }
-@keyframes cosmic-hero-network-drift { from { transform: translate3d(2%, 1%, 0); opacity: 0.35; } to { transform: translate3d(-3%, -1%, 0); opacity: 0.9; } }
-@keyframes cosmic-hero-network-pulse { 0%, 100% { opacity: 0.35; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.3); } }
-@keyframes cosmic-hero-network-particles { from { opacity: 0.2; transform: translate3d(8px, 4px, 0); } to { opacity: 1; transform: translate3d(-12px, -7px, 0); } }
-@keyframes cosmic-hero-network-orbits { from { transform: rotate(0deg); opacity: 0.2; } to { transform: rotate(360deg); opacity: 0.65; } }
-@keyframes cosmic-hero-shimmer { 0% { opacity: 0; transform: translateX(-100%); } 50% { opacity: 1; } 100% { opacity: 0; transform: translateX(100%); } }
-@media (max-width: 767px) { .page-hero-frame, .cosmic-page-hero, .cosmic-page-hero-content { height: 280px; }.cosmic-hero-network { width: 100%; opacity: 0.72; } }
-@media (prefers-reduced-motion: reduce) { .cosmic-hero-bg-anim, .cosmic-hero-lines-anim, .cosmic-hero-network-paths, .cosmic-hero-network-nodes, .cosmic-hero-network-particles, .cosmic-hero-network-orbits, .cosmic-hero-shimmer { animation: none; } }
+@media (max-width: 767px) { .page-hero-frame, .cosmic-page-hero, .cosmic-page-hero-content { height: 280px; } }
 
 @keyframes ambient-drift {
   from { transform: translate3d(0, 0, 0) rotate(-2deg); }
@@ -347,7 +328,7 @@ select, input, textarea { color-scheme: light; }
 
 .analytics-impact-bar {
   transform-origin: left center;
-  animation: analytics-bar-in 700ms cubic-bezier(.2,.8,.2,1) both;
+  animation: analytics-bar-in 420ms cubic-bezier(.2,.8,.2,1) both;
   transition: width 240ms ease-out;
 }
 
@@ -477,3 +458,69 @@ select, input, textarea { color-scheme: light; }
 
 /* html2canvas export fixes */
 [data-exporting="true"], [data-exporting="true"] * { animation: none !important; transition: none !important; }
+
+/* Scoped interaction motion. Layout and focus feedback settle synchronously. */
+:root { --nova-ease: cubic-bezier(.2,.8,.2,1); }
+.nova-switch { position: relative; width: 30px; height: 17px; margin-right: 5px; border-radius: 20px; background: var(--color-muted); }
+[aria-checked=true] > .nova-switch { background: var(--color-primary); }
+.nova-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: white; }
+[aria-checked=true] > .nova-switch::after { transform: translateX(13px); }
+.nova-location-backdrop::before, .nova-preset::before, .nova-reader-backdrop::before, .nova-confirm-backdrop::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+}
+.nova-preset::before { z-index: -1; background: var(--color-primary); }
+.nova-location-backdrop::before { background: rgb(13 9 30 / 60%); backdrop-filter: blur(2px); }
+.nova-reader-backdrop::before { background: rgb(0 0 0 / 40%); }
+.nova-confirm-backdrop::before { background: color-mix(in srgb, var(--color-text) 40%, transparent); }
+button[data-generating] { position: relative; overflow: hidden; }
+button[data-generating]::after { content: ""; position: absolute; bottom: 0; left: 0; height: 4px; width: 30%; background: currentColor; }
+.nova-range { min-height: 6px; accent-color: var(--severity); }
+.nova-range::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--severity); }
+.nova-range::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--severity); }
+.nova-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px color-mix(in srgb,var(--severity) 25%,transparent); }
+.nova-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px color-mix(in srgb,var(--severity) 25%,transparent); }
+@media (forced-colors: active) { .nova-range { appearance: auto; } .nova-range:focus-visible { outline: 2px solid Highlight; } }
+@media (hover: hover) and (pointer: fine) {
+  .nova-history-actions { opacity: 0; }
+  .group:hover .nova-history-actions, .group:focus-within .nova-history-actions { opacity: 1; }
+}
+
+@keyframes nova-in { from { opacity: var(--nova-start,0); transform: translateY(var(--nova-offset,0)) scale(var(--nova-scale,1)); } to { opacity: 1; transform: none; } }
+@keyframes nova-fade { from { opacity: var(--nova-start,0); } to { opacity: 1; } }
+@keyframes nova-tint { from { opacity: 1; } to { opacity: 0; } }
+@keyframes nova-marker { from { opacity: .5; transform: scaleY(.55); } }
+@keyframes nova-skeleton { to { opacity: .65; } }
+@keyframes nova-sweep { from { transform: translateX(-100%); } to { transform: translateX(335%); } }
+@media (prefers-reduced-motion: no-preference) {
+  .nova-tint[data-arrived] { animation: nova-tint 650ms var(--nova-ease); }
+  .nova-series { --nova-start: .25; animation: nova-fade 240ms var(--nova-ease); }
+  .nova-status[data-arrived] { --nova-start: .45; animation: nova-fade 220ms var(--nova-ease); }
+  .nova-reader, .nova-confirm { --nova-offset: 8px; --nova-scale: .99; animation: nova-in 180ms var(--nova-ease); }
+  .nova-confirm { animation-duration: 160ms; }
+  .nova-backdrop, .nova-location-backdrop::before, .nova-reader-backdrop::before, .nova-confirm-backdrop::before { animation: nova-fade 150ms ease-out; }
+  .nova-results[data-arrived], .nova-comparison { --nova-start: .4; --nova-offset: 4px; animation: nova-in 200ms var(--nova-ease); }
+  .nova-comparison { --nova-start: .55; }
+  button[data-generating]::after { animation: nova-sweep 900ms ease-in-out infinite; }
+  .nova-switch { transition: background-color 160ms var(--nova-ease); }
+  .nova-switch::after, .nova-chevron { transition: transform 160ms var(--nova-ease), rotate 160ms var(--nova-ease); }
+  .nova-nav { transition: background-color 140ms ease-out; }
+  .nova-nav[aria-current=page]::before { transform-origin: center; animation: nova-marker 160ms var(--nova-ease); }
+  .nova-button:not(:disabled):not([aria-disabled=true]) { transition: transform 120ms var(--nova-ease), background-color 120ms var(--nova-ease), border-color 120ms var(--nova-ease); }
+  .nova-button:not(:disabled):not([aria-disabled=true]):active { transform: translateY(1px); }
+  .nova-input { transition: border-color 160ms var(--nova-ease); }
+  .nova-skeleton { animation: nova-skeleton 800ms ease-in-out 2 alternate; }
+  .nova-reveal[data-arrived] { --nova-start: .8; --nova-offset: 5px; animation: nova-in 240ms var(--nova-ease) backwards; }
+  .cosmic-hero-image { --nova-start: .85; --nova-scale: 1.015; animation: nova-in 320ms var(--nova-ease); }
+  .nova-article { transition: background-color 140ms ease-out, border-color 140ms ease-out; }
+  .nova-drilldown, .nova-popup, .nova-filter { --nova-start: .65; --nova-offset: 6px; animation: nova-in 180ms var(--nova-ease); }
+  .nova-popup { --nova-offset: 5px; }
+  .nova-filter { --nova-offset: -4px; animation-duration: 160ms; }
+  .nova-range::-webkit-slider-thumb { transition: box-shadow 120ms var(--nova-ease), transform 120ms var(--nova-ease); }
+  .nova-range::-moz-range-thumb { transition: box-shadow 120ms var(--nova-ease), transform 120ms var(--nova-ease); }
+  .nova-range:active::-webkit-slider-thumb { transform: scale(1.06); }
+  .nova-range:active::-moz-range-thumb { transform: scale(1.06); }
+  .nova-preset[data-arrived]::before { --nova-start: .5; animation: nova-fade 150ms var(--nova-ease); }
+  .nova-mode { transition: background-color 150ms var(--nova-ease), border-color 150ms var(--nova-ease); }
+  .nova-history-actions { transition: opacity 130ms ease-out; }
+  .nova-detail { --nova-start: .65; animation: nova-fade 180ms var(--nova-ease); }
+}

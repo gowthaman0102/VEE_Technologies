@@ -1,0 +1,6 @@
+Blue Marble Shaded Relief and Bathymetry, NASA Global Imagery Browse Services.
+Daylight basemap, geographic longitude/latitude, 2048 x 1024, sRGB JPEG.
+Retrieved from the NASA GIBS service:
+https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=BlueMarble_ShadedRelief_Bathymetry&STYLES=&SRS=EPSG:4326&BBOX=-180,-90,180,90&WIDTH=2048&HEIGHT=1024&FORMAT=image/jpeg
+NASA imagery use and acknowledgement guidance:
+https://www.nasa.gov/nasa-brand-center/images-and-media/

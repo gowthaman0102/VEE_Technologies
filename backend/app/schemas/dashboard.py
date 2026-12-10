@@ -2,6 +2,14 @@ from pydantic import BaseModel
 from datetime import datetime
 
 
+class EscalationHistoryItem(BaseModel):
+    article_id: int
+    title: str
+    risk_level: str
+    escalation_action: str
+    updated_at: datetime
+
+
 class DashboardOverviewResponse(BaseModel):
     total_articles: int
     processed_articles: int

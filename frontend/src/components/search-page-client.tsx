@@ -3,6 +3,7 @@
 import {
   FormEvent,
   startTransition,
+  useRef,
   useEffect,
   useState,
 } from "react";
@@ -40,6 +41,8 @@ type SearchMode = "keyword" | "semantic";
 
 export function SearchPageClient() {
   const [query, setQuery] = useState("");
+  const searchRequest = useRef(0);
+  const [arrival, setArrival] = useState(0);
   const [results, setResults] = useState<SearchResult[]>([]);
   const [resultQuery, setResultQuery] = useState("");
   const [resultFilters, setResultFilters] = useState<SearchFilters>({});
@@ -225,6 +228,7 @@ export function SearchPageClient() {
     setLoading(true);
     setError("");
 
+    const request = ++searchRequest.current;
     try {
       let resolvedMinimumSimilarity: number | undefined;
 
@@ -262,6 +266,7 @@ export function SearchPageClient() {
             resolvedMinimumSimilarity,
           );
 
+      setArrival(request === searchRequest.current && data.results.length ? request : 0);
       setResults(data.results);
       setResultCount(data.count);
       setResultMode(searchMode);
@@ -387,7 +392,7 @@ export function SearchPageClient() {
               <div className="flex flex-col gap-3 lg:flex-row">
               <div className="flex shrink-0 rounded-xl border border-border bg-surface-raised p-1">
                 {(["keyword", "semantic"] as SearchMode[]).map((searchMode) => (
-                  <button key={searchMode} type="button" onClick={() => setMode(searchMode)} className={`rounded-lg px-4 py-2.5 text-sm font-semibold capitalize transition-colors ${mode === searchMode ? "bg-primary text-white shadow-sm" : "text-body hover:bg-surface hover:text-text"} ${focusRing}`}>
+                  <button key={searchMode} type="button" onClick={() => setMode(searchMode)} className={`rounded-lg px-4 py-2.5 text-sm font-semibold capitalize nova-mode ${mode === searchMode ? "bg-primary text-white shadow-sm" : "text-body hover:bg-surface hover:text-text"} ${focusRing}`}>
                     {searchMode}
                   </button>
                 ))}
@@ -450,6 +455,7 @@ export function SearchPageClient() {
       </div>
       {resultsOpen && (
         <SearchResultsModal
+          arrival={arrival}
           results={results}
           totalCount={resultCount}
           companyId={companyId}
@@ -471,6 +477,7 @@ export function SearchPageClient() {
 }
 
 function SearchResultsModal({
+  arrival,
   results,
   totalCount,
   companyId,
@@ -486,6 +493,7 @@ function SearchResultsModal({
   onPublisherCountryChange,
   onClose,
 }: {
+  arrival: number;
   results: SearchResult[];
   totalCount: number;
   companyId: number | null;
@@ -627,7 +635,7 @@ function SearchResultsModal({
 
         {/* Advanced Filters Panel */}
         {showFilters && (
-          <div className="shrink-0 border-b border-border bg-surface-raised px-5 py-4 sm:px-6">
+          <div className="nova-filter shrink-0 border-b border-border bg-surface-raised px-5 py-4 sm:px-6">
             <div className="flex items-center justify-between gap-3 mb-3">
               <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Advanced Filters</p>
               {hasActiveFilters && (
@@ -686,6 +694,7 @@ function SearchResultsModal({
         {/* Results */}
         <div className="min-h-0 space-y-4 overflow-y-auto bg-surface-raised p-4 sm:p-6">
           <SearchResultsList
+            arrival={arrival}
             results={filtered}
             totalCount={totalCount}
             companyId={companyId}
