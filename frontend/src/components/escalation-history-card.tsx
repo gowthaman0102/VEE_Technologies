@@ -33,7 +33,7 @@ export function EscalationHistoryCard({ items: escalations, onRetry, error, isUp
         ) : (
           <div className="relative border-l-2 border-border ml-2 space-y-6">
             {escalations.map((item) => (
-              <div key={item.article_id} className="relative pl-6">
+              <div key={item.article_id} className="timeline-event relative pl-6">
                 <span className={`absolute -left-[5px] top-1.5 h-2 w-2 rounded-full ring-4 ring-surface bg-${toneForRisk(item.risk_level)}`} />
                 <div className="flex items-center gap-2">
                   <span className={`text-[13px] font-bold text-${toneForRisk(item.risk_level)}`}>

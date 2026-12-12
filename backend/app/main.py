@@ -4,7 +4,8 @@ import os
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
+from app.core.access import authorize
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.router import api_router
@@ -45,13 +46,15 @@ app = FastAPI(
     title=settings.app_name,
     description="Real-time AI-powered media monitoring and crisis intelligence API.",
     version="0.1.0",
-    debug=settings.debug,
+    debug=settings.debug and not settings.requires_identity,
+    docs_url=None if settings.requires_identity else "/docs",
+    redoc_url=None if settings.requires_identity else "/redoc",
+    openapi_url=None if settings.requires_identity else "/openapi.json",
     lifespan=lifespan,
 )
 
 cors_origins = [
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
+    *([] if settings.requires_identity else ["http://localhost:3000", "http://127.0.0.1:3000"]),
     *(
         origin.strip()
         for origin in settings.cors_origins.split(",")
@@ -70,6 +73,7 @@ app.add_middleware(
 app.include_router(
     api_router,
     prefix="/api/v1",
+    dependencies=[Depends(authorize)],
 )
 
 

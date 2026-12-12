@@ -68,7 +68,8 @@ export function SearchPageClient() {
   const [eventClusterId, setEventClusterId] = useState("");
   const [minimumSimilarity] = useState("");
 
-  const [loading, setLoading] = useState(false);
+  const [pendingMode, setPendingMode] = useState<SearchMode | null>(null);
+  const loading = pendingMode !== null;
   const [error, setError] = useState("");
   const [resultsOpen, setResultsOpen] = useState(false);
 
@@ -114,7 +115,7 @@ export function SearchPageClient() {
   }, []);
 
   useEffect(() => {
-    if (companyId === null) return;
+    if (companyId === null || process.env.NEXT_PUBLIC_NOVA_PROTECTED === "true") return;
     try {
       const stored = window.localStorage.getItem(`search-history:${companyId}`);
       const parsed: unknown = stored ? JSON.parse(stored) : [];
@@ -193,7 +194,7 @@ export function SearchPageClient() {
     // Allow more than 20 entries now since we have a view all modal, maybe limit to 100
     const next = Array.from(nextMap.values()).slice(0, 100);
     setHistory(next);
-    if (companyId !== null) {
+    if (companyId !== null && process.env.NEXT_PUBLIC_NOVA_PROTECTED !== "true") {
       window.localStorage.setItem(`search-history:${companyId}`, JSON.stringify(next));
     }
   }
@@ -201,7 +202,7 @@ export function SearchPageClient() {
   function deleteHistoryEntry(id: string) {
     const next = history.filter(e => e.id !== id);
     setHistory(next);
-    if (companyId !== null) {
+    if (companyId !== null && process.env.NEXT_PUBLIC_NOVA_PROTECTED !== "true") {
       window.localStorage.setItem(`search-history:${companyId}`, JSON.stringify(next));
     }
   }
@@ -209,7 +210,7 @@ export function SearchPageClient() {
   function clearHistory() {
     const next = history.filter(e => e.saved); // keep only saved
     setHistory(next);
-    if (companyId !== null) {
+    if (companyId !== null && process.env.NEXT_PUBLIC_NOVA_PROTECTED !== "true") {
       window.localStorage.setItem(`search-history:${companyId}`, JSON.stringify(next));
     }
   }
@@ -225,7 +226,7 @@ export function SearchPageClient() {
       return;
     }
 
-    setLoading(true);
+    setPendingMode(searchMode);
     setError("");
 
     const request = ++searchRequest.current;
@@ -266,7 +267,8 @@ export function SearchPageClient() {
             resolvedMinimumSimilarity,
           );
 
-      setArrival(request === searchRequest.current && data.results.length ? request : 0);
+      if (request !== searchRequest.current) return;
+      setArrival(data.results.length ? request : 0);
       setResults(data.results);
       setResultCount(data.count);
       setResultMode(searchMode);
@@ -283,6 +285,7 @@ export function SearchPageClient() {
         saved: false,
       }]);
     } catch (cause) {
+      if (request !== searchRequest.current) return;
       setResults([]);
       setResultsOpen(false);
       setError(
@@ -291,7 +294,7 @@ export function SearchPageClient() {
           : "Search failed.",
       );
     } finally {
-      setLoading(false);
+      if (request === searchRequest.current) setPendingMode(null);
     }
   }
 
@@ -402,7 +405,7 @@ export function SearchPageClient() {
                 <SearchIcon size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
                 <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={mode === "keyword" ? "Search article titles and content..." : "Describe the news or topic you want to find..."} className={`min-h-12 pl-11 ${inputClasses}`} />
               </label>
-              <button type="submit" disabled={loading || companyId === null} className={`${primaryButton} min-h-12 rounded-xl px-6` }>
+              <button type="submit" data-scan={pendingMode === "semantic" || undefined} disabled={loading || companyId === null} className={`${primaryButton} min-h-12 rounded-xl px-6` }>
                 <SearchIcon size={17} aria-hidden="true" />
                 {loading ? "Searching..." : "Search"}
               </button>

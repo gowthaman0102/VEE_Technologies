@@ -3,6 +3,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
+from app.models.article import Article
+from app.models.article_triage import ArticleTriage
 from app.models.article_sentiment import ArticleSentiment
 from app.schemas.article import ArticleResponse
 from app.services.active_company_profile_service import (
@@ -62,12 +64,19 @@ async def get_articles(
 )
 async def get_article_by_id(
     article_id: int,
+    company_id: int | None = None,
     db: AsyncSession = Depends(get_db),
 ) -> ArticleResponse:
-    article = await get_article(
-        db,
-        article_id,
-    )
+    scoped_request = company_id is not None
+    if company_id is None:
+        article = await get_article(db, article_id)
+    else:
+        visible = select(ArticleTriage.id).where(
+            ArticleTriage.article_id == Article.id, ArticleTriage.company_id == company_id
+        ).exists()
+        article = await db.scalar(select(Article).where(
+            Article.id == article_id, (Article.company_id == company_id) | visible
+        ))
 
     if article is None:
         raise HTTPException(
@@ -78,19 +87,24 @@ async def get_article_by_id(
     # Fetch sentiment for the active company (optional enrichment)
     sentiment_label: str | None = None
 
-    profile = await get_active_company_profile(db)
+    if company_id is None:
+        profile = await get_active_company_profile(db)
+        company_id = profile.company_id if profile else None
 
-    if profile is not None:
+    if company_id is not None:
         row = await db.scalar(
             select(ArticleSentiment.label).where(
                 ArticleSentiment.article_id == article_id,
-                ArticleSentiment.company_id == profile.company_id,
+                ArticleSentiment.company_id == company_id,
             )
         )
         sentiment_label = row
 
+    values = dict(article.__dict__)
+    if scoped_request:
+        values.update(company_id=company_id, extraction_error=None)
     return ArticleResponse(
-        **article.__dict__,
+        **values,
         publisher_name=publisher_name(
             article.source_name,
             article.title,

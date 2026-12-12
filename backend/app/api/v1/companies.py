@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import Request, APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
+from app.models.company import Company
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -48,8 +50,19 @@ router = APIRouter(prefix="/companies", tags=["Companies"])
 
 @router.get("/active", response_model=ActiveCompanyResponse)
 async def get_active_company_endpoint(
+    request: Request,
     db: AsyncSession = Depends(get_db),
 ) -> ActiveCompanyResponse:
+    company_ids = getattr(request.state, "company_ids", None)
+    if company_ids is not None:
+        stmt = select(Company).where(Company.id.in_(company_ids), Company.is_active.is_(True))
+        selected = getattr(request.state, "selected_company", None)
+        if selected is not None:
+            stmt = stmt.where(Company.id == selected)
+        company = await db.scalar(stmt.order_by(Company.id).limit(1))
+        if company is None:
+            raise HTTPException(404, "No authorized company available.")
+        return ActiveCompanyResponse(id=company.id, name=company.name)
     profile = await get_active_company_profile(db)
     if profile is None:
         raise HTTPException(
@@ -94,8 +107,12 @@ async def create_company_endpoint(
     response_model=list[CompanyResponse],
 )
 async def list_companies_endpoint(
+    request: Request,
     db: AsyncSession = Depends(get_db),
 ) -> list[CompanyResponse]:
+    company_ids = getattr(request.state, "company_ids", None)
+    if company_ids is not None:
+        return list((await db.scalars(select(Company).where(Company.id.in_(company_ids)).order_by(Company.id))).all())
     return await list_companies(db)
 
 

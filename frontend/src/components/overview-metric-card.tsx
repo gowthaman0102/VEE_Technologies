@@ -43,7 +43,7 @@ export function OverviewMetricCard({
       {...buttonProps}
       style={{ boxShadow: `0 2px 10px ${sparklineColor}12` }}
       className={[
-        "isolate relative flex h-full w-full flex-col justify-between overflow-hidden rounded-xl border text-left transition-colors duration-150",
+        "nova-spotlight isolate relative flex h-full w-full flex-col justify-between overflow-hidden rounded-xl border text-left transition-colors duration-150",
         bgClass || "bg-surface",
         borderClass || "border-border",
         onOpen
@@ -99,7 +99,7 @@ export function OverviewMetricCard({
           valueColorClass || "text-text",
         ].join(" ")}
       >
-        {value}
+        <span key={value} className="metric-digit">{value}</span>
       </p>
 
     </Component>

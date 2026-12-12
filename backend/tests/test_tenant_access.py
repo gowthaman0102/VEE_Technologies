@@ -1,0 +1,75 @@
+from unittest.mock import AsyncMock
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.core import access
+from app.core.config import settings
+from app.db.session import get_db
+from app.main import app
+
+
+@pytest.fixture
+def tenant(monkeypatch):
+    monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(access, "verify_access_token", lambda _: {"sub":"reader", "company_ids":[7], "roles":["viewer"]})
+    db = AsyncMock()
+    db.scalar.return_value = 19
+    async def session():
+        yield db
+    app.dependency_overrides[get_db] = session
+    try:
+        yield TestClient(app), {"Authorization":"Bearer test-transport"}, db
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+
+
+def test_anonymous_and_unscoped_access(tenant):
+    client, headers, _ = tenant
+    assert client.get("/api/v1/health").status_code == 200
+    assert client.get("/api/v1/dashboard/overview").status_code == 401
+    assert client.get("/api/v1/dashboard/overview", headers=headers).status_code == 403
+
+
+def test_foreign_report_is_private(tenant):
+    client, headers, db = tenant
+    assert client.get("/api/v1/reports/17/download", headers=headers).status_code == 404
+    assert client.delete("/api/v1/reports/17", headers=headers).status_code == 404
+    assert db.scalar.await_count == 2
+    db.delete.assert_not_called()
+
+
+def test_company_and_role_are_both_required(tenant):
+    client, headers, _ = tenant
+    assert client.get("/api/v1/companies/19/configuration", headers=headers).status_code == 403
+    assert client.put("/api/v1/companies/7/configuration", headers=headers, json={}).status_code == 403
+    assert client.get("/api/v1/reports/history", headers=headers).status_code == 403
+    access.require_company({"company_ids":["7"],"roles":["viewer"]}, 7, False)
+    access.require_company({"company_ids":[7],"roles":["editor"]}, 7, True)
+
+
+def test_signed_access_token_contract(monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from types import SimpleNamespace
+    import jwt
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from fastapi import HTTPException
+
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    issuer = "https://identity.example.test"
+    monkeypatch.setattr(settings, "oidc_issuer", issuer)
+    monkeypatch.setattr(settings, "oidc_jwks_url", issuer + "/keys")
+    monkeypatch.setattr(settings, "oidc_audience", "media-api")
+    monkeypatch.setattr(access, "key_client", lambda _: SimpleNamespace(
+        get_signing_key_from_jwt=lambda _: SimpleNamespace(key=key.public_key())))
+    now = datetime.now(timezone.utc)
+    claims = dict(iss=issuer, aud="media-api", sub="user-1", iat=now, exp=now+timedelta(minutes=5),
+                  roles=["viewer"], company_ids=[7])
+    def signed(values):
+        return jwt.encode(values, key, algorithm="RS256", headers={"kid":"test"})
+    assert access.verify_access_token(signed(claims))["company_ids"] == [7]
+    for change in [dict(aud="different-api"), dict(iss="https://other.example.test"),
+                   dict(exp=now-timedelta(minutes=1))]:
+        with pytest.raises(HTTPException) as caught:
+            access.verify_access_token(signed({**claims, **change}))
+        assert caught.value.status_code == 401

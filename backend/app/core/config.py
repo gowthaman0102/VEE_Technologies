@@ -13,10 +13,20 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0"
     app_env: str = "development"
     debug: bool = False
+    oidc_issuer: str = ""
+    oidc_audience: str = ""
+    oidc_jwks_url: str = ""
+    oidc_companies_claim: str = "company_ids"
+    oidc_roles_claim: str = "roles"
+
+    @property
+    def requires_identity(self) -> bool:
+        return bool(self.oidc_issuer) or self.app_env.lower() not in {"test", "development", "local"}
+
     cors_origins: str = ""
 
     database_url: str = (
-        "postgresql+asyncpg://media_user:change_me@localhost:5432/media_intelligence"
+        "postgresql+asyncpg://media_user@localhost:5432/media_intelligence"
     )
 
     newsapi_api_key: str | None = None

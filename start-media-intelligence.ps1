@@ -1,4 +1,4 @@
-$root = "D:\VEE_Technologies"
+$root = $PSScriptRoot
 $backend = Join-Path $root "backend"
 $frontend = Join-Path $root "frontend"
 $activate = Join-Path $root ".venv\Scripts\Activate.ps1"

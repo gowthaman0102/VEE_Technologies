@@ -1,6 +1,7 @@
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
+from app.core.config import settings
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
@@ -33,8 +34,8 @@ router = APIRouter(
 
 
 @router.get("/escalations", response_model=list[EscalationHistoryItem])
-async def read_escalation_history(db: AsyncSession = Depends(get_db)):
-    return await get_escalation_history(db)
+async def read_escalation_history(company_id: int | None = Query(default=None, ge=1), db: AsyncSession = Depends(get_db)):
+    return await get_escalation_history(db, company_id=company_id)
 
 
 @router.get(
@@ -42,11 +43,10 @@ async def read_escalation_history(db: AsyncSession = Depends(get_db)):
     response_model=DashboardOverviewResponse,
 )
 async def read_dashboard_overview(
+    company_id: int | None = Query(default=None, ge=1),
     db: AsyncSession = Depends(get_db),
 ):
-    return await get_dashboard_overview(
-        db,
-    )
+    return await get_dashboard_overview(db, company_id=company_id)
 
 
 @router.get(
@@ -54,7 +54,7 @@ async def read_dashboard_overview(
     response_model=DashboardIntelligenceResponse,
 )
 async def read_dashboard_intelligence(
-    limit: int = 20,
+    limit: int = Query(default=20, ge=1, le=10000),
     company_id: int | None = Query(default=None, ge=1),
     risk_levels: list[Literal["critical", "high"]] | None = Query(default=None),
     db: AsyncSession = Depends(get_db),
@@ -72,10 +72,11 @@ async def read_dashboard_intelligence(
     response_model=DashboardArticleResponse,
 )
 async def read_dashboard_articles(
+    company_id: int | None = Query(default=None, ge=1),
     metric: Literal["total", "processed", "high-risk", "critical-risk"] = Query(...),
     db: AsyncSession = Depends(get_db),
 ):
-    return await get_dashboard_articles(db, metric=metric)
+    return await get_dashboard_articles(db, metric=metric, company_id=company_id)
 
 
 @router.get(
@@ -83,11 +84,10 @@ async def read_dashboard_articles(
     response_model=DashboardRiskAnalyticsResponse,
 )
 async def read_dashboard_risk_analytics(
+    company_id: int | None = Query(default=None, ge=1),
     db: AsyncSession = Depends(get_db),
 ):
-    return await get_dashboard_risk_analytics(
-        db,
-    )
+    return await get_dashboard_risk_analytics(db, company_id=company_id)
 
 
 @router.get(
@@ -95,11 +95,14 @@ async def read_dashboard_risk_analytics(
     response_model=DashboardCompaniesResponse,
 )
 async def read_dashboard_companies(
+    request: Request,
     db: AsyncSession = Depends(get_db),
 ):
-    return await get_dashboard_companies(
-        db,
-    )
+    result = await get_dashboard_companies(db, company_ids=getattr(request.state, "company_ids", None))
+    if hasattr(request.state, "company_ids"):
+        selected = getattr(request.state, "selected_company", None)
+        result.items.sort(key=lambda item: (item.id != selected, item.id))
+    return result
 
 
 @router.get(
@@ -110,7 +113,7 @@ async def read_company_overview(
     company_id: int,
     db: AsyncSession = Depends(get_db),
 ):
-    return await get_company_overview(db, company_id)
+    return await get_company_overview(db, company_id, strict_scope=settings.requires_identity)
 
 
 @router.get(
@@ -118,6 +121,7 @@ async def read_company_overview(
     response_model=RiskDrilldownResponse,
 )
 async def read_dashboard_risk_analytics_drilldown(
+    company_id: int | None = Query(default=None, ge=1),
     metric: str = Query(...),
     value: str | None = Query(None),
     page: int = Query(1, ge=1),
@@ -132,4 +136,5 @@ async def read_dashboard_risk_analytics_drilldown(
         page=page,
         page_size=page_size,
         search=search,
+        company_id=company_id,
     )

@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import { X, Search, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 
 import { DashboardArticleItem, getRiskDrilldown } from "@/lib/api";
+import { useDialogFocus } from "./use-dialog-focus";
 import { ArticleRow } from "@/components/article-row";
 import { EmptyState } from "@/components/ui/empty-state";
 
@@ -87,15 +88,7 @@ export function RiskDrilldownModal({
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Prevent background scroll
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
-    return () => { document.body.style.overflow = ""; };
-  }, [isOpen]);
+  const dialog = useDialogFocus<HTMLElement>(isOpen);
 
   if (!isOpen) return null;
 
@@ -108,6 +101,7 @@ export function RiskDrilldownModal({
       />
       
       <section 
+        ref={dialog} tabIndex={-1}
         role="dialog" 
         aria-modal="true" 
         aria-labelledby="risk-drilldown-title" 

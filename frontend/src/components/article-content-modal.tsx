@@ -1,5 +1,6 @@
 "use client";
 
+import { isPublisherUrl } from "@/lib/publisher-url";
 import { useEffect, useState } from "react";
 import { getArticleDetail, ArticleDetail } from "@/lib/api";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -122,7 +123,7 @@ export function ArticleContentModal({
           >
             Close
           </button>
-          {article?.url && (
+          {article && isPublisherUrl(article.url) && (
             <a
               href={article.url}
               target="_blank"

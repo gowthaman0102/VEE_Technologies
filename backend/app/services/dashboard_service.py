@@ -51,13 +51,18 @@ async def _active_company_source_names(db) -> tuple[int | None, list[str]]:
 
 
 async def get_dashboard_overview(
-    db,
+    db, company_id: int | None = None,
 ) -> DashboardOverviewResponse:
     now = datetime.now(
         timezone.utc
     )
 
-    active_company_id, active_source_names = await _active_company_source_names(db)
+    if company_id is None:
+        active_company_id, active_source_names = await _active_company_source_names(db)
+        company_filter = Company.is_active.is_(True)
+    else:
+        active_company_id, active_source_names = company_id, []
+        company_filter = Company.id == company_id
 
     total_articles = await db.scalar(
         select(func.count(func.distinct(Article.id)))
@@ -98,7 +103,7 @@ async def get_dashboard_overview(
             func.count(Company.id)
         )
         .where(
-            Company.is_active.is_(True)
+            company_filter
         )
     )
 
@@ -108,7 +113,7 @@ async def get_dashboard_overview(
         ).where(
             RiskAssessment.company_id.in_(
                 select(Company.id).where(
-                    Company.is_active.is_(True)
+                    company_filter
                 )
             ),
             RiskAssessment.risk_level
@@ -122,7 +127,7 @@ async def get_dashboard_overview(
         ).where(
             RiskAssessment.company_id.in_(
                 select(Company.id).where(
-                    Company.is_active.is_(True)
+                    company_filter
                 )
             ),
             RiskAssessment.risk_level
@@ -158,7 +163,7 @@ async def get_dashboard_overview(
         )
         .join(Company, Company.id == ArticleTriage.company_id)
         .where(
-            Company.is_active.is_(True),
+            company_filter,
             ArticleTriage.created_at >= one_hour_ago,
         )
     )
@@ -178,10 +183,14 @@ async def get_dashboard_articles(
     db,
     *,
     metric: str,
+    company_id: int | None = None,
 ) -> DashboardArticleResponse:
     active_company_ids = select(Company.id).where(
         Company.is_active.is_(True)
     )
+
+    if company_id is not None:
+        active_company_ids = select(Company.id).where(Company.id == company_id)
 
     columns = (
         Article.id.label("article_id"),
@@ -193,7 +202,7 @@ async def get_dashboard_articles(
     )
 
     if metric == "total":
-        active_company_id, active_source_names = await _active_company_source_names(db)
+        active_company_id, active_source_names = (company_id, []) if company_id is not None else await _active_company_source_names(db)
         statement = (
             select(*columns)
             .outerjoin(
@@ -358,8 +367,8 @@ async def get_dashboard_articles(
     return DashboardArticleResponse(count=len(items), items=items)
 
 
-async def get_escalation_history(db):
-    active_company = (
+async def get_escalation_history(db, company_id: int | None = None):
+    active_company = company_id if company_id is not None else (
         select(Company.id).where(Company.is_active.is_(True))
         .order_by(Company.id).limit(1).scalar_subquery()
     )
@@ -517,17 +526,19 @@ async def get_dashboard_intelligence(
     article_ids = [row["article_id"] for row in rows]
     competitors_by_article = {}
     if article_ids:
-        comp_query = select(ArticleCompetitorMention.article_id, ArticleCompetitorMention.competitors).where(
+        comp_query = select(ArticleCompetitorMention.article_id, ArticleCompetitorMention.company_id, ArticleCompetitorMention.competitors).where(
             ArticleCompetitorMention.article_id.in_(article_ids)
         )
+        if company_id is not None:
+            comp_query = comp_query.where(ArticleCompetitorMention.company_id == company_id)
         comp_result = await db.execute(comp_query)
-        for article_id, competitors in comp_result.all():
-            competitors_by_article[article_id] = competitors
+        for article_id, owner_id, competitors in comp_result.all():
+            competitors_by_article[article_id, owner_id] = competitors
 
     items = [
         DashboardIntelligenceItem(
             **dict(row),
-            competitor_mentions=competitors_by_article.get(row["article_id"], []),
+            competitor_mentions=competitors_by_article.get((row["article_id"], row["company_id"]), []),
             publisher_name=publisher_name(
                 row["source_name"],
                 row["title"],
@@ -544,18 +555,17 @@ async def get_dashboard_intelligence(
 
 
 async def get_dashboard_risk_analytics(
-    db,
+    db, company_id: int | None = None,
 ) -> DashboardRiskAnalyticsResponse:
+    company_scope = RiskAssessment.company_id == company_id if company_id is not None else RiskAssessment.company_id.in_(
+        select(Company.id).where(Company.is_active.is_(True))
+    )
     total_assessments = await db.scalar(
         select(
             func.count(RiskAssessment.id)
         )
         .where(
-            RiskAssessment.company_id.in_(
-                select(Company.id).where(
-                    Company.is_active.is_(True)
-                )
-            )
+            company_scope
         )
     )
 
@@ -566,11 +576,7 @@ async def get_dashboard_risk_analytics(
             )
         )
         .where(
-            RiskAssessment.company_id.in_(
-                select(Company.id).where(
-                    Company.is_active.is_(True)
-                )
-            )
+            company_scope
         )
     )
 
@@ -581,11 +587,7 @@ async def get_dashboard_risk_analytics(
             )
         )
         .where(
-            RiskAssessment.company_id.in_(
-                select(Company.id).where(
-                    Company.is_active.is_(True)
-                )
-            )
+            company_scope
         )
     )
 
@@ -593,11 +595,7 @@ async def get_dashboard_risk_analytics(
         select(
             func.count(RiskAssessment.id)
         ).where(
-            RiskAssessment.company_id.in_(
-                select(Company.id).where(
-                    Company.is_active.is_(True)
-                )
-            ),
+            company_scope,
             RiskAssessment.requires_human_review
             .is_(True),
         )
@@ -607,11 +605,7 @@ async def get_dashboard_risk_analytics(
         select(
             func.count(RiskAssessment.id)
         ).where(
-            RiskAssessment.company_id.in_(
-                select(Company.id).where(
-                    Company.is_active.is_(True)
-                )
-            ),
+            company_scope,
             RiskAssessment.requires_immediate_alert
             .is_(True),
         )
@@ -625,11 +619,7 @@ async def get_dashboard_risk_analytics(
             ).label("count"),
         )
         .where(
-            RiskAssessment.company_id.in_(
-                select(Company.id).where(
-                    Company.is_active.is_(True)
-                )
-            )
+            company_scope
         )
         .group_by(
             func.lower(RiskAssessment.risk_level)
@@ -647,11 +637,7 @@ async def get_dashboard_risk_analytics(
             ).label("count"),
         )
         .where(
-            RiskAssessment.company_id.in_(
-                select(Company.id).where(
-                    Company.is_active.is_(True)
-                )
-            )
+            company_scope
         )
         .group_by(
             func.lower(RiskAssessment.event_type)
@@ -709,17 +695,12 @@ async def get_dashboard_risk_analytics(
 
 
 async def get_dashboard_companies(
-    db,
+    db, company_ids: list[int] | None = None,
 ) -> DashboardCompaniesResponse:
-    company_result = await db.execute(
-        select(Company)
-        .where(
-            Company.is_active.is_(True)
-        )
-        .order_by(
-            Company.name.asc()
-        )
-    )
+    stmt = select(Company).where(Company.is_active.is_(True)).order_by(Company.name)
+    if company_ids is not None:
+        stmt = stmt.where(Company.id.in_(company_ids))
+    company_result = await db.execute(stmt)
 
     companies = company_result.scalars().all()
     items = []
@@ -907,16 +888,18 @@ async def get_dashboard_risk_analytics_drilldown(
     page: int,
     page_size: int,
     search: str | None,
+    company_id: int | None = None,
 ) -> RiskDrilldownResponse:
     from sqlalchemy import or_, desc
     
+    company_scope = RiskAssessment.company_id == company_id if company_id is not None else RiskAssessment.company_id.in_(
+        select(Company.id).where(Company.is_active.is_(True))
+    )
     # Base query for RiskAssessments of active companies
     stmt = select(RiskAssessment, Article).join(
         Article, RiskAssessment.article_id == Article.id
     ).where(
-        RiskAssessment.company_id.in_(
-            select(Company.id).where(Company.is_active.is_(True))
-        )
+        company_scope
     )
 
     if metric == "risk_level" and value:
@@ -931,9 +914,7 @@ async def get_dashboard_risk_analytics_drilldown(
         # Get max score
         max_score = await db.scalar(
             select(func.max(RiskAssessment.risk_score)).where(
-                RiskAssessment.company_id.in_(
-                    select(Company.id).where(Company.is_active.is_(True))
-                )
+                company_scope
             )
         )
         stmt = stmt.where(RiskAssessment.risk_score == max_score)
@@ -1015,6 +996,7 @@ _KNOWN_OFFICES: dict[str, list[tuple[str, str, str, float, float, str]]] = {
 async def get_company_overview(
     db,
     company_id: int,
+    strict_scope: bool = False,
 ) -> "CompanyOverviewResponse":
     from app.schemas.dashboard import (
         CompanyOverviewResponse,
@@ -1037,7 +1019,7 @@ async def get_company_overview(
     aliases = list(alias_result.scalars().all())
 
     # ── Health stats ───────────────────────────────────────────────────────────
-    active_company_id, active_source_names = await _active_company_source_names(db)
+    active_company_id, active_source_names = (company_id, []) if strict_scope else await _active_company_source_names(db)
 
     total_articles = await db.scalar(
         select(func.count(func.distinct(Article.id)))

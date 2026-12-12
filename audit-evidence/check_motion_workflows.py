@@ -86,8 +86,9 @@ def main():
         old, latest = queued[-2:]
         latest.fulfill(json={"series":[{"average_risk_score":4},{"average_risk_score":9}]})
         expect(page.locator("g.nova-series")).to_have_count(1)
+        accepted = page.locator("g.nova-series polyline").get_attribute("points")
         old.fulfill(json={"series":[{"average_risk_score":8},{"average_risk_score":2}]})
-        expect(page.locator("g.nova-series")).to_have_count(0)
+        expect(page.locator("g.nova-series polyline")).to_have_attribute("points", accepted)
         page.get_by_role("button",name="7D",exact=True).click()
         page.wait_for_timeout(150)
         queued[-1].fulfill(json={"series":[]})

@@ -1,6 +1,11 @@
 ﻿from datetime import datetime, timezone
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
+from app.db.session import get_db
+import asyncio
 
 from app.core.config import settings
 
@@ -18,7 +23,12 @@ async def health_check() -> dict:
 
 
 @router.get("/ready")
-async def readiness_check() -> dict:
+async def readiness_check(db: AsyncSession = Depends(get_db)) -> dict:
+    if settings.requires_identity:
+        try:
+            await asyncio.wait_for(db.execute(text("SELECT 1")), timeout=3)
+        except (SQLAlchemyError, TimeoutError, OSError) as exc:
+            raise HTTPException(503, "Database unavailable.") from exc
     return {
         "status": "ready",
         "application": settings.app_name,

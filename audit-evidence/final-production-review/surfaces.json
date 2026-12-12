@@ -1,0 +1,242 @@
+[
+  {
+    "route": "/",
+    "width": 360,
+    "document_overflow": 0
+  },
+  {
+    "route": "intelligence",
+    "width": 360,
+    "document_overflow": 0
+  },
+  {
+    "route": "analytics",
+    "width": 360,
+    "document_overflow": 0
+  },
+  {
+    "route": "companies",
+    "width": 360,
+    "document_overflow": 0
+  },
+  {
+    "route": "risk",
+    "width": 360,
+    "document_overflow": 0
+  },
+  {
+    "route": "search",
+    "width": 360,
+    "document_overflow": 0
+  },
+  {
+    "route": "reports",
+    "width": 360,
+    "document_overflow": 0
+  },
+  {
+    "route": "watchlist",
+    "width": 360,
+    "document_overflow": 0
+  },
+  {
+    "route": "/",
+    "width": 390,
+    "document_overflow": 0
+  },
+  {
+    "route": "intelligence",
+    "width": 390,
+    "document_overflow": 0
+  },
+  {
+    "route": "analytics",
+    "width": 390,
+    "document_overflow": 0
+  },
+  {
+    "route": "companies",
+    "width": 390,
+    "document_overflow": 0
+  },
+  {
+    "route": "risk",
+    "width": 390,
+    "document_overflow": 0
+  },
+  {
+    "route": "search",
+    "width": 390,
+    "document_overflow": 0
+  },
+  {
+    "route": "reports",
+    "width": 390,
+    "document_overflow": 0
+  },
+  {
+    "route": "watchlist",
+    "width": 390,
+    "document_overflow": 0
+  },
+  {
+    "route": "/",
+    "width": 768,
+    "document_overflow": 0
+  },
+  {
+    "route": "intelligence",
+    "width": 768,
+    "document_overflow": 0
+  },
+  {
+    "route": "analytics",
+    "width": 768,
+    "document_overflow": 0
+  },
+  {
+    "route": "companies",
+    "width": 768,
+    "document_overflow": 0
+  },
+  {
+    "route": "risk",
+    "width": 768,
+    "document_overflow": 0
+  },
+  {
+    "route": "search",
+    "width": 768,
+    "document_overflow": 0
+  },
+  {
+    "route": "reports",
+    "width": 768,
+    "document_overflow": 0
+  },
+  {
+    "route": "watchlist",
+    "width": 768,
+    "document_overflow": 0
+  },
+  {
+    "route": "/",
+    "width": 1024,
+    "document_overflow": 0
+  },
+  {
+    "route": "intelligence",
+    "width": 1024,
+    "document_overflow": 0
+  },
+  {
+    "route": "analytics",
+    "width": 1024,
+    "document_overflow": 0
+  },
+  {
+    "route": "companies",
+    "width": 1024,
+    "document_overflow": 0
+  },
+  {
+    "route": "risk",
+    "width": 1024,
+    "document_overflow": 0
+  },
+  {
+    "route": "search",
+    "width": 1024,
+    "document_overflow": 0
+  },
+  {
+    "route": "reports",
+    "width": 1024,
+    "document_overflow": 0
+  },
+  {
+    "route": "watchlist",
+    "width": 1024,
+    "document_overflow": 0
+  },
+  {
+    "route": "/",
+    "width": 1440,
+    "document_overflow": 0
+  },
+  {
+    "route": "intelligence",
+    "width": 1440,
+    "document_overflow": 0
+  },
+  {
+    "route": "analytics",
+    "width": 1440,
+    "document_overflow": 0
+  },
+  {
+    "route": "companies",
+    "width": 1440,
+    "document_overflow": 0
+  },
+  {
+    "route": "risk",
+    "width": 1440,
+    "document_overflow": 0
+  },
+  {
+    "route": "search",
+    "width": 1440,
+    "document_overflow": 0
+  },
+  {
+    "route": "reports",
+    "width": 1440,
+    "document_overflow": 0
+  },
+  {
+    "route": "watchlist",
+    "width": 1440,
+    "document_overflow": 0
+  },
+  {
+    "route": "/",
+    "width": 1920,
+    "document_overflow": 0
+  },
+  {
+    "route": "intelligence",
+    "width": 1920,
+    "document_overflow": 0
+  },
+  {
+    "route": "analytics",
+    "width": 1920,
+    "document_overflow": 0
+  },
+  {
+    "route": "companies",
+    "width": 1920,
+    "document_overflow": 0
+  },
+  {
+    "route": "risk",
+    "width": 1920,
+    "document_overflow": 0
+  },
+  {
+    "route": "search",
+    "width": 1920,
+    "document_overflow": 0
+  },
+  {
+    "route": "reports",
+    "width": 1920,
+    "document_overflow": 0
+  },
+  {
+    "route": "watchlist",
+    "width": 1920,
+    "document_overflow": 0
+  }
+]

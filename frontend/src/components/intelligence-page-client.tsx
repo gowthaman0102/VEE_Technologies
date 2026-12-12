@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   ChevronDown,
@@ -103,18 +103,27 @@ export function IntelligencePageClient({ initialItems }: Props) {
   const [readerArticleId, setReaderArticleId] = useState<number | null>(null);
   const [viewAllOpen, setViewAllOpen] = useState(false);
 
+  const knownIds = useRef(new Set(initialItems.map(item => item.article_id)));
+  const [arrived, setArrived] = useState<Set<number>>(new Set());
+  const refreshBusy = useRef(false);
   const fetchItems = async () => {
+    if (document.hidden || refreshBusy.current) return;
+    refreshBusy.current = true;
     try {
       
       const data = await getDashboardIntelligence(10000);
-      setItems(data.items);
+      const unique = new Map(data.items.map(item => [item.article_id, item]));
+      setArrived(new Set([...unique.keys()].filter(id => !knownIds.current.has(id))));
+      knownIds.current = new Set(unique.keys());
+      setItems([...unique.values()]);
       
       
       setError(null);
     } catch (caughtError) {
       console.error("Failed to refresh intelligence feed", caughtError);
       setError("Unable to load Intelligence Feed.");
-      
+    } finally {
+      refreshBusy.current = false;
     }
   };
 
@@ -401,7 +410,7 @@ export function IntelligencePageClient({ initialItems }: Props) {
         </div>
 
         <div className="mt-6 grid gap-5 xl:grid-cols-[1.1fr_1.6fr]">
-          <section className="overflow-hidden rounded-[14px] border border-border bg-surface shadow-[0_4px_18px_rgba(28,23,52,0.06)]">
+          <section className="intel-feature nova-spotlight relative isolate overflow-hidden rounded-[14px] border border-border bg-surface shadow-[0_4px_18px_rgba(28,23,52,0.06)]">
             <div className="border-b border-border px-4 py-3">
               <h2 className="text-[15px] font-semibold text-text">Featured Intelligence</h2>
             </div>
@@ -499,10 +508,10 @@ export function IntelligencePageClient({ initialItems }: Props) {
                 </div>
 
                 <div className="border-t border-border pt-4 space-y-4">
-                  <div>
-                    <h4 className="text-[12px] font-bold text-text">Why it matters</h4>
+                  <details open>
+                    <summary className="cursor-pointer text-[12px] font-bold text-text">Why it matters</summary>
                     <p className="mt-1 text-[13px] leading-5 text-muted">{featuredItem.why_it_matters || "No context provided."}</p>
-                  </div>
+                  </details>
                   <div>
                     <h4 className="text-[12px] font-bold text-text">Recommended action</h4>
                     <p className="mt-1 text-[13px] leading-5 text-muted">{featuredItem.recommended_action || "No recommendation provided."}</p>
@@ -529,7 +538,7 @@ export function IntelligencePageClient({ initialItems }: Props) {
             )}
           </section>
 
-          <section className="overflow-hidden rounded-[14px] border border-border bg-surface shadow-[0_4px_18px_rgba(28,23,52,0.06)]">
+          <section className="intel-feature nova-spotlight relative isolate overflow-hidden rounded-[14px] border border-border bg-surface shadow-[0_4px_18px_rgba(28,23,52,0.06)]">
             <div className="border-b border-border px-4 py-3">
               <h2 className="text-[15px] font-semibold text-text">Live Intelligence Queue</h2>
             </div>
@@ -546,7 +555,7 @@ export function IntelligencePageClient({ initialItems }: Props) {
                 {paginatedItems.map((item, index) => {
                   const tags = [item.monitoring_topic, item.event_type].filter(Boolean).slice(0, 2);
                   return (
-                    <div key={item.article_id} className="nova-article hover:border-border-strong focus-within:border-border-strong focus-within:bg-surface-raised flex items-start gap-3 border-b border-border px-2 py-3 last:border-b-0 hover:bg-surface-raised">
+                    <div key={item.article_id} data-new={arrived.has(item.article_id) || undefined} className="nova-article hover:border-border-strong focus-within:border-border-strong focus-within:bg-surface-raised flex items-start gap-3 border-b border-border px-2 py-3 last:border-b-0 hover:bg-surface-raised">
                       <div className="w-5 pt-2 text-right text-[12px] font-medium text-muted">{(page - 1) * pageSize + index + 1}</div>
                       <div className="flex shrink-0 pt-1"><PublisherLogo publisherName={item.publisher_name || item.source_name || "Nova Cops"} size={42} className="rounded-[10px]" /></div>
 

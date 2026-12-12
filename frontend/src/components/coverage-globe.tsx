@@ -36,11 +36,13 @@ export function CoverageGlobe(props: GlobeProps) {
 }
 
 type GlobeProps = {
+  selected?: CoverageMarker | null;
   markers: CoverageMarker[];
   onMarkerClick?: (marker: CoverageMarker) => void;
 };
 
 function GlobeStage({
+  selected,
   markers,
   onMarkerClick,
 }: GlobeProps) {
@@ -54,7 +56,7 @@ function GlobeStage({
   const [ready, setReady] = useState(false);
   const [material] = useState(() => new THREE.MeshPhongMaterial({ color: 0xffffff, specular: 0x080808, shininess: 4 }));
   useEffect(() => () => material.dispose(), [material]);
-  const hq = markers.find(marker => marker.isHQ);
+  const hq = selected ?? markers.find(marker => marker.isHQ);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -111,6 +113,7 @@ function GlobeStage({
     const projected = new THREE.Vector3();
     const direction = new THREE.Vector3();
     const root = container.current!;
+    const dot = connector.nextElementSibling;
     const draw = () => {
       const camera = globe.camera();
       camera.updateMatrixWorld();
@@ -124,6 +127,11 @@ function GlobeStage({
       button.style.visibility = connector.style.visibility = visible ? "visible" : "hidden";
       connector.setAttribute("x1", String(button.offsetLeft + button.offsetWidth / 2));
       connector.setAttribute("y1", String(button.offsetTop + button.offsetHeight));
+      if (dot instanceof SVGCircleElement) {
+        dot.style.visibility = visible ? "visible" : "hidden";
+        dot.setAttribute("cx", String(x));
+        dot.setAttribute("cy", String(y));
+      }
       connector.setAttribute("x2", String(x));
       connector.setAttribute("y2", String(y));
     };
@@ -180,12 +188,13 @@ function GlobeStage({
       />}
       {ready && hq && <>
         <svg className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
-          <line ref={line} style={{ visibility: "hidden" }} stroke="#b4d2ed" strokeWidth="1" />
+          <line key={hq.id} className={selected ? "location-tether" : undefined} pathLength="1" ref={line} style={{ visibility: "hidden" }} stroke="#b4d2ed" strokeWidth="1" />
+          {selected && <circle key={selected.id} className="location-ripple" r="7" fill="none" stroke="#fff2b3" style={{ visibility: "hidden" }} />}
         </svg>
         <button ref={card} type="button" onClick={() => onMarkerClick?.(hq)}
           style={{ visibility: "hidden" }}
           className="absolute left-3 top-3 max-w-[calc(100%_-_1.5rem)] flex flex-col rounded-xl border border-slate-400/70 bg-slate-950/90 px-4 py-2 text-left text-white">
-          <strong className="text-sm">{hq.label} (HQ)</strong>
+          <strong className="text-sm">{hq.label}{hq.isHQ ? " (HQ)" : ""}</strong>
           <span className="text-xs">{[hq.city, hq.country].filter(Boolean).join(", ")}</span>
           <span className="text-xs text-slate-300">Click for details</span>
         </button>

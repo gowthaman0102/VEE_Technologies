@@ -68,7 +68,7 @@ export function SearchResultsList({
       {results.length ? <ul ref={list} className="nova-results divide-y divide-border">
         {results.map((result) => <li key={result.article_id} className="py-4 first:pt-0 last:pb-0"><article className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0"><ArticleMetadata publisherName={result.publisher_name} publishedAt={result.published_at} collectedAt={result.collected_at} compact /><h3 className="mt-2 text-sm font-semibold text-text">{result.title}</h3><p className="mt-1 text-xs text-muted">{result.source_name}</p>
-            <div className="mt-3 flex flex-wrap gap-2">{mode === "semantic" && result.similarity !== undefined && <Badge>Similarity {result.similarity.toFixed(3)}</Badge>}{result.sentiment && <Badge tone={toneForSentiment(result.sentiment)}>Sentiment: {result.sentiment}</Badge>}{result.risk_level && <Badge>Risk: {result.risk_level}{result.risk_score !== null ? ` (${result.risk_score})` : ""}</Badge>}</div>
+            <div className="mt-3 flex flex-wrap gap-2">{mode === "semantic" && result.similarity !== undefined && <Badge className="match-score">Similarity {result.similarity.toFixed(3)}</Badge>}{result.sentiment && <Badge tone={toneForSentiment(result.sentiment)}>Sentiment: {result.sentiment}</Badge>}{result.risk_level && <Badge>Risk: {result.risk_level}{result.risk_score !== null ? ` (${result.risk_score})` : ""}</Badge>}</div>
           </div><ArticleViewButton articleId={result.article_id} sourceUrl={result.url} sourceName={result.source_name} />
         </article></li>)}
       </ul> : <EmptyState title="No articles matched the current search and filters." />}

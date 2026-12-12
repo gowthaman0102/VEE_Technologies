@@ -193,8 +193,17 @@ export function CompaniesPageClient({
     <main className="companies-page relative min-h-[calc(100vh-74px)] w-full overflow-hidden bg-surface-raised">
           <PageAmbient kind="companies" />
           <div className="relative z-10 mx-auto flex min-h-full w-full max-w-[1600px] flex-col gap-5 px-5 pt-8 pb-5 sm:px-6 lg:px-8">
+        {process.env.NEXT_PUBLIC_NOVA_PROTECTED === "true" && data.items.length > 1 && (
+          <form method="post" action="/auth/company" className="mb-4 flex items-center gap-3">
+            <label htmlFor="active-company">Monitored company</label>
+            <select id="active-company" name="company" defaultValue={company.id}>
+              {data.items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+            <button type="submit" className="nova-button rounded border px-3 py-2">Switch company</button>
+          </form>
+        )}
         <CosmicPageHero
-  variant="intelligence"
+  variant="companies"
   imageSrc="/hero-globe.png"
   eyebrow="COMPANIES"
   title="Live Intelligence Overview"
@@ -231,7 +240,7 @@ export function CompaniesPageClient({
 
         {overview && (
           <>
-          <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <section key={company.id} className="company-profile grid grid-cols-1 gap-4 lg:grid-cols-2">
             <article className="rounded-xl border border-border bg-surface p-4 shadow-[0_1px_2px_rgba(28,23,52,0.06)]">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -297,6 +306,7 @@ export function CompaniesPageClient({
               <CoverageGlobe
                 key={overview.company.id}
                 onMarkerClick={(marker) => setSelectedLocation(marker)}
+                selected={selectedLocation}
                 markers={markers}
               />
 

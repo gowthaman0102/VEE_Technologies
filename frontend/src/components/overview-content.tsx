@@ -12,25 +12,17 @@ import { ArticleMetadata } from "@/components/article-metadata";
 import { Badge, toneForRisk } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
-  AnalyticsOverview,
   ArticleTrendPoint,
   DashboardArticleItem,
   DashboardArticleMetric,
   DashboardCompanyItem,
   DashboardOverview,
-  DashboardIntelligenceItem,
-  EventAnalyticsResponse,
-  SourceAnalyticsResponse,
   getDashboardArticles,
   getDashboardCompanies,
   getDashboardOverview,
-  getDashboardIntelligence,
-  getAnalyticsOverview,
   getArticleTrend,
   getBusinessImpact,
   getSentimentTrend,
-  getEventAnalytics,
-  getSourceAnalytics,
 } from "@/lib/api";
 import { formatLabel } from "@/lib/format";
 import { useLiveData, formatCatchupLabel } from "@/components/live-data-provider";
@@ -285,34 +277,22 @@ function DetailModal({
 
 export function OverviewContent({ 
   initialOverview, 
-  initialIntelligence,
   companyId,
   companyName,
-  initialAnalyticsOverview,
-  initialEventAnalytics,
-  initialSourceAnalytics,
   initialTrendPoints,
   initialSentiment,
   initialCategoryDistribution,
   timeWindow,
 }: { 
   initialOverview: DashboardOverview;
-  initialIntelligence: DashboardIntelligenceItem[];
   companyId: number;
   companyName: string;
-  initialAnalyticsOverview: AnalyticsOverview;
-  initialEventAnalytics: EventAnalyticsResponse;
-  initialSourceAnalytics: SourceAnalyticsResponse;
   initialTrendPoints: ArticleTrendPoint[];
   initialSentiment: SentimentSnapshot;
   initialCategoryDistribution: Record<string, number>;
   timeWindow: { start: string, end: string };
 }) {
   const [overview, setOverview] = useState<DashboardOverview>(initialOverview);
-  const [, setIntelligence] = useState<DashboardIntelligenceItem[]>(initialIntelligence);
-  const [, setAnalyticsOverview] = useState<AnalyticsOverview>(initialAnalyticsOverview);
-  const [, setEventAnalytics] = useState<EventAnalyticsResponse>(initialEventAnalytics);
-  const [, setSourceAnalytics] = useState<SourceAnalyticsResponse>(initialSourceAnalytics);
 
   // ── New widget state ──────────────────────────────────────────────────────
   const [trendPoints, setTrendPoints] = useState<ArticleTrendPoint[]>(initialTrendPoints);
@@ -326,7 +306,7 @@ export function OverviewContent({
   const [categoryError, setCategoryError] = useState(false);
 
   const { status: serverLiveStatus, coverage, serverTime } = useLiveData();
-  const [liveStatus, setLiveStatus] = useState<"live" | "updating" | "delayed">("live");
+  const [liveStatus, setLiveStatus] = useState<"live" | "updating" | "partial" | "failed">("live");
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
   const [selectedMetric, setSelectedMetric] = useState<SelectedMetric | null>(null);
@@ -341,41 +321,34 @@ export function OverviewContent({
     async () => {
       setLiveStatus("updating");
       // Existing KPI refresh
-      const kpiRefresh = Promise.all([
-        getDashboardOverview(),
-        getDashboardIntelligence(6),
-        getAnalyticsOverview(undefined, timeWindow.start, timeWindow.end),
-        getEventAnalytics(timeWindow.start, timeWindow.end),
-        getSourceAnalytics(timeWindow.start, timeWindow.end),
-      ]).then(([newOverview, newIntel, newAnalytics, newEvents, newSources]) => {
-        setOverview(newOverview);
-        setIntelligence(newIntel.items);
-        setAnalyticsOverview(newAnalytics);
-        setEventAnalytics(newEvents);
-        setSourceAnalytics(newSources);
-      }).catch(() => { /* keep last KPI data */ });
+      const kpiRefresh = getDashboardOverview(process.env.NEXT_PUBLIC_NOVA_PROTECTED === "true" ? companyId : undefined).then(setOverview);
 
       // New widget refreshes — each fails independently
-      const trendRefresh = getArticleTrend(timeWindow.start, timeWindow.end, "day")
+      const trendRefresh = getArticleTrend(timeWindow.start, timeWindow.end, "day", companyId)
         .then((pts) => { setTrendPoints(pts); setTrendError(false); })
-        .catch(() => setTrendError(true));
+        .catch(error => { setTrendError(true); throw error; });
 
-      const sentimentRefresh = getSentimentTrend(timeWindow.start, timeWindow.end)
+      const sentimentRefresh = getSentimentTrend(timeWindow.start, timeWindow.end, companyId)
         .then((s) => {
           setSentiment({ positive: s.positive, neutral: s.neutral, negative: s.negative });
           setSentimentError(false);
         })
-        .catch(() => setSentimentError(true));
+        .catch(error => { setSentimentError(true); throw error; });
 
-      const categoryRefresh = getBusinessImpact(timeWindow.start, timeWindow.end)
+      const categoryRefresh = getBusinessImpact(timeWindow.start, timeWindow.end, companyId)
         .then((b) => { setCategoryDistribution(b.category_distribution); setCategoryError(false); })
-        .catch(() => setCategoryError(true));
+        .catch(error => { setCategoryError(true); throw error; });
 
-      await Promise.all([kpiRefresh, trendRefresh, sentimentRefresh, categoryRefresh]);
-
+      const results = await Promise.allSettled([kpiRefresh, trendRefresh, sentimentRefresh, categoryRefresh]);
+      const successes = results.filter(result => result.status === "fulfilled").length;
+      if (successes !== results.length) {
+        setLiveStatus(successes ? "partial" : "failed");
+        return;
+      }
       setLiveStatus("live");
-      setLastUpdated(new Date());
-      setLastSyncTimestamp(Date.now());
+      const completed = new Date();
+      setLastUpdated(completed);
+      setLastSyncTimestamp(completed.getTime());
     },
     { intervalMs: 30_000 }
   );
@@ -409,14 +382,9 @@ export function OverviewContent({
     serverLiveStatus === "catching_up"
       ? formatCatchupLabel(coverage, serverTime)
       : null;
-  const heroStatus: "live" | "updating" | "catching_up" | "delayed" =
-    serverLiveStatus === "catching_up"
-      ? "catching_up"
-      : isRefreshing
-        ? "updating"
-        : serverLiveStatus === "delayed" || serverLiveStatus === "offline"
-          ? "delayed"
-          : liveStatus;
+  const heroStatus = serverLiveStatus === "offline" ? "offline"
+    : liveStatus !== "live" ? liveStatus
+    : serverLiveStatus === "catching_up" || serverLiveStatus === "delayed" ? serverLiveStatus : "live";
 
   return (
     <div className="flex flex-col">
@@ -425,7 +393,7 @@ export function OverviewContent({
         companyName={companyName}
         liveStatus={heroStatus}
         lastUpdated={lastUpdated}
-        catchupBanner={catchupBanner}
+        catchupBanner={heroStatus === "catching_up" ? catchupBanner : null}
       />
 
       {/* ── SECTION 1: COVERAGE KPIs ─────────────────────────────────────── */}
@@ -512,8 +480,8 @@ export function OverviewContent({
         <MonitoringStatusStrip
           totalCompanies={overview.total_companies}
           lastSyncTimestamp={lastSyncTimestamp}
-          refreshError={serverLiveStatus !== "catching_up" && (liveStatus === "delayed" || serverLiveStatus === "delayed")}
-          catchupBanner={catchupBanner}
+          refreshError={serverLiveStatus !== "catching_up" && ((liveStatus === "partial" || liveStatus === "failed") || serverLiveStatus === "delayed")}
+          catchupBanner={heroStatus === "catching_up" ? catchupBanner : null}
         />
       </ScrollReveal>
 

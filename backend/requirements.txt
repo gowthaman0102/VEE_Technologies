@@ -13,9 +13,10 @@ colorama==0.4.6
 courlan==1.4.0
 dateparser==1.4.3
 fastapi==0.141.1
+defusedxml==0.7.1
 feedparser==6.0.14
 feedparser-sgmllib==2.1.0
-filelock==4.2.1
+filelock==4.3.0
 fsspec==2026.7.0
 googlenewsdecoder==0.1.7
 greenlet==3.5.5
@@ -96,3 +97,4 @@ uvicorn==0.52.4
 watchfiles==1.2.0
 websockets==17.1
 wheel==0.48.0
+PyJWT[crypto]==2.15.1

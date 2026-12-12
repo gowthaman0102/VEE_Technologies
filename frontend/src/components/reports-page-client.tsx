@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 
 import {
+  API_BASE_URL,
   deleteReport,
   createReportSchedule,
   deleteReportSchedule,
@@ -52,9 +53,6 @@ type ReportType =
 
 type TimeMode = "media" | "ingestion";
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL
-  ?? "http://127.0.0.1:8000/api/v1";
 
 const FORMAT_LABELS: Record<string, string> = {
   pdf: "PDF",
@@ -369,11 +367,13 @@ export function ReportsPageClient() {
       const result = await generateReport(payload);
       await loadReports(companyId);
 
-      if (result.error) {
+      if (result.error || result.status === "failed") {
         setError(result.error ?? "Report generation failed.");
         toast.error(result.error ?? "Report generation failed.");
       } else {
-        const message = `Report batch generated successfully (PDF, Excel, CSV). Batch: ${result.batch_id ?? result.report_id}`;
+        const message = result.status === "success"
+            ? "Report generated. Available formats are listed in report history."
+            : "Report processing. Check report history for available formats.";
         setSuccessMessage(message);
         toast.success(message);
       }
@@ -422,7 +422,7 @@ export function ReportsPageClient() {
     <main className="relative min-h-[calc(100vh-74px)] overflow-hidden bg-canvas px-4 pt-8 pb-6 sm:px-6 lg:px-8">
       <PageAmbient kind="reports" />
       <div className="relative z-10 mx-auto w-full max-w-[1400px]">
-        <CosmicPageHero variant="analytics" eyebrow="REPORTS" imageSrc="/reports-hero.png" title={companyName || "Active Company"} description="Generate executive media-intelligence reports. All formats (PDF, Excel, CSV) are created in a single snapshot-consistent batch." />
+        <CosmicPageHero variant="reports" eyebrow="REPORTS" imageSrc="/reports-hero.png" title={companyName || "Active Company"} description="Generate executive media-intelligence reports. All formats (PDF, Excel, CSV) are created in a single snapshot-consistent batch." />
         <header className="hidden mb-6 border-b border-border pb-5">
           <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
             <div className="min-w-0">
@@ -934,6 +934,7 @@ export function ReportsPageClient() {
                         return (
                           <a
                             key={formatKey}
+                            data-report-format={formatKey}
                             href={`${API_BASE_URL}/reports/${item.id}/download`}
                             aria-label={`Download ${formatLabel}`}
                             className={`inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-body transition-colors hover:border-border-strong hover:text-text ${focusRing}`}

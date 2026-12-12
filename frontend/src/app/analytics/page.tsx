@@ -2,6 +2,7 @@
 
 import {
   useCallback,
+  useRef,
   useEffect,
   useState,
 } from "react";
@@ -387,8 +388,11 @@ export default function AnalyticsPage() {
     void loadCompany();
   }, []);
 
+  const requestVersion = useRef(0);
+  const invalidateRequest = useCallback(() => { requestVersion.current++; }, []);
   const loadAnalytics = useCallback(
     async (showLoading = true) => {
+      const version = ++requestVersion.current;
       if (companyId === null) {
         return;
       }
@@ -424,16 +428,18 @@ export default function AnalyticsPage() {
           withRetries(() => getSourceAnalytics(range.start, range.end, companyId))
         ]);
 
+        if (requestVersion.current !== version) return;
         setData(overview);
         setSources(srcRes.sources);
       } catch (cause) {
+        if (requestVersion.current !== version) return;
         setError(
           cause instanceof Error
             ? cause.message
             : "Unable to load analytics.",
         );
       } finally {
-        if (showLoading) {
+        if (requestVersion.current === version) {
           setLoading(false);
         }
       }
@@ -456,8 +462,9 @@ export default function AnalyticsPage() {
 
     return () => {
       window.clearTimeout(timer);
+      invalidateRequest();
     };
-  }, [loadAnalytics]);
+  }, [loadAnalytics, invalidateRequest]);
 
   const autoRefreshEnabled =
     companyId !== null
@@ -573,6 +580,7 @@ export default function AnalyticsPage() {
           </button>
         </div>
 
+        {loading && data && <p role="status" className="text-sm text-muted">Updating analytics?</p>}
         {error && (
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-critical-border bg-critical-bg p-4 text-sm text-critical">
             <span>{error}</span>
@@ -583,7 +591,7 @@ export default function AnalyticsPage() {
         {preset === "custom" &&
         (!customStart || !customEnd) ? (
           <EmptyState title="Select a custom time range" description="Choose both a start and end date to load analytics." />
-        ) : loading ? (
+        ) : loading && !data ? (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {[1, 2, 3, 4].map((item) => <div key={item} className="h-[126px] animate-pulse rounded-2xl border border-border bg-white/70" />)}
           </div>

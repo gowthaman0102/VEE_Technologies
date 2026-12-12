@@ -1,7 +1,7 @@
 import re
 from datetime import datetime, timezone
 from html.parser import HTMLParser
-from xml.etree import ElementTree
+from defusedxml import ElementTree
 from urllib.parse import urljoin
 
 import httpx
@@ -82,7 +82,7 @@ class HTMLListingCollector(BaseCollector):
             response.raise_for_status()
             xml = response.text
 
-        root = ElementTree.fromstring(xml)
+        root = ElementTree.fromstring(xml, forbid_dtd=True)
         items: list[CollectedArticle] = []
         seen: set[str] = set()
 

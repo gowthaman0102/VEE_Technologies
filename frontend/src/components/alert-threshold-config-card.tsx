@@ -71,6 +71,7 @@ export function AlertThresholdConfigCard({ config, onSaved }: Props) {
       </div>
 
       <div className="p-6 flex-1 flex flex-col justify-between space-y-6">
+        <p role="status" className="text-xs font-medium text-muted">{critical !== config.risk.critical_threshold || high !== config.risk.high_threshold || medium !== config.risk.medium_threshold ? "Unsaved thresholds" : "Saved thresholds"}</p>
         <fieldset disabled={status === "saving"} className="space-y-6">
           <ThresholdSlider label="Critical alert at" value={critical} color="var(--color-critical)" limits={[high + 1, 100]} onChange={v => edit("critical_threshold", v)} />
           <ThresholdSlider label="High alert at" value={high} color="#ea580c" limits={[medium + 1, critical - 1]} onChange={v => edit("high_threshold", v)} />

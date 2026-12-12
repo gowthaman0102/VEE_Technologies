@@ -4,9 +4,12 @@ from collections import defaultdict
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import Response
 from sqlalchemy import select, func
+from sqlalchemy.orm import defer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
+from app.core.config import settings
+from app.models.article_triage import ArticleTriage
 from app.models.article import Article
 from app.models.company import Company
 from app.models.generated_report import GeneratedReport
@@ -141,6 +144,8 @@ async def _resolve_period_for_request(
     )
     result = await db.execute(
         select(func.min(article_time), func.max(article_time))
+        .select_from(Article).join(ArticleTriage, ArticleTriage.article_id == Article.id)
+        .where(ArticleTriage.company_id == payload.company_id)
     )
     oldest, newest = result.one()
     reference = _as_utc(
@@ -169,6 +174,8 @@ async def generate_report_record(
         # We don't fetch or re-run the search here; we strictly use payload.article_ids
         # Validation of these IDs will happen downstream.
 
+    if payload.report_scope == "analytics_snapshot":
+        raise ValueError("Use the snapshot upload operation for analytics images.")
     records = await generate_report_batch(
         db,
         company_id=payload.company_id,
@@ -186,6 +193,7 @@ async def generate_report_record(
         search_filters=payload.search_filters,
         minimum_similarity=payload.minimum_similarity,
         scope_metadata=payload.scope_metadata,
+        send_email=not settings.requires_identity,
     )
 
     record = next((r for r in records if r.file_format == file_format), None)
@@ -215,7 +223,7 @@ async def generate_report(
         "status": record.status,
         "filename": record.filename,
         "content_type": record.content_type,
-        "error": record.error,
+        "error": ("Report generation failed." if settings.requires_identity and record.error else record.error),
         "batch_id": getattr(record, "batch_id", None),
     }
 
@@ -228,6 +236,7 @@ async def report_history(
 ) -> ReportHistoryResponse:
     stmt = (
         select(GeneratedReport)
+        .options(defer(GeneratedReport.content))
         .order_by(GeneratedReport.created_at.desc())
         .limit(limit * 3)
     )
@@ -258,6 +267,11 @@ async def report_history(
             for br in batch_records
         }
 
+        if settings.requires_identity:
+            for item in formats_map.values():
+                if item.error:
+                    item.error = "Report generation failed."
+
         overall_status = (
             "success"
             if all(br.status == "success" for br in batch_records)
@@ -279,7 +293,7 @@ async def report_history(
                 period_end=primary.period_end,
                 status=overall_status,
                 generated_at=primary.generated_at,
-                error=primary.error,
+                error=("Report generation failed." if settings.requires_identity and primary.error else primary.error),
                 formats=formats_map,
             )
         )

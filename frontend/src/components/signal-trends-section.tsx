@@ -120,61 +120,8 @@ function AnimatedSparkline({
   const animKey = normalizedPoints.map((p) => p.article_count).join(",");
   const agoLabel = useAgoLabel(lastSyncTimestamp);
 
-  // CSS-based line draw via strokeDashoffset
-  const [dashOffset, setDashOffset] = useState(9999);
-  const [dotsVisible, setDotsVisible] = useState<boolean[]>([]);
-  const [areaOpacity, setAreaOpacity] = useState(0);
-  const polyRef = useRef<SVGPolylineElement>(null);
-
-  useEffect(() => {
-    if (!hasData) return;
-
-    setTimeout(() => setDashOffset(9999), 0);
-    setTimeout(() => setDotsVisible(normalizedPoints.map(() => false)), 0);
-    setTimeout(() => setAreaOpacity(0), 0);
-
-    // Measure actual path length after render
-    const id = setTimeout(() => {
-      const len = polyRef.current?.getTotalLength?.() ?? 600;
-      setDashOffset(len);
-      // Delay briefly then animate to 0
-      requestAnimationFrame(() => {
-        setTimeout(() => {
-          setDashOffset(0);
-          setAreaOpacity(1);
-        }, 30);
-      });
-
-      // Stagger each dot
-      normalizedPoints.forEach((_, i) => {
-        setTimeout(() => {
-          setDotsVisible((prev) => {
-            const next = [...prev];
-            next[i] = true;
-            return next;
-          });
-        }, 900 + i * 80);
-      });
-    }, 30);
-
-    return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [animKey]);
-
-  // Pulse ring on latest dot
-  const [pulseR, setPulseR] = useState(4);
-  const [pulseOp, setPulseOp] = useState(0);
-  useEffect(() => {
-    if (!hasData) return;
-    let forward = true;
-    const id = setInterval(() => {
-      setPulseR(forward ? 14 : 4);
-      setPulseOp(forward ? 0 : 0.6);
-      forward = !forward;
-    }, 1200);
-    return () => clearInterval(id);
-  }, [hasData]);
-
+  const [inspected, setInspected] = useState<number | null>(null);
+  const active = inspected === null ? null : normalizedPoints[inspected];
   return (
     <div className="flex-1 min-w-0 rounded-xl border border-border bg-surface p-5 shadow-[0_1px_2px_rgba(28,23,52,0.06)]">
       <div className="flex items-start justify-between gap-2 mb-3">
@@ -217,22 +164,22 @@ function AnimatedSparkline({
               <polygon
                 points={areaPoints}
                 fill="url(#sparkAreaGrad)"
-                style={{ opacity: areaOpacity, transition: "opacity 0.8s ease" }}
+                opacity=".85"
               />
             )}
 
             {/* Line — CSS stroke-dashoffset transition */}
             {hasLine && (
               <polyline
-                ref={polyRef}
+                pathLength="1" className="volume-line"
                 points={linePoints}
                 fill="none"
                 stroke="var(--color-primary)"
                 strokeWidth="2.5"
                 strokeLinejoin="round"
                 strokeLinecap="round"
-                strokeDasharray={9999}
-                strokeDashoffset={dashOffset}
+                strokeDasharray="1"
+                strokeDashoffset="0"
                 style={{ transition: "stroke-dashoffset 1.3s cubic-bezier(0.25, 0.46, 0.45, 0.94)" }}
               />
             )}
@@ -246,12 +193,12 @@ function AnimatedSparkline({
                   key={i}
                   cx={x.toFixed(1)}
                   cy={ys[i].toFixed(1)}
-                  r={dotsVisible[i] ? (isZero ? 3 : 4) : 0}
+                  r={isZero ? 3 : 4}
                   fill={isZero ? "var(--color-surface)" : "var(--color-primary)"}
                   stroke={isZero ? "var(--color-primary)" : undefined}
                   strokeWidth={isZero ? 1.5 : undefined}
                   filter={isZero ? undefined : "url(#dotGlow)"}
-                  style={{ opacity: dotsVisible[i] ? 1 : 0, transition: "opacity 0.4s ease, r 0.4s ease" }}
+                  tabIndex={0} onFocus={() => setInspected(i)} onBlur={() => setInspected(null)} onPointerEnter={() => setInspected(i)} onPointerLeave={() => setInspected(null)} aria-label={`${shortDayLabel(pt.bucket)}: ${pt.article_count} articles`}
                 >
                   <title>{`${shortDayLabel(pt?.bucket ?? null)}: ${pt?.article_count ?? 0} articles`}</title>
                 </circle>
@@ -263,13 +210,17 @@ function AnimatedSparkline({
               <circle
                 cx={xs[xs.length - 1].toFixed(1)}
                 cy={ys[ys.length - 1].toFixed(1)}
-                r={pulseR}
+                r={7} className="volume-endpoint"
                 fill="none"
                 stroke="var(--color-primary)"
                 strokeWidth="1.5"
-                style={{ opacity: pulseOp, transition: "r 1.2s ease, opacity 1.2s ease" }}
+                opacity=".6"
               />
             )}
+            {active && inspected !== null && <g pointerEvents="none">
+              <line x1={xs[inspected]} x2={xs[inspected]} y1={PAD} y2={H-PAD} stroke="currentColor" strokeDasharray="3 3" />
+              <text x={Math.max(35, Math.min(W-35, xs[inspected]))} y={PAD} textAnchor="middle" fill="currentColor" fontSize="12">{active.article_count}</text>
+            </g>}
           </svg>
         )}
       </div>

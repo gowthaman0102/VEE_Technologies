@@ -1,5 +1,6 @@
 "use client";
 
+import { MotionPreference } from "./motion-preference";
 import { MobileNav } from "@/components/mobile-nav";
 import { useLiveData, LiveStatus, formatCatchupLabel } from "@/components/live-data-provider";
 
@@ -32,7 +33,7 @@ export function DashboardHeader() {
           </div>
         </div>
         
-        <div
+        <div className="flex items-center gap-2"><MotionPreference /><div
           title={catchupTitle}
           className="flex items-center gap-2 rounded-full border border-border bg-canvas/50 px-3 py-1.5 shadow-sm"
         >
@@ -45,7 +46,7 @@ export function DashboardHeader() {
           <span className="text-xs font-medium text-text">
             {catchupPct !== null ? `${currentStatus.label} (${catchupPct}%)` : currentStatus.label}
           </span>
-        </div>
+        </div></div>
       </div>
     </header>
   );

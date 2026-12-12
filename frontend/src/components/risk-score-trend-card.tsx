@@ -32,6 +32,7 @@ export function RiskScoreTrendCard({ data, arrival, range, onRangeChange, highTh
   const xs = points.map((_, i) => PAD_X + (i / Math.max(1, points.length - 1)) * iW);
   const ys = points.map((p) => PAD_Y + iH - (p.avg / maxRisk) * iH);
   const hasData = xs.length >= 2;
+  const crossing = hasData && points[points.length - 2].avg < highThreshold && points[points.length - 1].avg >= highThreshold;
 
   const linePoints = xs.map((x, i) => `${x.toFixed(1)},${ys[i].toFixed(1)}`).join(" ");
   const firstX = (xs[0] ?? PAD_X).toFixed(1);
@@ -70,6 +71,7 @@ export function RiskScoreTrendCard({ data, arrival, range, onRangeChange, highTh
           <p className="text-[12px] text-muted mt-1">Deterministic risk score trend across all monitored intelligence</p>
         </div>
 
+        {crossing && <p className="threshold-crossing mb-2 text-xs font-semibold text-high">Latest average crossed the saved high-risk threshold.</p>}
         <div className="relative w-full overflow-hidden" style={{ aspectRatio: "4/1" }}>
           <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-full w-full overflow-visible">
             {/* Background grid */}

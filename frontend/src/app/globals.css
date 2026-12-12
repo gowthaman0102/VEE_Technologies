@@ -524,3 +524,66 @@ button[data-generating]::after { content: ""; position: absolute; bottom: 0; lef
   .nova-history-actions { transition: opacity 130ms ease-out; }
   .nova-detail { --nova-start: .65; animation: nova-fade 180ms var(--nova-ease); }
 }
+
+/* User-selected motion intensity. The OS preference takes precedence. */
+.hero-signal { position:absolute; right:3%; bottom:2%; width:min(32%,320px); height:65%; color:#ddccff; pointer-events:none; opacity:.65; }
+.signal-trace { opacity:0; }
+@keyframes signal-travel { to { stroke-dashoffset:-100; } }
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-motion=minimal]) .signal-trace { opacity:.85; animation:signal-travel 12s linear infinite; animation-play-state:paused; }
+  html:not([data-motion=minimal]) .hero-signal[data-play=true] .signal-trace { animation-play-state:running; }
+  html[data-motion=immersive] .hero-signal { opacity:1; }
+  html[data-motion=immersive] .signal-trace { stroke-width:3; animation-duration:8s; }
+  .nova-results[data-arrived] > li { animation:nova-in 200ms var(--nova-ease) backwards; --nova-offset:3px; --nova-start:.65; }
+  .nova-results[data-arrived] > li:nth-child(2) { animation-delay:30ms; }
+  .nova-results[data-arrived] > li:nth-child(n+3) { animation-delay:60ms; }
+  button[data-scan] { position:relative; overflow:hidden; }
+  button[data-scan]::after { content:""; position:absolute; bottom:0; left:0; width:30%; height:2px; background:currentColor; animation:nova-sweep 1s ease-in-out infinite; }
+  .nova-results[data-arrived] .match-score { animation:nova-fade 320ms ease-out; --nova-start:.45; }
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  html:not([data-motion=minimal]) .nova-spotlight:hover::after { content:""; pointer-events:none; position:absolute; inset:0; border-radius:inherit; background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,50%),rgb(123 92 255 / .09),transparent 55%); }
+}
+.nova-spotlight:focus-visible, .intel-feature:focus-within { border-color:var(--color-primary); }
+.nova-reader, .nova-confirm, .nova-drilldown, .nova-popup { box-shadow:0 18px 56px rgb(20 18 54 / .21),inset 0 1px 0 rgb(255 255 255 / .5); }
+html[data-motion=minimal] *, html[data-motion=minimal] *::before, html[data-motion=minimal] *::after { animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
+
+@media (prefers-reduced-motion:no-preference) {
+  .nova-article[data-new=true] { animation:feed-arrival 620ms var(--nova-ease); }
+  @keyframes feed-arrival { from { background-color:var(--color-primary-soft); transform:translateY(-3px); } }
+  .intel-feature details[open] p { animation:nova-in 160ms var(--nova-ease); --nova-start:.7; --nova-offset:-2px; }
+}
+
+.metric-digit { display:inline-block; }
+@media (prefers-reduced-motion:no-preference) {
+  .nova-tint[data-arrived] ~ p .metric-digit { animation:nova-in 220ms var(--nova-ease); --nova-start:.8; --nova-offset:.15em; }
+  .location-tether { stroke-dasharray:1; animation:draw-tether 300ms ease-out; }
+  @keyframes draw-tether { from { stroke-dashoffset:1; } }
+  .location-ripple { transform-box:fill-box; transform-origin:center; animation:marker-focus 480ms ease-out; }
+  @keyframes marker-focus { from { transform:scale(.55); } 70% { transform:scale(1.35); } }
+  .company-profile,.timeline-event,.category-card,.category-detail,[data-report-format] { animation:nova-in 220ms var(--nova-ease) backwards; --nova-start:.8; --nova-offset:3px; }
+  [data-report-format=xlsx] { animation-delay:40ms; }
+  [data-report-format=csv] { animation-delay:80ms; }
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  .volume-line { animation:draw-tether 420ms ease-out; }
+  .volume-endpoint { transform-box:fill-box; transform-origin:center; animation:marker-focus 550ms ease-out; }
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  .threshold-crossing { animation:nova-fade 300ms ease-out; --nova-start:.5; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nova-sidebar { transition: width 180ms var(--nova-ease); }
+  .nova-empty-icon { animation: nova-in 240ms ease-out; --nova-start: .6; --nova-offset: 3px; }
+  .nova-nav svg, .lucide-arrow-right { transition: transform 160ms ease-out; }
+  .nova-card { transition: box-shadow 160ms ease-out; }
+  .nova-card:focus-within { border-color: transparent; background: linear-gradient(var(--color-surface),var(--color-surface)) padding-box, linear-gradient(125deg,var(--color-primary),var(--color-border)) border-box; }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .nova-card:hover { box-shadow: 0 5px 16px rgb(50 35 95 / .10); }
+  .nova-nav:hover svg { transform: scale(1.08); }
+  :is(a,button):hover > .lucide-arrow-right { transform: translateX(2px); }
+}

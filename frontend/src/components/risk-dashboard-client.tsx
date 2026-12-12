@@ -417,13 +417,14 @@ export function RiskDashboardClient({ initialData }: { initialData: DashboardRis
     try {
       const { start, end } = getRangeDates(range);
       const result = await getRiskTrend(start, end);
-      setSeriesArrival(explicit && request === trendRequest.current && result.series.length ? request : 0);
+      if (request !== trendRequest.current) return;
+      setSeriesArrival(explicit && result.series.length ? request : 0);
       setRiskTrend(result);
       setTrendError(false);
     } catch {
-      setTrendError(true);
+      if (request === trendRequest.current) setTrendError(true);
     } finally {
-      setTrendUpdating(false);
+      if (request === trendRequest.current) setTrendUpdating(false);
     }
   }, []);
 

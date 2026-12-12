@@ -1,6 +1,7 @@
+import { HeroSignal } from "./hero-signal";
 import type { ReactNode } from "react";
 
-type CosmicHeroVariant = "article-settings" | "intelligence" | "risk" | "analytics" | "search";
+type CosmicHeroVariant = "article-settings" | "intelligence" | "risk" | "analytics" | "search" | "companies" | "reports";
 
 type CosmicPageHeroProps = {
   variant: CosmicHeroVariant;
@@ -20,6 +21,7 @@ function HeroVisual({ variant, imageSrc }: { variant: CosmicHeroVariant; imageSr
     <div className={`cosmic-hero-visual cosmic-hero-visual-${variant}`} aria-hidden="true">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={visualSrc} alt="" className="cosmic-hero-image" />
+      <HeroSignal kind={variant} />
       <div className="page-hero-split cosmic-hero-overlay" />
     </div>
   );

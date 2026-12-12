@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "#api-fetch";
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { API_BASE_URL, LiveCoverageSummary } from "@/lib/api";
@@ -69,7 +70,7 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
     }
 
     lastRefreshRequestAtRef.current = Date.now();
-    const res = await fetch(`${API_BASE_URL}/live/refresh`, {
+    const res = await apiFetch(`${API_BASE_URL}/live/refresh`, {
       method: "POST",
       cache: "no-store",
     });
@@ -82,7 +83,7 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
 
   const fetchStatus = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/live/status`, { cache: "no-store" });
+      const res = await apiFetch(`${API_BASE_URL}/live/status`, { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
         const dataVersion = Number(data.data_version);
