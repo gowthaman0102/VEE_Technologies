@@ -500,18 +500,6 @@ export function ReportsPageClient() {
           </div>
         </header>
 
-        {error && (
-          <div className="mb-5 rounded-xl border border-critical-border bg-critical-bg p-4 text-sm text-critical">
-            {error}
-          </div>
-        )}
-
-        {successMessage && (
-          <div className="mb-5 rounded-xl border border-low-border bg-low-bg p-4 text-sm text-low">
-            {successMessage}
-          </div>
-        )}
-
         <form
           onSubmit={submit}
           className="rounded-xl border border-border bg-surface p-5 shadow-[0_1px_2px_rgba(28,23,52,0.06)] md:p-6"
@@ -522,7 +510,14 @@ export function ReportsPageClient() {
             </div>
             <div>
               <h2 className="text-lg font-semibold text-text">Generate a new report</h2>
-              <p className="text-sm text-muted">Choose the dates to cover, how articles are dated, and how much detail to include. PDF, Excel, and CSV files are created together.</p>
+              <div className="grid text-sm">
+                <p className={`col-start-1 row-start-1 text-muted ${error || successMessage ? "invisible" : ""}`}>Choose the dates to cover, how articles are dated, and how much detail to include. PDF, Excel, and CSV files are created together.</p>
+                {error ? (
+                  <p role="alert" className="nova-detail col-start-1 row-start-1 text-critical">{error}</p>
+                ) : successMessage ? (
+                  <p role="status" className="nova-detail col-start-1 row-start-1 text-low">{successMessage}</p>
+                ) : null}
+              </div>
             </div>
           </div>
 
@@ -578,6 +573,7 @@ export function ReportsPageClient() {
             <button
               type="submit"
               data-generating={generating || undefined}
+              data-completed={!generating && successMessage.startsWith("Report generated.") || undefined}
               disabled={generating || loading || companyId === null}
               className={`${primaryButton} mt-7 h-[46px] w-full xl:mt-0`}
             >

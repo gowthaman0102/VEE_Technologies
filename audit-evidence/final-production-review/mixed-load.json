@@ -1,0 +1,75 @@
+{
+  "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+  "logicalCPUs": 16,
+  "ramGiB": 15.6,
+  "peakSampledRSSMiB": 633.3,
+  "maxConnections": 6,
+  "initialArticles": 2005,
+  "concurrency": 4,
+  "operationsPerSecond": 14.09,
+  "overallMs": {
+    "samples": 96,
+    "errors": 0,
+    "p50": 124.51,
+    "p95": 1082.04,
+    "p99": 1353.19
+  },
+  "byRouteMs": {
+    "dashboard/overview": {
+      "samples": 12,
+      "errors": 0,
+      "p50": 50.84,
+      "p95": 142.15,
+      "p99": 142.15
+    },
+    "dashboard/intelligence": {
+      "samples": 12,
+      "errors": 0,
+      "p50": 144.12,
+      "p95": 382.79,
+      "p99": 382.79
+    },
+    "analytics/overview": {
+      "samples": 12,
+      "errors": 0,
+      "p50": 341.35,
+      "p95": 893.15,
+      "p99": 893.15
+    },
+    "companies/active": {
+      "samples": 12,
+      "errors": 0,
+      "p50": 207.74,
+      "p95": 648.55,
+      "p99": 648.55
+    },
+    "analytics/risk/trend": {
+      "samples": 12,
+      "errors": 0,
+      "p50": 30.01,
+      "p95": 400.51,
+      "p99": 400.51
+    },
+    "semantic-search": {
+      "samples": 12,
+      "errors": 0,
+      "p50": 143.48,
+      "p95": 1353.19,
+      "p99": 1353.19
+    },
+    "ingestion": {
+      "samples": 12,
+      "errors": 0,
+      "p50": 22.14,
+      "p95": 507.08,
+      "p99": 507.08
+    },
+    "reports/generate": {
+      "samples": 12,
+      "errors": 0,
+      "p50": 867.48,
+      "p95": 1165.86,
+      "p99": 1165.86
+    }
+  }
+}

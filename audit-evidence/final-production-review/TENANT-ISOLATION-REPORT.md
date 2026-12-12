@@ -16,3 +16,7 @@ The issuer must grant roles uniformly across every company listed in an access t
 The PostgreSQL fixture also created and removed an inactive schedule as its owner. The second tenant could neither list the first tenant's schedules nor delete that schedule by ID.
 
 The signed semantic fixture rejected the second company's request for the first company's results with HTTP 403. The first company's results excluded the second company's identical article. Scheduled messages used separate fixture recipients. The mail service now rejects mismatched company ownership before recipient selection. [Rehearsal](check_schedules.py)
+
+## Development closure
+
+The [loopback relay](SMTP-VERIFICATION.md) verified separate SMTP envelopes and matched each decoded attachment to the respective scheduled tenant records. Client roles and grants still require acceptance.

@@ -162,6 +162,12 @@
         },
         {
           "duration": "1e-05s",
+          "animation": "nova-in",
+          "delay": "0s",
+          "surface": "row"
+        },
+        {
+          "duration": "1e-05s",
           "animation": "nova-fade",
           "delay": "0s",
           "surface": "score"
@@ -169,13 +175,7 @@
         {
           "duration": "1e-05s",
           "animation": "nova-in",
-          "delay": "0.03s",
-          "surface": "row"
-        },
-        {
-          "duration": "1e-05s",
-          "animation": "nova-in",
-          "delay": "0.06s",
+          "delay": "0s",
           "surface": "row"
         }
       ]
@@ -331,6 +331,12 @@
         },
         {
           "duration": "1e-05s",
+          "animation": "nova-in",
+          "delay": "0s",
+          "surface": "row"
+        },
+        {
+          "duration": "1e-05s",
           "animation": "nova-fade",
           "delay": "0s",
           "surface": "score"
@@ -338,13 +344,7 @@
         {
           "duration": "1e-05s",
           "animation": "nova-in",
-          "delay": "0.03s",
-          "surface": "row"
-        },
-        {
-          "duration": "1e-05s",
-          "animation": "nova-in",
-          "delay": "0.06s",
+          "delay": "0s",
           "surface": "row"
         }
       ]

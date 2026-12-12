@@ -9,3 +9,7 @@
 
 7. Confirm EMBEDDING_PROVIDER, EMBEDDING_MODEL and EMBEDDING_DIMENSIONS against the indexed article model. The verified local configuration uses sentence-transformers, sentence-transformers/all-MiniLM-L6-v2 and 384. Inventory missing or obsolete model identifiers before scheduling re-embedding. Verify the active company has triaged articles inside the selected publication interval.
 8. Provide an approved staging recipient for each tenant, REPORT_EMAIL_FROM, REPORT_EMAIL_SMTP_HOST, REPORT_EMAIL_SMTP_PORT, REPORT_EMAIL_STARTTLS and provider credentials through the secret manager. Confirm test mail routing, agreed load shape, latency limits and RPO/RTO before staging acceptance.
+
+## Development closure
+
+Review the [client inputs](CLIENT-CONFIGURATION-REQUIREMENTS.md). Migrate to b48d3c57f0a1 before enabling scheduled delivery. Reconcile unresolved delivery reservations before restarting dispatch after a rollback.

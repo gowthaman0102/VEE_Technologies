@@ -1,5 +1,6 @@
 "use client";
 
+import { useDialogFocus } from "./use-dialog-focus";
 import { useState } from "react";
 import { 
   AlertTriangle, BarChart3, ChevronRight, Layers,
@@ -90,7 +91,7 @@ function PriorityTopicCard({ priority, topics, index }: { priority: "high" | "me
         <button
           type="button"
           onClick={() => setExpanded(!expanded)}
-          aria-label={`${expanded ? "Collapse" : "Show all"} ${priority} priority topics`}
+          aria-label={`${topics.length} ${topics.length === 1 ? "Topic" : "Topics"} - ${expanded ? "Collapse" : "Show all"} ${priority} priority topics`}
           aria-expanded={expanded}
           className={`flex items-center gap-1 rounded-md px-2 py-1 text-[13px] font-bold ${styles.iconColor} transition-opacity hover:bg-white/40 hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35`}
         >
@@ -178,11 +179,12 @@ export function CompaniesPageClient({
     }
   }, { intervalMs: 60_000 });
 
+  const markers = overview ? getMarkers(overview) : [];
+  const selectedLocation = company && selection?.companyId === company.id ? markers.find(marker => marker.id === selection.markerId) : null;
+  const popup = useDialogFocus<HTMLDivElement>(Boolean(selectedLocation));
   if (!company) return <main className="px-6 py-8 lg:px-8"><EmptyState title="No monitored companies found." /></main>;
   
   const topics = groupTopics(company);
-  const markers = overview ? getMarkers(overview) : [];
-  const selectedLocation = selection?.companyId === company.id ? markers.find(marker => marker.id === selection.markerId) : null;
   function setSelectedLocation(marker: CoverageMarker | null) {
     setSelection(marker ? { companyId: company.id, markerId: marker.id } : null);
   }
@@ -319,7 +321,9 @@ export function CompaniesPageClient({
                   <div 
                     className="relative w-[360px] max-w-[calc(100%_-_1rem)] max-h-full overflow-auto rounded-2xl border border-violet-400/30 bg-[#161033] shadow-[0_20px_50px_rgba(20,10,40,0.8)] nova-popup"
                     onClick={(e) => e.stopPropagation()}
-                    role="dialog"
+                    ref={popup}
+                    role="dialog" aria-modal="true"
+                    onKeyDown={event => { if (event.key === "Escape") setSelectedLocation(null); }}
                     aria-label={`Location details for ${selectedLocation.label}`}
                   >
                     <button 

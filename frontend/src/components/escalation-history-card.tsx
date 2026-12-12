@@ -23,7 +23,7 @@ export function EscalationHistoryCard({ items: escalations, onRetry, error, isUp
         </div>
       </div>
 
-      <div className="p-6 flex-1 overflow-y-auto max-h-[400px]">
+      <div tabIndex={0} role="region" aria-label="Escalation history" className="p-6 flex-1 overflow-y-auto max-h-[400px]">
         {escalations.length === 0 && (error || isUpdating) ? null : escalations.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center text-muted py-10">
             <Clock size={32} className="mb-3 opacity-20" />

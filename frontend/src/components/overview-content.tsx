@@ -1,4 +1,5 @@
 "use client";
+import { useDialogFocus } from "@/components/use-dialog-focus";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { useEffect, useRef, useState } from "react";
@@ -92,6 +93,7 @@ function DetailModal({
   error: string | null;
   onClose: () => void;
 }) {
+  const dialog = useDialogFocus<HTMLElement>(true);
   const isCompanies = selectedMetric === "companies";
   const articleConfig = isCompanies ? null : ARTICLE_METRICS[selectedMetric];
   const title = articleConfig?.title ?? "Monitored Companies";
@@ -132,7 +134,7 @@ function DetailModal({
                 className="fixed inset-0 z-[60] flex items-center justify-center bg-text/40 p-3 sm:p-6"
               >
                 <section
-                  role="dialog"
+                  ref={dialog} role="dialog"
                   aria-modal="true"
                   aria-labelledby="kpi-detail-title"
                   className="flex h-[80dvh] max-h-[760px] w-full max-w-4xl min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-[0_2px_8px_rgba(28,23,52,0.10)]"

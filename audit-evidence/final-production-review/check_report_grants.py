@@ -51,6 +51,8 @@ if __name__ == "__main__":
         if os.environ.get("NOVA_SEMANTIC_REHEARSAL") == "1":
             from semantic_rehearsal import verify_semantic
             verify_semantic(api, admin, viewer)
+            from mixed_load import benchmark
+            benchmark(api, admin, viewer)
         # Ownership checks use the same in-process API and a real isolated database.
         schedule_payload = {"name":"Audit schedule", "report_type":"daily", "is_active":False}
         schedules = "/api/v1/companies/1/report-schedules"

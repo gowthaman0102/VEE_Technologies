@@ -35,7 +35,7 @@ export function OverviewMetricCard({
   const resolvedTrendColor = trendColorClass ?? "text-low";
   const Component = onOpen ? "button" : "div";
   const buttonProps = onOpen
-    ? { onClick: onOpen, type: "button" as const, "aria-label": `View details for ${label}` }
+    ? { onClick: onOpen, type: "button" as const }
     : {};
 
   return (

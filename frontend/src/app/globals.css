@@ -296,6 +296,8 @@ select, input, textarea { color-scheme: light; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
+    animation-delay: 0s !important;
+    transition-delay: 0s !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
@@ -506,7 +508,7 @@ button[data-generating]::after { content: ""; position: absolute; bottom: 0; lef
   .nova-nav { transition: background-color 140ms ease-out; }
   .nova-nav[aria-current=page]::before { transform-origin: center; animation: nova-marker 160ms var(--nova-ease); }
   .nova-button:not(:disabled):not([aria-disabled=true]) { transition: transform 120ms var(--nova-ease), background-color 120ms var(--nova-ease), border-color 120ms var(--nova-ease); }
-  .nova-button:not(:disabled):not([aria-disabled=true]):active { transform: translateY(1px); }
+  html:not([data-motion=minimal]) .nova-button:not(:disabled):not([aria-disabled=true]):active { transform: translateY(1px); }
   .nova-input { transition: border-color 160ms var(--nova-ease); }
   .nova-skeleton { animation: nova-skeleton 800ms ease-in-out 2 alternate; }
   .nova-reveal[data-arrived] { --nova-start: .8; --nova-offset: 5px; animation: nova-in 240ms var(--nova-ease) backwards; }
@@ -556,7 +558,8 @@ html[data-motion=minimal] *, html[data-motion=minimal] *::before, html[data-moti
 
 .metric-digit { display:inline-block; }
 @media (prefers-reduced-motion:no-preference) {
-  .nova-tint[data-arrived] ~ p .metric-digit { animation:nova-in 220ms var(--nova-ease); --nova-start:.8; --nova-offset:.15em; }
+  @keyframes metric-roll { from { transform: perspective(5em) translateY(.32em) rotateX(-60deg); opacity:.55; } }
+  html:not([data-motion=minimal]) .nova-tint[data-arrived] ~ p .metric-digit { animation:metric-roll 220ms var(--nova-ease); }
   .location-tether { stroke-dasharray:1; animation:draw-tether 300ms ease-out; }
   @keyframes draw-tether { from { stroke-dashoffset:1; } }
   .location-ripple { transform-box:fill-box; transform-origin:center; animation:marker-focus 480ms ease-out; }
@@ -583,7 +586,26 @@ html[data-motion=minimal] *, html[data-motion=minimal] *::before, html[data-moti
   .nova-card:focus-within { border-color: transparent; background: linear-gradient(var(--color-surface),var(--color-surface)) padding-box, linear-gradient(125deg,var(--color-primary),var(--color-border)) border-box; }
 }
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-  .nova-card:hover { box-shadow: 0 5px 16px rgb(50 35 95 / .10); }
-  .nova-nav:hover svg { transform: scale(1.08); }
-  :is(a,button):hover > .lucide-arrow-right { transform: translateX(2px); }
+  html:not([data-motion=minimal]) .nova-card:hover { box-shadow: 0 5px 16px rgb(50 35 95 / .10); }
+  html:not([data-motion=minimal]) .nova-nav:hover svg { transform: scale(1.08); }
+  html:not([data-motion=minimal]) :is(a,button):hover > .lucide-arrow-right { transform: translateX(2px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button[data-completed] { animation: nova-fade 180ms ease-out; --nova-start: .65; }
+  html:not([data-motion=minimal]) .cosmic-page-hero .cosmic-hero-image { transition: scale 200ms ease-out; }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  html:not([data-motion=minimal]) .cosmic-page-hero:hover .cosmic-hero-image { scale: 1.025; }
+}
+html[data-motion=minimal] *, html[data-motion=minimal] *::before, html[data-motion=minimal] *::after {
+  animation-delay: 0s !important;
+  transition-delay: 0s !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nova-filter-return[data-arrived], .nova-category-update[data-arrived] {
+    --nova-start: .85;
+    animation: nova-fade 160ms var(--nova-ease);
+  }
 }

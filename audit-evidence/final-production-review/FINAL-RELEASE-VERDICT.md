@@ -1,6 +1,8 @@
 # Final release verdict
 
-**NOT PRODUCTION READY.** The protected build and the local API regression suite passed. The client identity provider, two real tenant accounts, and client infrastructure were unavailable. Two locally signed tenant identities passed the protected report generation, download and foreign-access checks. The local browser check also leaves individual effects unverified.
+**DEVELOPMENT COMPLETE — CLIENT ACCEPTANCE PENDING.**
+
+**NOT PRODUCTION READY.** Local evidence covers the 506-test backend suite, protected build, database recovery, two signed fixture identities, 48 applicable motion effects and eight hero motifs. The remaining catalogue item has no Overview surface. Axe results are sampled and do not certify WCAG compliance.
 
 | Gate | Evidence |
 |---|---|
@@ -10,6 +12,11 @@
 | Infrastructure and deployment | [Readiness](INFRASTRUCTURE-READINESS.md), [recovery](BACKUP-AND-RECOVERY.md) and [deployment](DEPLOYMENT-CHECKLIST.md) |
 | Outstanding risk | [Security](SECURITY-AUDIT.md), [performance](PERFORMANCE-REPORT.md) and [limitations](KNOWN-LIMITATIONS.md) |
 
-## Release blocker follow-up
+## Client acceptance boundary
 
-The local semantic search, relevance display and scheduled batch checks now have positive evidence. The regression suite passed 501 tests without warnings. Release acceptance still requires real client sign-in and isolation, verified delivery through the approved provider, complete effect coverage, agreed load targets and staging recovery. See [pull request summary](PULL-REQUEST-SUMMARY.md).
+- Register the confidential OIDC application, map the company and role claims, and verify login, logout, switching, isolation and protected operations with authorized users.
+- Approve the relay and test inboxes. Validate TLS, mail restrictions, delivery and reconciliation. [Local SMTP evidence](SMTP-VERIFICATION.md) covers only the isolated relay.
+- Provision staging HTTPS, database, pgvector, Redis, workers, scheduler, secrets, network restrictions and monitoring. Confirm alerts, backups, restore and rollback against agreed recovery targets.
+- Agree load and queue targets, then reproduce the client workload. Verify authenticated browser accessibility and actual devices.
+
+See the [configuration requirements](CLIENT-CONFIGURATION-REQUIREMENTS.md) and [pull request summary](PULL-REQUEST-SUMMARY.md). No merge or deployment is authorized by this review.

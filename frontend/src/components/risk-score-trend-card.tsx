@@ -73,7 +73,7 @@ export function RiskScoreTrendCard({ data, arrival, range, onRangeChange, highTh
 
         {crossing && <p className="threshold-crossing mb-2 text-xs font-semibold text-high">Latest average crossed the saved high-risk threshold.</p>}
         <div className="relative w-full overflow-hidden" style={{ aspectRatio: "4/1" }}>
-          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-full w-full overflow-visible">
+          <svg role="img" aria-label={hasData ? `Average risk, ${range}. High threshold ${highThreshold}. ${points.map((p,i) => `${p.label ?? i+1}: ${p.avg}`).join(", ")}` : "No risk trend available"} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-full w-full overflow-visible">
             {/* Background grid */}
             <line x1={PAD_X} y1={PAD_Y} x2={W - PAD_X} y2={PAD_Y} stroke="currentColor" className="text-border" strokeWidth="1" strokeDasharray="4 4" />
             <line x1={PAD_X} y1={PAD_Y + iH / 2} x2={W - PAD_X} y2={PAD_Y + iH / 2} stroke="currentColor" className="text-border" strokeWidth="1" strokeDasharray="4 4" />

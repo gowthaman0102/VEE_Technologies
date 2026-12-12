@@ -7,7 +7,9 @@ export function useCountUp(endValue: number, durationMs: number = 400) {
 
   useEffect(() => {
     // If reduced motion is preferred, jump straight to the end
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const minimal = () => document.documentElement.dataset.motion === "minimal";
+    const prefersReducedMotion = reduced.matches || minimal();
     if (prefersReducedMotion || endValue === 0) {
       const timeoutId = setTimeout(() => setCount(endValue), 0);
       return () => clearTimeout(timeoutId);
@@ -17,6 +19,7 @@ export function useCountUp(endValue: number, durationMs: number = 400) {
     let animationFrameId: number;
 
     const animate = (timestamp: number) => {
+      if (reduced.matches || minimal()) { setCount(endValue); return; }
       if (!startTime) startTime = timestamp;
       const progress = timestamp - startTime;
       

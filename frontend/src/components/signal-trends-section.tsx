@@ -230,7 +230,7 @@ function AnimatedSparkline({
           {normalizedPoints.map((p, i) => (
             <div key={i} className="flex flex-col items-center">
               <span className="text-[10px] text-muted select-none">{shortDayLabel(p.bucket)}</span>
-              <span className="text-[9px] tabular-nums text-muted/80 select-none">{p.article_count}</span>
+              <span className="text-[10px] tabular-nums text-body select-none">{p.article_count}</span>
             </div>
           ))}
         </div>
@@ -443,9 +443,10 @@ export function SignalTrendsSection({
         <h2 className="text-base font-semibold text-text">Signal trends</h2>
         <span
           className={`inline-block h-2 w-2 rounded-full bg-green-500 ${isRefreshing ? "animate-ping" : "animate-pulse"}`}
+          role="img"
           aria-label={isRefreshing ? "Refreshing" : "Live"}
         />
-        <span className="text-xs text-muted">{isRefreshing ? "Refreshing…" : "Live"}</span>
+        <span key={String(isRefreshing)} className="nova-detail text-xs text-muted">{isRefreshing ? "Refreshing…" : "Live"}</span>
       </div>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-stretch">
         <AnimatedSparkline points={trendPoints} refreshError={trendError} lastSyncTimestamp={lastSyncTimestamp} />

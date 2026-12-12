@@ -1,4 +1,5 @@
 "use client";
+import { useDialogFocus } from "@/components/use-dialog-focus";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -103,6 +104,7 @@ export function IntelligencePageClient({ initialItems }: Props) {
   const [readerArticleId, setReaderArticleId] = useState<number | null>(null);
   const [viewAllOpen, setViewAllOpen] = useState(false);
 
+  const dialog = useDialogFocus<HTMLElement>(viewAllOpen);
   const knownIds = useRef(new Set(initialItems.map(item => item.article_id)));
   const [arrived, setArrived] = useState<Set<number>>(new Set());
   const refreshBusy = useRef(false);
@@ -410,7 +412,7 @@ export function IntelligencePageClient({ initialItems }: Props) {
         </div>
 
         <div className="mt-6 grid gap-5 xl:grid-cols-[1.1fr_1.6fr]">
-          <section className="intel-feature nova-spotlight relative isolate overflow-hidden rounded-[14px] border border-border bg-surface shadow-[0_4px_18px_rgba(28,23,52,0.06)]">
+          <section className="nova-card intel-feature nova-spotlight relative isolate overflow-hidden rounded-[14px] border border-border bg-surface shadow-[0_4px_18px_rgba(28,23,52,0.06)]">
             <div className="border-b border-border px-4 py-3">
               <h2 className="text-[15px] font-semibold text-text">Featured Intelligence</h2>
             </div>
@@ -521,7 +523,11 @@ export function IntelligencePageClient({ initialItems }: Props) {
                 <div className="flex items-center gap-3 pt-2">
                   <button
                     type="button"
-                    onClick={() => openArticleReader(featuredItem.article_id)}
+                    onClick={() => {
+                      // Keep the article under review in place across live arrivals.
+                      setFeaturedArticleId(featuredItem.article_id);
+                      openArticleReader(featuredItem.article_id);
+                    }}
                     className="inline-flex flex-1 items-center justify-center gap-2 rounded-[10px] border border-border bg-surface px-3 py-2 text-[13px] font-semibold text-text transition-colors hover:bg-surface-raised"
                   >
                     View Article <ArrowRight className="h-4 w-4" />
@@ -538,7 +544,7 @@ export function IntelligencePageClient({ initialItems }: Props) {
             )}
           </section>
 
-          <section className="intel-feature nova-spotlight relative isolate overflow-hidden rounded-[14px] border border-border bg-surface shadow-[0_4px_18px_rgba(28,23,52,0.06)]">
+          <section className="nova-card intel-feature nova-spotlight relative isolate overflow-hidden rounded-[14px] border border-border bg-surface shadow-[0_4px_18px_rgba(28,23,52,0.06)]">
             <div className="border-b border-border px-4 py-3">
               <h2 className="text-[15px] font-semibold text-text">Live Intelligence Queue</h2>
             </div>
@@ -685,7 +691,7 @@ export function IntelligencePageClient({ initialItems }: Props) {
         onMouseDown={(e) => { if (e.target === e.currentTarget) setViewAllOpen(false); }}
       >
         <section
-          role="dialog"
+          ref={dialog} onKeyDown={event => { if (event.key === "Escape") setViewAllOpen(false); }} role="dialog"
           aria-modal="true"
           aria-labelledby="view-all-title"
           className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl"

@@ -1,9 +1,10 @@
-# Automated test results
+# Regression results
 
-The earlier December 12 backend run completed with **500 passed, one Starlette/AnyIO deprecation warning**. The previous suite had 498 passing tests. The two additional tests use local identity fixtures and persisted SQLite rows for company lists, active company and watchlist permissions. Token-validation tests use local signing keys. The frontend production build passed with dynamic page routes. The six-width Chrome matrix records 48 geometry checks.
+- Backend pytest completed with 506 passed. All 501 existing cases remain, plus four failure-handling scenarios and a protected TLS configuration test.
+- Frontend ESLint, TypeScript and production webpack build passed.
+- Chrome completed 48 responsive checks across six widths, 16 axe scans and 64 hero preference samples. [Interaction evidence](interaction-trace.json) covers 64 route and preference combinations.
+- The workflow runner exercised changed and failed refreshes, the reader, stale and failed trend requests, drilldown, keyword and empty search, comparison, report failure and watchlist rollback. For empty recent windows it uses controlled trend points and an archive keyword query.
+- [Signed-token rehearsal](check_report_grants.py) verified owner downloads, foreign denials, viewer write denial, semantic ranking and scheduler ownership. [Database rehearsal](postgres-rehearsal.json) passed backup, restore and one-revision rollback.
+- [SMTP](SMTP-VERIFICATION.md), [load](PERFORMANCE-REPORT.md) and [security](SECURITY-AUDIT.md) results have separate scope notes.
 
-Chrome sampled all eight animated heroes on desktop and mobile, including the reduced-motion override. Both real semantic search submissions returned HTTP 200 with zero matches. The PostgreSQL rehearsal separately verified authorized report generation, download and foreign access denial. Release gates for real sign-in, client worker and scheduler processing, production-like load and accessibility remain open.
-
-## Current regression
-
-501 passed with no warnings on Starlette 1.10.0. Frontend lint, TypeScript and the production build passed. Chrome repeated all 48 route/width combinations. An isolated pgvector run returned three ranked results. See [semantic measurements](semantic-verification.json), [motion modes](motion-modes.json) and [local Celery observations](schedule-verification.json).
+Run browser probes only on a local test deployment with Chrome, Playwright and AXE_PATH pointing to axe.min.js. Database rehearsal requires PostgreSQL with vector, local test packages aiosmtpd and psutil, and a cached embedding model. Set NOVA_SEMANTIC_REHEARSAL=1 and NOVA_SEMANTIC_WEB=http://127.0.0.1:3000 to include the larger workload and semantic browser checks.

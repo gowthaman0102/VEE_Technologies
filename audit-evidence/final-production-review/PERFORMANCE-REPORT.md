@@ -1,17 +1,20 @@
-# Performance
+# Local performance measurements
 
-Overview initial server reads fell from nine to five. Each accepted refresh group starts four application reads versus eight previously. Removing unused intelligence, analytics overview, event and source requests eliminates their response serialization and state updates. These are source-level counts.
+The [mixed run](mixed-load.json) used Windows, an Intel Family 6 Model 186 CPU with 16 logical processors and 15.6 GiB RAM. A disposable PostgreSQL 18 and pgvector cluster contained 2,005 articles for two companies. The larger set repeats four seed embeddings and synthetic triage data. Query embeddings used MiniLM. The in-process ASGI test client used signed local identities, four concurrent callers and 12 samples for each of eight operations.
 
-The signal chart replaced per-dot timers and recurring endpoint state updates with CSS. Report history defers the binary content column. The globe remains dynamically loaded with a local 2K texture. Database query plans, production latency percentiles, field Web Vitals and sustained GPU memory measurements remain open.
+| Measure | Result |
+|---|---|
+| Completed and errors | 96 and 0 (0%) |
+| Throughput | 14.09 operations/s |
+| Nearest-rank p50, p95, p99 | 124.51, 1082.04, 1353.19 ms |
+| Peak sampled API process RSS | 633.3 MiB |
+| Maximum sampled database sessions including probe | 6 |
+| Separate Celery run | 5 jobs drained in 7.064 seconds, 2 batches followed by 4 empty repeats |
 
-The production build emitted 42 JavaScript chunk files totaling 3,630,429 bytes before compression. This directory total includes lazy route and globe assets and is distinct from initial page transfer.
+The mix includes Overview, Intelligence, Analytics, alternating active-company reads, Risk, semantic queries, daily report generation and background article persistence through save_collected_article. See [workload code](mixed_load.py) for route-level percentiles. The 40-read [Overview repeat](repeat-api-performance.json) ran before expansion. Browser company selection, external collection and the Celery queue were separate from the timed mix.
 
-The protected Overview first resolves the authorized company before its four widget reads. Production-like p50/p95/p99 latency, throughput, worker contention, GPU timings and per-user memory remain unmeasured. Companies still performs several reads per returned company.
+File rendering used to run synchronously in the async batch path. It now runs in worker threads. An earlier mixed run before the change measured 11.01 operations/s and p99 of 2082.87 ms. Another after the change measured 8.98 operations/s during concurrent checks. Host contention varies. The samples do not isolate a speedup. For 12 samples both p95 and p99 equal the maximum.
 
-A separate isolated PostgreSQL run executed 40 protected Overview reads with two signed identities and four concurrent clients. The in-process API recorded 0 errors, 80.84 requests/s and latency of 30.39 ms p50, 213.01 ms p95 and 215.2 ms p99. The dataset contained two companies and no article backlog. The run excludes TLS and worker contention. [Measurements](local-api-performance.json)
+Chrome measured 12 frame intervals in each of 64 route, width and motion combinations. Their medians ranged from 6.4 to 11 ms, with a median of 6.90 ms. These short samples do not measure sustained smoothness. The interaction trace uses a sum of layout shifts excluding recent input, not a standardized field CLS measurement. New queue rows move older items. Pinning the selected story kept the feature height unchanged across all eight insertion tests. Inline report feedback now uses the form hint area to avoid pushing the form down.
 
-## Follow-up measurements
-
-The baseline remains in local-api-performance.json. A repeat after seeding the five semantic fixtures completed 40 requests with four concurrent clients and zero errors. Throughput was 115.01 requests/s. Latency was 20.73 ms p50, 98.73 ms p95 and 218.27 ms p99. The earlier baseline p95 was 213.01 ms. These short runs differ in dataset and local contention, so the change cannot be attributed to code. [Repeat measurements](repeat-api-performance.json)
-
-Chrome sampled 12 frame intervals per route, width and motion mode. The 64 sample medians ranged from 6.8 to 7.1 ms, with a median of 6.90 ms. Frame callbacks alone cannot establish sustained rendering performance. Client workload, CPU, memory, database saturation, Redis utilization and queue delay remain open.
+Client-network latency, production data diversity, concurrent authenticated sessions, full ingestion pipelines, Redis queue pressure, resource saturation and sustained workload targets remain external acceptance work.

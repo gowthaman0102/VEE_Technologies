@@ -218,7 +218,7 @@ function EventBars({
             key={d.label}
             type="button"
             onClick={() => onRowClick(d.label, d.count)}
-            aria-label={`View ${formatLabel(d.label)} articles: ${d.count}`}
+            aria-haspopup="dialog"
             className="group w-full rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35"
             style={{ animationDelay: `${i * 70}ms` }}
           >
@@ -606,6 +606,7 @@ export function RiskDashboardClient({ initialData }: { initialData: DashboardRis
               <button
                 type="button"
                 onClick={() => openDrilldown("immediate_alert", "Immediate Alert Articles", data.immediate_alert_count)}
+                aria-label="View immediate alert articles"
                 className="ml-2 flex h-7 w-7 items-center justify-center rounded-full border border-critical-border text-critical hover:bg-surface-raised transition-colors"
               >
                 <ChevronRight size={15} />

@@ -1,8 +1,23 @@
 {
+  "beat": "isolated due tick",
   "broker": "memory",
   "worker": "solo",
-  "smtp": "in-process mock",
+  "smtp": "loopback aiosmtpd",
   "deliveries": 2,
-  "attachmentsPerTenant": 3,
-  "additionalBatchesOnRepeat": 0
+  "attachmentsMatchedPerTenant": 3,
+  "batchesPerJob": [
+    2,
+    0,
+    0,
+    0,
+    0
+  ],
+  "queueDrainSeconds": 7.064,
+  "duplicateBatchSubmissionsBlocked": 2,
+  "attempts": {
+    "451ThenAccepted": 2,
+    "550": 1,
+    "persistent451": 3,
+    "connectionRefused": 3
+  }
 }

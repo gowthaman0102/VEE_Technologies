@@ -1,10 +1,7 @@
-# Remaining release gates
+# Acceptance boundaries
 
-- Client identity registration, claim mapping, two real identities and role-specific browser sessions.
-- Protected snapshot uploads and live updates. Article details and schedule management now have scoped routes and still need client workflow verification.
-- Cross-company asynchronous workflows, complete animation traces and rapid switching.
-- Final authenticated responsive retest, automated contrast checks, screen reader testing, Firefox and Safari.
-- Production-like load, ingestion egress validation, queue contention, duplicate-delivery checks and resource measurements.
-- Client TLS, ingress, monitoring, least-privilege provisioning, encrypted restore, application rollback and disaster recovery acceptance.
+Local evidence uses synthetic tokens, a loopback relay, an in-memory broker, controlled UI responses and a repeated-vector dataset. No client system was accessed. [Client configuration](CLIENT-CONFIGURATION-REQUIREMENTS.md) lists the inputs required for staging.
 
-The in-memory worker check excludes provider acceptance, partial SMTP rejection, crash recovery and retry deduplication. The fixture performance run is too small for deployment acceptance. Full image-history review, assistive technology and per-effect failure scenarios remain open.
+Verify successful OIDC callback, provider logout, tenant grants, role-specific browser actions and rapid company switching. Confirm protected live controls and snapshot support against the enabled API routes. Verify client SMTP restrictions and delivery, Redis queue contention and worker restart reconciliation. Confirm HTTPS, secrets, monitoring, egress restrictions, expected load and restore targets with the client.
+
+Browser evidence is sampled. Retain human reviews for assistive technology, contrast on complex backgrounds, native zoom, cross-browser focus and physical touch. Queue insertions can move existing rows. A crash after SMTP acceptance requires reconciliation. Receipt cannot be inferred from relay acceptance.

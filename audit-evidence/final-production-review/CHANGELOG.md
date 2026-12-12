@@ -14,3 +14,7 @@
 - Filter semantic candidates by the exact query model and preserve publisher name and collection time in the response.
 - Reject mismatched tenant attachments before recipient lookup. Extend the signed-tenant PostgreSQL checks with real local embeddings, Chrome and a Celery worker with intercepted SMTP.
 - Upgrade Starlette from 1.6.0 to 1.10.0 and extend the API and report boundary regressions.
+
+## Development closure
+
+Added report delivery reservations and bounded retries, threaded file rendering, focus handling, protected trend scoping, motion fixes and expanded browser and load checks.

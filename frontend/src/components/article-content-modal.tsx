@@ -1,4 +1,5 @@
 "use client";
+import { useDialogFocus } from "@/components/use-dialog-focus";
 
 import { isPublisherUrl } from "@/lib/publisher-url";
 import { useEffect, useState } from "react";
@@ -15,6 +16,7 @@ export function ArticleContentModal({
   articleId: number;
   onClose: () => void;
 }) {
+  const dialog = useDialogFocus<HTMLElement>(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [article, setArticle] = useState<ArticleDetail | null>(null);
@@ -57,7 +59,7 @@ export function ArticleContentModal({
       }}
     >
       <section
-        role="dialog"
+        ref={dialog} aria-label="Article content" role="dialog"
         aria-modal="true"
         className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-[0_2px_8px_rgba(28,23,52,0.10)]"
       >

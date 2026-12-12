@@ -6,4 +6,4 @@ On staging, run migrations with the migration role, start one scheduler and the 
 
 ## Local scheduler rehearsal
 
-Two due custom schedules were inserted into a disposable PostgreSQL database. The configured beat task name was checked and the task was queued manually on an in-memory Celery broker. A solo worker generated two batches. The SMTP mock captured one message per fixture company, each with PDF, Excel and CSV attachments. An immediate repeat generated zero additional batches. This covers the due-task handler, queue and recipient selection. Beat timing, Redis transport, actual SMTP acceptance, outage recovery and tracking across retries remain open. [Results](schedule-verification.json)
+See [loopback delivery, retries and queue checks](SMTP-VERIFICATION.md). Client infrastructure inputs are in the [configuration checklist](CLIENT-CONFIGURATION-REQUIREMENTS.md).

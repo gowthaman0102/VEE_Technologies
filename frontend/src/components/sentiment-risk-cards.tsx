@@ -29,7 +29,7 @@ export function SentimentAndRiskCards({ data }: { data: AnalyticsOverview }) {
               <div style={{ width: `${negPct}%` }} className="bg-critical transition-[width] duration-500 motion-reduce:transition-none" title={`Negative: ${data.sentiment.negative}`} />
             </div>
             <div className="flex flex-wrap gap-2 justify-between text-[12px] font-semibold">
-              <div className="flex items-center gap-1.5 text-[#16A46A]"><span className="w-2 h-2 rounded-full bg-[#16A46A]" /> {posPct.toFixed(0)}% Positive</div>
+              <div className="flex items-center gap-1.5 text-low"><span className="w-2 h-2 rounded-full bg-[#16A46A]" /> {posPct.toFixed(0)}% Positive</div>
               <div className="flex items-center gap-1.5 text-muted"><span className="w-2 h-2 rounded-full bg-[#94a3b8]" /> {neuPct.toFixed(0)}% Neutral</div>
               <div className="flex items-center gap-1.5 text-critical"><span className="w-2 h-2 rounded-full bg-critical" /> {negPct.toFixed(0)}% Negative</div>
             </div>

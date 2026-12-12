@@ -1,4 +1,5 @@
 "use client";
+import { useDialogFocus } from "@/components/use-dialog-focus";
 
 import {
   useCallback,
@@ -173,6 +174,7 @@ function ImpactCategoriesModal({
   onClose: () => void;
   onSelect: (category: string) => void;
 }) {
+  const dialog = useDialogFocus<HTMLElement>(true);
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -185,7 +187,7 @@ function ImpactCategoriesModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-text/40 p-4 sm:p-6" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <section role="dialog" aria-modal="true" aria-labelledby="impact-categories-title" className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_20px_60px_rgba(65,50,120,0.2)]">
+      <section ref={dialog} role="dialog" aria-modal="true" aria-labelledby="impact-categories-title" className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_20px_60px_rgba(65,50,120,0.2)]">
         <header className="flex items-start justify-between gap-4 border-b border-border px-5 py-4 sm:px-6">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">Business Impact</p>
@@ -246,6 +248,7 @@ function ImpactArticlesModal({
   const [reportStatus, setReportStatus] = useState<"idle" | "generating" | "done" | "error">("idle");
   const [reportError, setReportError] = useState("");
 
+  const dialog = useDialogFocus<HTMLElement>(true);
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -276,7 +279,7 @@ function ImpactArticlesModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-text/40 p-4 sm:p-6" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <section role="dialog" aria-modal="true" aria-labelledby="impact-articles-title" className="flex h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_20px_60px_rgba(65,50,120,0.2)]">
+      <section ref={dialog} role="dialog" aria-modal="true" aria-labelledby="impact-articles-title" className="flex h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_20px_60px_rgba(65,50,120,0.2)]">
         <header className="flex items-start justify-between gap-4 border-b border-border px-5 py-4 sm:px-6">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">Business Impact</p>

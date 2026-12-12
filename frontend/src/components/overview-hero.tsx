@@ -73,7 +73,7 @@ export function OverviewHero({
 
           <div className="mt-5 flex flex-wrap items-center gap-4">
             <div className="inline-flex items-center gap-1.5 rounded-full border border-low-border bg-low-bg/20 px-2.5 py-1 text-xs font-semibold text-low-bg">
-              <span ref={badge} className="nova-status inline-flex items-center gap-1.5"><span
+              <span role="status" ref={badge} className="nova-status inline-flex items-center gap-1.5"><span
                 className={`h-1.5 w-1.5 rounded-full ${
                   liveStatus === "catching_up"
                     ? "bg-primary-border"

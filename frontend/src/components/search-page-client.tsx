@@ -1,4 +1,6 @@
 "use client";
+import { useArrival } from "./use-arrival";
+import { useDialogFocus } from "@/components/use-dialog-focus";
 
 import {
   FormEvent,
@@ -513,8 +515,10 @@ function SearchResultsModal({
   onClose: () => void;
 }) {
   const [showFilters, setShowFilters] = useState(false);
+  const resultsPanel = useArrival<HTMLDivElement>(showFilters ? null : "collapsed");
   const [reportStatus, setReportStatus] = useState<"idle" | "generating" | "generated" | "error">("idle");
 
+  const dialog = useDialogFocus<HTMLElement>(true);
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -577,7 +581,7 @@ function SearchResultsModal({
       }}
     >
       <section
-        role="dialog"
+        ref={dialog} role="dialog"
         aria-modal="true"
         aria-labelledby="search-results-title"
         className="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl"
@@ -608,12 +612,13 @@ function SearchResultsModal({
             </button>
             <button
               type="button"
+              aria-expanded={showFilters}
               onClick={() => setShowFilters((v) => !v)}
               className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-[12px] font-semibold transition-colors ${showFilters ? "border-primary bg-primary-soft text-primary" : "border-border bg-surface-raised text-text hover:border-primary-border hover:text-primary"}`}
             >
               <Filter size={14} aria-hidden="true" />
               Advanced Filters
-              {hasActiveFilters && <span className="flex h-2 w-2 rounded-full bg-primary" aria-label="Filters active" />}
+              {hasActiveFilters && <span className="flex h-2 w-2 rounded-full bg-primary" role="img" aria-label="Filters active" />}
             </button>
             <button
               type="button"
@@ -631,14 +636,14 @@ function SearchResultsModal({
           </p>
         )}
         {reportStatus === "error" && (
-          <p className="border-b border-critical-border bg-critical-bg px-5 py-2 text-xs font-medium text-critical sm:px-6">
+          <p role="alert" className="border-b border-critical-border bg-critical-bg px-5 py-2 text-xs font-medium text-critical sm:px-6">
             Unable to generate the search report.
           </p>
         )}
 
         {/* Advanced Filters Panel */}
         {showFilters && (
-          <div className="nova-filter shrink-0 border-b border-border bg-surface-raised px-5 py-4 sm:px-6">
+          <div className="nova-filter max-h-[35dvh] overflow-y-auto shrink-0 border-b border-border bg-surface-raised px-5 py-4 sm:px-6">
             <div className="flex items-center justify-between gap-3 mb-3">
               <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Advanced Filters</p>
               {hasActiveFilters && (
@@ -695,7 +700,7 @@ function SearchResultsModal({
         )}
 
         {/* Results */}
-        <div className="min-h-0 space-y-4 overflow-y-auto bg-surface-raised p-4 sm:p-6">
+        <div ref={resultsPanel} className="nova-filter-return min-h-0 space-y-4 overflow-y-auto bg-surface-raised p-4 sm:p-6">
           <SearchResultsList
             arrival={arrival}
             results={filtered}

@@ -1,18 +1,16 @@
-# Verify semantic search and isolate report attachments
+# Prepare tenant-scoped media intelligence for client acceptance
 
-Target branch is main. Source branch is fix/ingestion-catchup. Ready for code review. Production release remains blocked.
+Branch `fix/ingestion-catchup` builds on `909bd9184419a440d308a7a29f6822457e590cb7`.
 
 ## Implementation
 
-- Scope vector comparisons to the active embedding model and preserve collection timestamps and publisher metadata.
-- Reject report attachments from a different company before resolving recipients.
-- Update Starlette to 1.10.0 to remove the test-client deprecation warning.
-- Add isolated checks for search ranking, browser motion, scheduled batch generation and recipient selection.
+- Reserve each company and report batch in PostgreSQL before SMTP submission. Track acceptance and bounded retries. Require STARTTLS in protected deployments and avoid duplicate submission on ambiguous failures.
+- Move synchronous report rendering off the event loop. Supply the active company on protected risk requests.
+- Improve dialog focus, action names, chart access, feedback announcements and responsive layout. Preserve the eight hero motifs. Keep an opened feature stable during feed updates.
+- Add Chrome, axe, larger workload, Celery Beat and loopback SMTP evidence. See [current tests](AUTOMATED-TEST-RESULTS.md).
 
-## Verification
+## Rollout and risk
 
-501 backend tests passed. Frontend lint, type checking and build passed. Chrome completed 48 viewport checks. The configured MiniLM provider and pgvector returned three ranked results. The browser displayed their measured similarity values across both widths and four motion settings. Two local schedules produced two intercepted emails and six attachments, with no new batches on immediate repeat. The database restore and one-step schema rollback passed. Dependency scans reported zero known advisories.
+Apply Alembic revision b48d3c57f0a1 before enabling dispatch. A downgrade drops reservations. Stop dispatch, retain the ledger and reconcile in-flight messages before rollback. Local protocol acceptance does not establish inbox receipt.
 
-## Required before client release
-
-Obtain client OIDC registration and two real test accounts. Exercise the approved SMTP provider, retries and recorded delivery status. Verify all remaining motion and accessibility cases, authenticated live controls, staging workloads, infrastructure and recovery targets. Review [current release evidence](FINAL-RELEASE-VERDICT.md).
+Review [required client inputs](CLIENT-CONFIGURATION-REQUIREMENTS.md), [limits](KNOWN-LIMITATIONS.md) and [release decision](FINAL-RELEASE-VERDICT.md). Keep this branch separate from main pending approval.

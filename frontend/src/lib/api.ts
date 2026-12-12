@@ -387,6 +387,9 @@ export async function getRiskTrend(
 ): Promise<RiskTrendResponse> {
   const params = new URLSearchParams({ start, end });
   if (companyId !== undefined) params.append("company_id", companyId.toString());
+  else if (process.env.NEXT_PUBLIC_NOVA_PROTECTED === "true") {
+    params.set("company_id", String((await getActiveCompany()).id));
+  }
 
   const response = await apiFetch(`${API_BASE_URL}/analytics/risk/trend?${params.toString()}`, {
     cache: "no-store",

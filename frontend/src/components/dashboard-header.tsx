@@ -24,7 +24,7 @@ export function DashboardHeader() {
 
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-surface px-6 py-3.5 lg:px-8">
-      <div className="mx-auto flex w-full max-w-[1400px] items-center justify-between gap-3">
+      <div className="mx-auto flex flex-wrap w-full max-w-[1400px] items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <MobileNav />
           <div className="min-w-0">
@@ -33,7 +33,7 @@ export function DashboardHeader() {
           </div>
         </div>
         
-        <div className="flex items-center gap-2"><MotionPreference /><div
+        <div className="flex flex-wrap items-center gap-2"><MotionPreference /><div
           title={catchupTitle}
           className="flex items-center gap-2 rounded-full border border-border bg-canvas/50 px-3 py-1.5 shadow-sm"
         >
