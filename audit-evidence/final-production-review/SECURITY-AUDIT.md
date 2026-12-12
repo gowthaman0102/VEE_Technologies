@@ -7,3 +7,9 @@ Bandit flagged untrusted sitemap XML parsing. The collector now uses defusedxml 
 Outstanding review includes ingestion redirects, private-network egress controls, response limits, rate limits, redaction of provider and report failures, and production dependency and secret scanning against the built deployment images. Confirm gateway body limits and TLS policy in staging.
 
 The source and evidence secret scan flagged two public Alembic revision IDs and the fallback local database connection string. The fallback password was removed. Supply database credentials through deployment configuration. The review did not scan the private environment files into any report.
+
+## Follow-up scans
+
+npm audit reported zero advisories. pip-audit reported zero known advisories across 134 installed distributions. pip check passed. Starlette 1.6.0 used the deprecated AnyIO BlockingPortal alias in the test client. Starlette 1.10.0 uses anyio.from_thread.BlockingPortal. The suite passed without the former warning.
+
+A 124-commit history check found no matching private environment filenames or key files. A signature search across the selected source, configuration and text diffs found no matches for private key headers, GitHub token patterns, AWS access key IDs, OpenAI secret-key patterns or JWT-shaped strings. Binary evidence, unrecognized formats and deployment secrets require separate review. Only the isolated article crops are included with this follow-up.

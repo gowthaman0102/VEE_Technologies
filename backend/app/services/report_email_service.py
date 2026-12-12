@@ -41,6 +41,8 @@ async def send_report_batch_email(
     if not report_email_delivery_configured():
         return False
 
+    if any(record.company_id != company_id for record in records):
+        raise ValueError("Report attachments must belong to the recipient company.")
     recipients = list(
         (
             await db.execute(

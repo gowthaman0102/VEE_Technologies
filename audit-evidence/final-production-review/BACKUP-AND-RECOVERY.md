@@ -5,3 +5,5 @@ The included rehearsal creates a disposable PostgreSQL cluster bound to loopback
 For client acceptance, restore an encrypted staging backup into an isolated network, compare company rows, grants, schedules and report bytes, and verify authorized downloads through the web app. Record recovery point and duration against agreed RPO/RTO. Retain the previous application image, confirm schema compatibility and rehearse the application rollback before release.
 
 [Local rehearsal script](rehearse_postgres.py)
+
+The repeated disposable rehearsal also generated scheduled report blobs before backup. The equality check includes company, file type, length and checksum across all generated rows. The client recovery time and point targets are still required.

@@ -27,7 +27,7 @@ if __name__ == "__main__":
     now = datetime.now(timezone.utc)
     def identity(company, role):
         token = jwt.encode(dict(iss=issuer, aud="fixture", sub=f"fixture-{company}", iat=now,
-                                exp=now+timedelta(minutes=2), roles=[role], company_ids=[company]),
+                                exp=now+timedelta(minutes=5), roles=[role], company_ids=[company]),
                            private, algorithm="RS256")
         return {"Authorization": "Bearer " + token}
 
@@ -48,6 +48,9 @@ if __name__ == "__main__":
             assert own.status_code == 200 and len(own.content)
             assert api.get(path,headers=viewer).status_code == 404
 
+        if os.environ.get("NOVA_SEMANTIC_REHEARSAL") == "1":
+            from semantic_rehearsal import verify_semantic
+            verify_semantic(api, admin, viewer)
         # Ownership checks use the same in-process API and a real isolated database.
         schedule_payload = {"name":"Audit schedule", "report_type":"daily", "is_active":False}
         schedules = "/api/v1/companies/1/report-schedules"
@@ -72,4 +75,4 @@ if __name__ == "__main__":
                   "requestsPerSecond":round(40/elapsed,2),
                   "latencyMs":{f"p{p}":round(latencies[math.ceil(len(samples)*p/100)-1],2) for p in (50,95,99)}}
         assert report["errors"] == 0
-        (Path(__file__).parent/"local-api-performance.json").write_text(json.dumps(report,indent=2))
+        (Path(__file__).parent/"repeat-api-performance.json").write_text(json.dumps(report,indent=2))

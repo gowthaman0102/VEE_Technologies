@@ -20,7 +20,7 @@ async def test_report_email_verifies_smtp_certificate(monkeypatch):
     result.scalars.return_value.all.return_value = ["recipient@example.org"]
     db = SimpleNamespace(execute=AsyncMock(return_value=result))
     report = SimpleNamespace(
-        status="success", content=b"test", filename="report.csv", content_type="text/csv",
+        company_id=1, status="success", content=b"test", filename="report.csv", content_type="text/csv",
     )
     assert await service.send_report_batch_email(db, company_id=1, records=[report])
     client = smtp.return_value.__enter__.return_value
@@ -28,3 +28,12 @@ async def test_report_email_verifies_smtp_certificate(monkeypatch):
     assert context.verify_mode == ssl.CERT_REQUIRED
     assert context.check_hostname
     client.send_message.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_foreign_attachment_rejected_before_delivery(monkeypatch):
+    monkeypatch.setattr(service, "report_email_delivery_configured", lambda: True)
+    db = SimpleNamespace(execute=AsyncMock())
+    with pytest.raises(ValueError, match="recipient company"):
+        await service.send_report_batch_email(db, company_id=1, records=[SimpleNamespace(company_id=2)])
+    db.execute.assert_not_awaited()

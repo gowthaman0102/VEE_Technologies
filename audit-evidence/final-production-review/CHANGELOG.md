@@ -8,3 +8,9 @@
 
 - Scoped report generation, all-history date bounds, article details, report schedules and delivery recipients. Protected interactive report requests create downloadable artifacts without invoking email delivery. Scheduled delivery remains separate.
 - Restricted publisher links in reader and article components to HTTP(S) URLs without embedded credentials.
+
+## Release blocker follow-up
+
+- Filter semantic candidates by the exact query model and preserve publisher name and collection time in the response.
+- Reject mismatched tenant attachments before recipient lookup. Extend the signed-tenant PostgreSQL checks with real local embeddings, Chrome and a Celery worker with intercepted SMTP.
+- Upgrade Starlette from 1.6.0 to 1.10.0 and extend the API and report boundary regressions.

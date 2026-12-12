@@ -1,0 +1,363 @@
+{
+  "provider": "sentence-transformers",
+  "model": "sentence-transformers/all-MiniLM-L6-v2",
+  "dimensions": 384,
+  "pgvector": "0.8.6",
+  "ranking": [
+    [
+      "Solar power storage",
+      1.0
+    ],
+    [
+      "Grid batteries",
+      0.7957798960340099
+    ],
+    [
+      "Orchard harvest",
+      0.05881427600979805
+    ]
+  ],
+  "unrelatedAt0.8": 0,
+  "foreignCompany": 403,
+  "emptyQuery": 422,
+  "browser": [
+    {
+      "width": 1440,
+      "mode": "balanced",
+      "scoreLabels": [
+        "Similarity 1.000",
+        "Similarity 0.796",
+        "Similarity 0.059"
+      ],
+      "events": [
+        {
+          "duration": "1s",
+          "animation": "nova-sweep",
+          "delay": "0s",
+          "surface": "scan"
+        },
+        {
+          "duration": "0.32s",
+          "animation": "nova-fade",
+          "delay": "0s",
+          "surface": "score"
+        },
+        {
+          "duration": "0.2s",
+          "animation": "nova-in",
+          "delay": "0s",
+          "surface": "row"
+        },
+        {
+          "duration": "0.32s",
+          "animation": "nova-fade",
+          "delay": "0s",
+          "surface": "score"
+        },
+        {
+          "duration": "0.32s",
+          "animation": "nova-fade",
+          "delay": "0s",
+          "surface": "score"
+        },
+        {
+          "duration": "0.2s",
+          "animation": "nova-in",
+          "delay": "0.03s",
+          "surface": "row"
+        },
+        {
+          "duration": "0.2s",
+          "animation": "nova-in",
+          "delay": "0.06s",
+          "surface": "row"
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "mode": "immersive",
+      "scoreLabels": [
+        "Similarity 1.000",
+        "Similarity 0.796",
+        "Similarity 0.059"
+      ],
+      "events": [
+        {
+          "duration": "1s",
+          "animation": "nova-sweep",
+          "delay": "0s",
+          "surface": "scan"
+        },
+        {
+          "duration": "0.32s",
+          "animation": "nova-fade",
+          "delay": "0s",
+          "surface": "score"
+        },
+        {
+          "duration": "0.2s",
+          "animation": "nova-in",
+          "delay": "0s",
+          "surface": "row"
+        },
+        {
+          "duration": "0.32s",
+          "animation": "nova-fade",
+          "delay": "0s",
+          "surface": "score"
+        },
+        {
+          "duration": "0.32s",
+          "animation": "nova-fade",
+          "delay": "0s",
+          "surface": "score"
+        },
+        {
+          "duration": "0.2s",
+          "animation": "nova-in",
+          "delay": "0.03s",
+          "surface": "row"
+        },
+        {
+          "duration": "0.2s",
+          "animation": "nova-in",
+          "delay": "0.06s",
+          "surface": "row"
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "mode": "minimal",
+      "scoreLabels": [
+        "Similarity 1.000",
+        "Similarity 0.796",
+        "Similarity 0.059"
+      ],
+      "events": [
+        {
+          "duration": "1e-05s",
+          "animation": "nova-sweep",
+          "delay": "0s",
+          "surface": "scan"
+        },
+        {
+          "duration": "1e-05s",
+          "animation": "nova-fade",
+          "delay": "0s",
+          "surface": "score"
+        },
+        {
+          "duration": "1e-05s",
+          "animation": "nova-in",
+          "delay": "0s",
+          "surface": "row"
+        },
+        {
+          "duration": "1e-05s",
+          "animation": "nova-fade",
+          "delay": "0s",
+          "surface": "score"
+        },
+        {
+          "duration": "1e-05s",
+          "animation": "nova-fade",
+          "delay": "0s",
+          "surface": "score"
+        },
+        {
+          "duration": "1e-05s",
+          "animation": "nova-in",
+          "delay": "0.03s",
+          "surface": "row"
+        },
+        {
+          "duration": "1e-05s",
+          "animation": "nova-in",
+          "delay": "0.06s",
+          "surface": "row"
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "mode": "reduce",
+      "scoreLabels": [
+        "Similarity 1.000",
+        "Similarity 0.796",
+        "Similarity 0.059"
+      ],
+      "events": []
+    },
+    {
+      "width": 360,
+      "mode": "balanced",
+      "scoreLabels": [
+        "Similarity 1.000",
+        "Similarity 0.796",
+        "Similarity 0.059"
+      ],
+      "events": [
+        {
+          "duration": "1s",
+          "animation": "nova-sweep",
+          "delay": "0s",
+          "surface": "scan"
+        },
+        {
+          "duration": "0.32s",
+          "animation": "nova-fade",
+          "delay": "0s",
+          "surface": "score"
+        },
+        {
+          "duration": "0.2s",
+          "animation": "nova-in",
+          "delay": "0s",
+          "surface": "row"
+        },
+        {
+          "duration": "0.32s",
+          "animation": "nova-fade",
+          "delay": "0s",
+          "surface": "score"
+        },
+        {
+          "duration": "0.32s",
+          "animation": "nova-fade",
+          "delay": "0s",
+          "surface": "score"
+        },
+        {
+          "duration": "0.2s",
+          "animation": "nova-in",
+          "delay": "0.03s",
+          "surface": "row"
+        },
+        {
+          "duration": "0.2s",
+          "animation": "nova-in",
+          "delay": "0.06s",
+          "surface": "row"
+        }
+      ]
+    },
+    {
+      "width": 360,
+      "mode": "immersive",
+      "scoreLabels": [
+        "Similarity 1.000",
+        "Similarity 0.796",
+        "Similarity 0.059"
+      ],
+      "events": [
+        {
+          "duration": "1s",
+          "animation": "nova-sweep",
+          "delay": "0s",
+          "surface": "scan"
+        },
+        {
+          "duration": "0.32s",
+          "animation": "nova-fade",
+          "delay": "0s",
+          "surface": "score"
+        },
+        {
+          "duration": "0.2s",
+          "animation": "nova-in",
+          "delay": "0s",
+          "surface": "row"
+        },
+        {
+          "duration": "0.32s",
+          "animation": "nova-fade",
+          "delay": "0s",
+          "surface": "score"
+        },
+        {
+          "duration": "0.32s",
+          "animation": "nova-fade",
+          "delay": "0s",
+          "surface": "score"
+        },
+        {
+          "duration": "0.2s",
+          "animation": "nova-in",
+          "delay": "0.03s",
+          "surface": "row"
+        },
+        {
+          "duration": "0.2s",
+          "animation": "nova-in",
+          "delay": "0.06s",
+          "surface": "row"
+        }
+      ]
+    },
+    {
+      "width": 360,
+      "mode": "minimal",
+      "scoreLabels": [
+        "Similarity 1.000",
+        "Similarity 0.796",
+        "Similarity 0.059"
+      ],
+      "events": [
+        {
+          "duration": "1e-05s",
+          "animation": "nova-sweep",
+          "delay": "0s",
+          "surface": "scan"
+        },
+        {
+          "duration": "1e-05s",
+          "animation": "nova-fade",
+          "delay": "0s",
+          "surface": "score"
+        },
+        {
+          "duration": "1e-05s",
+          "animation": "nova-in",
+          "delay": "0s",
+          "surface": "row"
+        },
+        {
+          "duration": "1e-05s",
+          "animation": "nova-fade",
+          "delay": "0s",
+          "surface": "score"
+        },
+        {
+          "duration": "1e-05s",
+          "animation": "nova-fade",
+          "delay": "0s",
+          "surface": "score"
+        },
+        {
+          "duration": "1e-05s",
+          "animation": "nova-in",
+          "delay": "0.03s",
+          "surface": "row"
+        },
+        {
+          "duration": "1e-05s",
+          "animation": "nova-in",
+          "delay": "0.06s",
+          "surface": "row"
+        }
+      ]
+    },
+    {
+      "width": 360,
+      "mode": "reduce",
+      "scoreLabels": [
+        "Similarity 1.000",
+        "Similarity 0.796",
+        "Similarity 0.059"
+      ],
+      "events": []
+    }
+  ]
+}

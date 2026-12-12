@@ -1,0 +1,388 @@
+[
+  {
+    "route": "/",
+    "width": 1440,
+    "railKeyboard": true,
+    "minimal": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 7
+    },
+    "immersive": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 6.9
+    },
+    "balanced": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 6.9
+    },
+    "reduce": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 6.8
+    }
+  },
+  {
+    "route": "/intelligence",
+    "width": 1440,
+    "minimal": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 6.9
+    },
+    "immersive": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 7
+    },
+    "balanced": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 6.9
+    },
+    "reduce": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 6.9
+    }
+  },
+  {
+    "route": "/analytics",
+    "width": 1440,
+    "minimal": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 6.9
+    },
+    "immersive": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 6.9
+    },
+    "balanced": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 7
+    },
+    "reduce": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 7
+    }
+  },
+  {
+    "route": "/companies",
+    "width": 1440,
+    "minimal": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 7
+    },
+    "immersive": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 6.9
+    },
+    "balanced": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 7
+    },
+    "reduce": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 7.1
+    }
+  },
+  {
+    "route": "/risk",
+    "width": 1440,
+    "minimal": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 6.9
+    },
+    "immersive": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 7
+    },
+    "balanced": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 6.9
+    },
+    "reduce": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 6.9
+    }
+  },
+  {
+    "route": "/search",
+    "width": 1440,
+    "minimal": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 6.9
+    },
+    "immersive": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 7
+    },
+    "balanced": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 7
+    },
+    "reduce": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 7
+    }
+  },
+  {
+    "route": "/reports",
+    "width": 1440,
+    "minimal": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 7
+    },
+    "immersive": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 6.9
+    },
+    "balanced": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 6.9
+    },
+    "reduce": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 7
+    }
+  },
+  {
+    "route": "/watchlist",
+    "width": 1440,
+    "minimal": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 7
+    },
+    "immersive": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 6.9
+    },
+    "balanced": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 7
+    },
+    "reduce": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 6.9
+    }
+  },
+  {
+    "route": "/",
+    "width": 360,
+    "drawerFocusRestored": true,
+    "minimal": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 6.9
+    },
+    "immersive": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 6.9
+    },
+    "balanced": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 6.9
+    },
+    "reduce": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 6.9
+    }
+  },
+  {
+    "route": "/intelligence",
+    "width": 360,
+    "minimal": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 7
+    },
+    "immersive": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 6.9
+    },
+    "balanced": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 6.9
+    },
+    "reduce": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 7
+    }
+  },
+  {
+    "route": "/analytics",
+    "width": 360,
+    "minimal": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 6.9
+    },
+    "immersive": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 7
+    },
+    "balanced": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 6.9
+    },
+    "reduce": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 7.1
+    }
+  },
+  {
+    "route": "/companies",
+    "width": 360,
+    "minimal": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 6.9
+    },
+    "immersive": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 7
+    },
+    "balanced": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 6.9
+    },
+    "reduce": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 6.9
+    }
+  },
+  {
+    "route": "/risk",
+    "width": 360,
+    "minimal": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 6.9
+    },
+    "immersive": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 7
+    },
+    "balanced": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 7
+    },
+    "reduce": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 6.9
+    }
+  },
+  {
+    "route": "/search",
+    "width": 360,
+    "minimal": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 6.9
+    },
+    "immersive": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 6.9
+    },
+    "balanced": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 6.9
+    },
+    "reduce": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 6.9
+    }
+  },
+  {
+    "route": "/reports",
+    "width": 360,
+    "minimal": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 6.9
+    },
+    "immersive": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 7
+    },
+    "balanced": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 6.9
+    },
+    "reduce": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 7
+    }
+  },
+  {
+    "route": "/watchlist",
+    "width": 360,
+    "minimal": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 6.9
+    },
+    "immersive": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 7
+    },
+    "balanced": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 7
+    },
+    "reduce": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 7
+    }
+  }
+]

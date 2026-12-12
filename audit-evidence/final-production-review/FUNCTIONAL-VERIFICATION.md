@@ -13,6 +13,12 @@ Final December 11 checks passed the production build, TypeScript, frontend lint 
 | Analytics | Range and chart interactions exercised. Compare isolated aggregate totals against staging. |
 | Companies | Globe occlusion and fallback exercised. Verify the authenticated switch across sessions. |
 | Risk | Independent slider save, retry and reload exercised. Verify role-specific writes using real accounts. |
-| Discovery | Keyword, empty and filter workflows exercised. Verify live semantic results and returned similarity values. |
+| Discovery | Keyword, empty and filter workflows exercised. Local positive semantic verification is recorded below. |
 | Reports | Prior local comparison and generation-failure checks passed. Protected generation and all three downloads passed in the PostgreSQL fixture. Client delivery and real accounts remain open. |
 | Article Settings | Local category and watchlist rollback checks passed. Persisted watchlist grants tested with two local identities. |
+
+## Article Discovery
+
+The read-only inventory found 2,440 articles, 1,761 successful embeddings and 134 articles published within seven days. Zero rows satisfied successful embedding, active-company triage and the seven-day date constraint together. This explains why the local default search could return an empty result. The date and tenant filters were preserved.
+
+Five fixture articles were embedded with the configured MiniLM provider. The exact match ranked first, the related grid story second and an orchard story third. A foreign company's exact match and a vector marked as a retired model were excluded. The unrelated query with a requested 0.8 minimum returned zero results. Empty input returned 422 and a foreign-company query returned 403. [Measured values and animation events](semantic-verification.json) ? [Desktop](semantic-fixture-1440.png) ? [Mobile](semantic-fixture-360.png)

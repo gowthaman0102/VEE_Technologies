@@ -14,3 +14,5 @@ Protected requests use explicit company grants. The Companies selector posts to 
 The issuer must grant roles uniformly across every company listed in an access token. The current contract cannot express different roles for different companies in the same token.
 
 The PostgreSQL fixture also created and removed an inactive schedule as its owner. The second tenant could neither list the first tenant's schedules nor delete that schedule by ID.
+
+The signed semantic fixture rejected the second company's request for the first company's results with HTTP 403. The first company's results excluded the second company's identical article. Scheduled messages used separate fixture recipients. The mail service now rejects mismatched company ownership before recipient selection. [Rehearsal](check_schedules.py)

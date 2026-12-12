@@ -20,6 +20,8 @@ def test_semantic_search_api(
         return_value=[
             SemanticSearchResult(
                 article_id=10,
+                publisher_name="Example News",
+                collected_at=datetime(2026, 9, 10, tzinfo=timezone.utc),
                 title="PayU faces RBI review",
                 source_name="test-source",
                 url="https://example.com/10",
@@ -68,6 +70,8 @@ def test_semantic_search_api(
     assert len(data["results"]) == 2
 
     assert data["results"][0]["article_id"] == 10
+    assert data["results"][0]["publisher_name"] == "Example News"
+    assert data["results"][0]["collected_at"].startswith("2026-09-10")
     assert data["results"][0]["similarity"] == 0.90
 
     args = search_mock.await_args.args

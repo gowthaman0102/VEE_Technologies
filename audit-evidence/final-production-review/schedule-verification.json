@@ -1,0 +1,8 @@
+{
+  "broker": "memory",
+  "worker": "solo",
+  "smtp": "in-process mock",
+  "deliveries": 2,
+  "attachmentsPerTenant": 3,
+  "additionalBatchesOnRepeat": 0
+}

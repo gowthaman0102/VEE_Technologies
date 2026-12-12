@@ -50,6 +50,7 @@ with tempfile.TemporaryDirectory(prefix="nova-pg-final-") as directory:
         head = sql("fixture","select version_num from alembic_version")
         sql("fixture","insert into clients(name) values ('Audit A'),('Audit B'); insert into companies(name,client_id) values ('Company A',1),('Company B',2);")
         run([sys.executable, OUT/"check_report_grants.py"])
+        run([sys.executable, OUT/"check_schedules.py"])
         query = "select company_id, file_format, octet_length(content),md5(content) from generated_reports order by company_id,file_format"
         before = sql("fixture",query)
         run([BIN/"pg_dump","-Fc","-f",folder/"fixture.dump","fixture"])
