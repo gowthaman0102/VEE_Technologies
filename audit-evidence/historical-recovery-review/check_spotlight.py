@@ -17,7 +17,11 @@ with sync_playwright() as pw:
     for width in (1440, 1920, 390):
         page = browser.new_page(viewport={"width": width, "height": 990}, has_touch=width == 390)
         page.add_init_script("localStorage.setItem('nova.motion','minimal')")
-        for route in (["/"] if width == 390 else ["/", "/analytics", "/intelligence", "/risk"]):
+        for route in (
+            ["/"]
+            if width == 390
+            else ["/", "/analytics", "/intelligence", "/risk", "/companies", "/watchlist"]
+        ):
             page.goto(base + route, wait_until="domcontentloaded")
             page.wait_for_function(
                 "!localStorage.getItem('nova.motion') && document.documentElement.dataset.motion==='immersive'"
@@ -57,9 +61,17 @@ with sync_playwright() as pw:
                 origins = []
                 for t in [0.12, 0.5, 0.88]:
                     x = box["x"] + box["width"] * t
-                    y = box["y"] + box["height"] * t
+                    y = max(145, min(page.viewport_size["height"] - 40, box["y"] + box["height"] * t))
                     page.mouse.move(x, y, steps=5)
-                    page.wait_for_timeout(310)
+                    card.evaluate("""c=>new Promise((resolve,reject)=>{
+                      const started=performance.now();
+                      function ready(){
+                        if (getComputedStyle(c,'::after').opacity==='1') return resolve(true);
+                        if (performance.now()-started>4000) return reject(Error('card did not light'));
+                        requestAnimationFrame(ready)
+                      } ready()
+                    })""")
+                    page.wait_for_timeout(150)
                     state = card.evaluate(
                         """(c,[x,y])=>{
                         const p=getComputedStyle(c,'::after'), s=getComputedStyle(c);

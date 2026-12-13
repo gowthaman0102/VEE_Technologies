@@ -1,4 +1,6 @@
 from dataclasses import dataclass
+from html import unescape
+import re
 from datetime import datetime, timezone
 
 from sqlalchemy import select
@@ -124,7 +126,7 @@ async def process_article(
             success=True,
             content=(
                 f"{article.title}\n\n"
-                f"{article.description.strip()}"
+                + unescape(re.sub(r"<[^>]*>", " ", article.description.strip()))
             ),
             error=(
                 "Article page unavailable; used source-provided "

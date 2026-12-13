@@ -39,6 +39,7 @@ Set-Location '$backend'
 
 $workerCommand = "$waitForRedis; & '$celeryExecutable' -A app.core.celery_app:celery_app worker --loglevel=info --pool=solo -n live@%h -Q media-intelligence"
 $archiveCommand = "$waitForRedis; & '$celeryExecutable' -A app.core.celery_app:celery_app worker --loglevel=info --pool=solo -n archive@%h -Q media-intelligence-backfill"
+$recoveryCommand = "$waitForRedis; & '$celeryExecutable' -A app.core.celery_app:celery_app worker --loglevel=info --pool=solo -n recovery@%h -Q media-intelligence-recovery"
 $beatCommand = "$waitForRedis; & '$celeryExecutable' -A app.core.celery_app:celery_app beat --loglevel=info"
 $workerAction = New-ScheduledTaskAction `
     -Execute "powershell.exe" `
@@ -46,6 +47,9 @@ $workerAction = New-ScheduledTaskAction `
 $archiveAction = New-ScheduledTaskAction `
     -Execute "powershell.exe" `
     -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command `"$archiveCommand`""
+$recoveryAction = New-ScheduledTaskAction `
+    -Execute "powershell.exe" `
+    -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command `"$recoveryCommand`""
 $beatAction = New-ScheduledTaskAction `
     -Execute "powershell.exe" `
     -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command `"$beatCommand`""
@@ -75,6 +79,15 @@ Register-ScheduledTask `
     -Principal $principal `
     -Settings $settings `
     -Description "Nova Cops Archive Worker" `
+    -Force | Out-Null
+
+Register-ScheduledTask `
+    -TaskName "NovaCops_RecoveryWorker" `
+    -Action $recoveryAction `
+    -Trigger $trigger `
+    -Principal $principal `
+    -Settings $settings `
+    -Description "Nova Cops Recovery Worker" `
     -Force | Out-Null
 
 Register-ScheduledTask `

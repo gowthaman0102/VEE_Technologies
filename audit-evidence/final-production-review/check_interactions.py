@@ -67,7 +67,7 @@ def probe(page, width, mode, slug):
                 route.fulfill(json=data)
             page.route("**/analytics/overview?*",seed)
         page.goto(base+"/"+slug,wait_until="domcontentloaded",timeout=60000)
-        page.wait_for_function("document.documentElement.dataset.motion !== undefined")
+        page.wait_for_function("document.documentElement.dataset.motion === 'immersive' && !localStorage.getItem('nova.motion')")
         page.wait_for_timeout(350)
         if width==1440 and slug=="intelligence":
             nav=loc(".nova-nav")
@@ -137,7 +137,6 @@ def probe(page, width, mode, slug):
                 item=dict(data["items"][0],article_id=987654321,published_at="2099-01-01T00:00:00Z")
                 data["items"]=[item,item]+data["items"]
                 route.fulfill(json=data)
-            page.route("**/dashboard/intelligence?*",insert)
             detail=loc(".intel-feature summary")
             act(detail)
             act(detail)
@@ -160,6 +159,9 @@ def probe(page, width, mode, slug):
             page.keyboard.press("Escape")
             expect(row).to_be_focused()
             summary["restored"]=True
+            # Introduce the duplicate fixture after focus restoration, not during initial hydration.
+            page.route("**/dashboard/intelligence?*",insert)
+            page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
             expect(page.locator(".nova-article[data-new]")).to_have_count(1,timeout=30000)
             summary["insertedOnce"]=True
             summary["featureHeightDelta"]=round(loc(".intel-feature").bounding_box()["height"]-before["height"],2)

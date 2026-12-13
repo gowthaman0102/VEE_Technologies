@@ -1,3 +1,4 @@
+import { GlobalCursorIllumination } from "@/components/kpi-spotlight";
 import { redirect } from "next/navigation";
 import { enabled, sessionToken } from "@/lib/web-session";
 import type { Metadata } from "next";
@@ -56,6 +57,7 @@ export default async function RootLayout({
               </div>
             </div>
             <AppToaster />
+            <GlobalCursorIllumination />
           </LiveDataProvider>
       </body>
     </html>

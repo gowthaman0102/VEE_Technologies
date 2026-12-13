@@ -21,17 +21,17 @@ async def run():
         ).scalar_one()
         rows = (
             await db.execute(
-                text("""SELECT r.article_id,r.day, r.finished IS NOT NULL,
+                text("""SELECT r.article_id,r.day, r.stage='complete',
               (a.published_at AT TIME ZONE 'UTC')::date, a.embedding IS NOT NULL
               FROM recovery_processing r JOIN articles a ON r.article_id=a.id AND r.company_id=a.company_id
-              WHERE r.company_id=:cid"""),
+              WHERE r.archive AND r.company_id=:cid"""),
                 dict(cid=cid),
             )
         ).all()
         assert rows and all(day == publication for _, day, _, publication, _ in rows)
         duplicates = await db.scalar(
             text("""SELECT count(*) FROM (SELECT a.source_name,a.external_id
-            FROM articles a JOIN recovery_processing r ON r.article_id=a.id WHERE r.company_id=:cid
+            FROM articles a JOIN recovery_processing r ON r.article_id=a.id WHERE r.archive AND r.company_id=:cid
             GROUP BY 1,2 HAVING count(*)>1) dupe"""),
             dict(cid=cid),
         )
@@ -98,6 +98,15 @@ async def run():
         > 0
     )
     columns = [
+        "attempted",
+        "outcomes",
+        "eligible",
+        "prior_total",
+        "prior_pending",
+        "processed",
+        "processing_retry",
+        "processing_failed",
+        "skipped_processing",
         "windows_total",
         "windows_done",
         "pending",
@@ -116,7 +125,7 @@ async def run():
     lines = [
         "# Daily coverage for OpenAI",
         "",
-        "UTC snapshot on 13 December 2026. The last row is an open day and excluded from the denominator.",
+        "UTC snapshot on 13 December 2026. The open day is excluded from date totals. Counts include the open day. Processing also includes prior work.",
         "Each row shows Google News RSS. GDELT is unavailable for publication coverage on every row because its index time cannot establish publication. NewsAPI was disabled.",
         "Existing counts exclude this recovery run. Finished counts use the processing outbox. Pending days have no successful search yet. Partial means the RSS response cannot prove completeness.",
         "",

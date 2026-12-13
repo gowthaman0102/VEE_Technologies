@@ -1,10 +1,12 @@
 # Prepare tenant-scoped media intelligence for client acceptance
 
-## 13 December 2026 update
+## 13 December 2026 follow-up
 
-The [historical recovery review](../historical-recovery-review/FINAL-IMPLEMENTATION-RESULTS.md) supersedes earlier coverage, motion and test figures below. Apply Alembic head c27c18ef4201 after backup. Run separate live and archive workers. The new ledger tracks unresolved dates, retries and unfinished processing. Immersive is permanent with OS reduced motion. The [updated checks](../historical-recovery-review/AUTOMATED-TEST-RESULTS.md) include 535 passing backend tests. Historical coverage remains incomplete and production approval is pending.
+The [implementation review](../historical-recovery-review/FINAL-IMPLEMENTATION-RESULTS.md) supersedes earlier results. Back up PostgreSQL, apply Alembic head f8934c268bed and restart live, recovery, backfill and Beat processes. Reinstall per-user monitoring tasks where applicable. The [browser evidence](../historical-recovery-review/GLOBAL-CURSOR-ILLUMINATION-VERIFICATION.md) includes a masked Chrome recording.
 
-The local OpenAI sample stored 361 articles, including two on the open day. Eleven closed dates remain partial and 75 are pending. The calendar and provider evidence explain why no complete archive is claimed. Keep changes on fix/ingestion-catchup.
+At 15:51 IST the local OpenAI sample contained 483 archive admissions with 39 completed. Of 86 closed days 19 had provider attempts and none had exhaustive coverage. The saved 98/99/100 risk cutoffs exceed the scoring maximum of 92. No business settings changed. The [test record](../historical-recovery-review/AUTOMATED-TEST-RESULTS.md) includes 542 backend passes. Keep this on the feature branch pending archive, backlog, client and infrastructure acceptance.
+
+The [later snapshot](../historical-recovery-review/followup.json) at 15:58 IST reached 26 attempted dates, 677 stored archive articles and 55 archive completions. Combined processing work remaining was 1,790.
 
 ## Earlier review
 

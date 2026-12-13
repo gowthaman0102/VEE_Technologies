@@ -66,6 +66,9 @@ class Settings(BaseSettings):
     monitoring_timezone: str = "UTC"
     monitoring_starts: dict[int, str] = {}
     monitoring_zones: dict[int, str] = {}
+    recovery_queue_name: str = "media-intelligence-recovery"
+    recovery_interval_seconds: int = 30
+    recovery_dispatch_limit: int = 6
     recovery_overlap_days: int = 3
     recovery_retry_limit: int = 5
     recovery_newsapi_budget: int = 0

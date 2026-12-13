@@ -1,9 +1,13 @@
-# Historical recovery review issued 13 December 2026
+# 13 December 2026 implementation review
 
-**Partial recovery verified. NOT PRODUCTION READY.**
+**Local implementation verified with incomplete archive and processing coverage. Client release remains blocked.**
 
-OpenAI had 86 closed dates requiring verification. Eleven closed dates were searched and remain partial, 75 remain pending and none are certified complete. The current day is separate. The provider returned 470 in-window candidates across the sampled closed days and open day, including one duplicate and 108 rejections. The application stored 361. Eight had completed intelligence processing when measured. The remainder stayed visible in the outbox.
+[Cursor evidence](GLOBAL-CURSOR-ILLUMINATION-VERIFICATION.md) and [card checks](KPI-CURSOR-VERIFICATION.md) cover eight routes and six modules with visible spotlights. [Regression results](AUTOMATED-TEST-RESULTS.md) include 542 backend tests. [Accessibility](ACCESSIBILITY-VERIFICATION.md) and [security](SECURITY-REGRESSION.md) retain external acceptance limits.
 
-The verified delivery includes a durable day ledger, scoped ingestion and recovery endpoints, publication filtering, retry state, isolated archive processing, real progress indicators, pointer lighting, permanent Immersive and OS reduced motion. Historical RSS limitations, the local processing backlog, older queued jobs and model grounding failures prevent full closure. Client identity, deployment, external delivery and acceptance remain release gates. No merge or client deployment was performed.
+The 15:51 IST OpenAI snapshot contained 3,034 articles and 1,032 processed records. [Daily evidence](DAILY-COVERAGE-REPORT.md) shows 86 closed dates with 19 attempted, 18 partial, 8 retrying and 60 pending. No date is certified complete. [Collection](RECOVERY-THROUGHPUT-REPORT.md) added 122 articles while [processing](ARTICLE-PROCESSING-REPORT.md) completed 31 archive records. Combined pending work was 1,612. The [provider review](PROVIDER-CAPABILITY-REPORT.md) explains the limitations.
 
-See [daily results](DAILY-COVERAGE-REPORT.md), [provider limits](PROVIDER-CAPABILITY-REPORT.md), [tests](AUTOMATED-TEST-RESULTS.md) and [processing checks](RECOVERY-VERIFICATION.md).
+[Risk verification](RISK-AGGREGATION-VERIFICATION.md) supports unchanged counts of 410 High and 129 Critical. The company must review thresholds above the attainable maximum of 92. The application preserves them. [Update timing](REALTIME-SYNCHRONIZATION-REPORT.md) and [performance](PERFORMANCE-REPORT.md) describe local samples. No client deployment or merge was performed.
+
+## 15:58:44 IST follow-up
+
+The [later API read](followup.json) showed 3,229 total and 1,048 processed. High remained 410 and Critical 129. The closed calendar reached 26 attempted, 25 partial, 51 pending, 10 retrying and zero verified, failed or unavailable. The count of 1,153 candidates includes 677 archive stores, 196 duplicates and 280 rejections. Archive completions reached 55 and combined pending work reached 1,790 including 1,168 prior admissions. The interval from 15:29:25 therefore added 316 archive stores and 47 completed archive jobs in 29.3 minutes. The earlier detailed checks remain a separate snapshot.

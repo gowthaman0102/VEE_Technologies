@@ -134,6 +134,7 @@ async def reconcile(db, company_id, sources, now):
             await db.execute(
                 text("""UPDATE ingestion_days SET status='pending',cursor=NULL,token=NULL,
                 completed=NULL,retry_at=NULL,attempts=0,reason=NULL,tried=NULL,
+                started_at=NULL,requested_at=NULL,requested_count=0,fetched=NULL,pages=0,
                 start_at=day::timestamp AT TIME ZONE :zone,
                 end_at=(day+1)::timestamp AT TIME ZONE :zone,
                 target=least((day+1)::timestamp AT TIME ZONE :zone,:now)
@@ -248,10 +249,12 @@ async def claim(db, cid, source, now, *, requested_day=None, days=None):
                           AND (status='in_progress' OR reason IN ('rate_limited','daily_budget')) AND retry_at>:now)
         ORDER BY (day=:today AND attempts=0) DESC, (status='in_progress') DESC,
                  (day=CAST(:today AS date)-1 AND attempts=0) DESC,
-                 (cursor IS NOT NULL AND reason='more_pages') DESC,
-                 tried NULLS FIRST,day
+                 tried NULLS FIRST,
+                 CASE WHEN (SELECT count(*) FROM ingestion_days WHERE company_id=:cid
+                      AND source_key=:key AND day BETWEEN :first AND :today AND requested_at IS NOT NULL)
+                      % 2=1 THEN day END DESC, day
         LIMIT 1 FOR UPDATE SKIP LOCKED)
-        UPDATE ingestion_days SET status='in_progress',attempts=attempts+1,tried=:now,updated_at=:now,
+        UPDATE ingestion_days SET status='in_progress',started_at=NULL,attempts=attempts+1,tried=:now,updated_at=:now,
         token=:token,retry_at=CAST(:now AS timestamptz)+interval '15 minutes'
         WHERE company_id=:cid AND source_key=:key AND day=(SELECT day FROM next_day) RETURNING *"""),
                 params,
@@ -272,7 +275,9 @@ async def finish(db, row, now, *, page=None, result=None, failure=None):
     if failure:
         reason = failure.reason
         status = failure.status
-        if status == "retry_pending":
+        if reason in ("live_poll_active", "provider_busy"):
+            delay = max(15, failure.retry_after)
+        elif status == "retry_pending":
             failures = cursor.get("failures", 0) + 1
             cursor = {**cursor, "failures": failures}
             if failures >= settings.recovery_retry_limit:
@@ -323,6 +328,17 @@ async def finish(db, row, now, *, page=None, result=None, failure=None):
 
 
 async def recover(db, company_id, source, row, fetch_page=archive_page):
+    # Claiming a job is not evidence that a provider was contacted.
+    started = datetime.now(UTC)
+    changed = await db.execute(
+        text("""UPDATE ingestion_days SET started_at=:now,requested_at=:now,
+        requested_count=requested_count+1 WHERE company_id=:cid AND source_key=:key
+        AND day=:day AND token=:token AND started_at IS NULL"""),
+        dict(now=started, cid=company_id, key=source.key, day=row["day"], token=row["token"]),
+    )
+    await db.commit()
+    if not changed.rowcount:
+        return "stale"
     try:
         page = await fetch_page(source, row["start_at"], row["target"], row["cursor"] or {})
         result = await run_collector(
@@ -377,9 +393,11 @@ async def get_coverage_summary(db, *, company_id, now=None, details=False):
     rows = (
         (
             await db.execute(
-                text("""SELECT day,source_key,status,target,fetched,tried,discovered,inserted,
+                text(
+                    """SELECT day,source_key,status,target,fetched,tried,started_at,requested_at,requested_count,discovered,inserted,
         duplicates,rejected,reason,pages,attempts,retry_at FROM ingestion_days WHERE company_id=:cid
-        AND source_key=ANY(:keys) AND day BETWEEN :first AND :today ORDER BY day,source_key"""),
+        AND source_key=ANY(:keys) AND day BETWEEN :first AND :today ORDER BY day,source_key"""
+                ),
                 {**params, "first": first},
             )
         )
@@ -402,16 +420,55 @@ async def get_coverage_summary(db, *, company_id, now=None, details=False):
         if counts["contiguous_date"]
         else None
     )
-    pending = await db.scalar(
-        text("SELECT count(*) FROM recovery_processing WHERE company_id=:cid AND finished IS NULL"),
-        params,
+    stats = (
+        (
+            await db.execute(
+                text("""SELECT count(*) AS eligible,
+        count(*) FILTER(WHERE NOT archive) AS prior_total,
+        count(*) FILTER(WHERE NOT archive AND finished IS NULL AND stage!='exhausted') AS prior_pending,
+        count(*) FILTER(WHERE stage='complete') AS processed,
+        count(*) FILTER(WHERE stage='skipped') AS skipped_processing,
+        count(*) FILTER(WHERE finished IS NULL AND stage!='exhausted') AS processing_backlog,
+        count(*) FILTER(WHERE stage='exhausted') AS processing_failed,
+        count(*) FILTER(WHERE stage='retry') AS processing_retry,
+        count(*) FILTER(WHERE stage IN ('extracting','intelligence') AND next_attempt>:now) AS processing_active,
+        max(finished) FILTER(WHERE stage='complete') AS last_processed_at
+        FROM recovery_processing WHERE company_id=:cid"""),
+                dict(cid=company_id, now=now),
+            )
+        )
+        .mappings()
+        .one()
     )
+    attempted = {r.day for r in rows if r.day < today and r.source_key in required and r.requested_at}
+    outcomes = {
+        r.day
+        for r in rows
+        if r.day < today
+        and r.source_key in required
+        and (
+            r.fetched
+            or r.status in UNAVAILABLE
+            or r.status in ("failed", "retry_pending")
+            and r.requested_at
+        )
+    }
+    pending = stats.processing_backlog
     last = max((r.fetched for r in rows if r.fetched), default=None)
-    active = next((r.day for r in rows if r.status == "in_progress"), None)
+    active = next(
+        (
+            r.day
+            for r in rows
+            if r.status == "in_progress" and r.started_at and r.retry_at and r.retry_at > now
+        ),
+        None,
+    )
     target = max((r.target for r in rows), default=None)
     gaps = counts["windows_total"] > counts["windows_done"]
     if active:
         activity = "recovering"
+    elif stats.processing_active:
+        activity = "processing"
     elif counts["retrying"]:
         activity = "retrying"
     elif counts["pending"]:
@@ -419,9 +476,12 @@ async def get_coverage_summary(db, *, company_id, now=None, details=False):
     elif gaps:
         activity = "blocked"
     else:
-        activity = "processing" if pending else "current"
+        activity = "pending" if pending else "current"
     return {
         **counts,
+        **dict(stats),
+        "attempted": len(attempted),
+        "outcomes": len(outcomes),
         "is_catching_up": gaps,
         "activity": activity,
         "company_id": company_id,
@@ -434,7 +494,7 @@ async def get_coverage_summary(db, *, company_id, now=None, details=False):
         "last_recovery_at": last,
         "processing_backlog": pending,
         "current_day": day_status(states[today]),
-        "last_attempt": max((r.tried for r in rows if r.tried), default=None),
+        "last_attempt": max((r.requested_at for r in rows if r.requested_at), default=None),
         **{
             key: sum(r[key] for r in rows)
             for key in ("discovered", "inserted", "duplicates", "rejected")

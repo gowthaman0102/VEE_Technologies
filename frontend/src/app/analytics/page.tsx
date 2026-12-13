@@ -160,7 +160,7 @@ function ImpactCategoryRow({
         <span className="text-[13px] font-bold tabular-nums text-text">{value.toLocaleString()}</span>
         <button type="button" onClick={onViewArticles} disabled={value === 0} aria-label={`View ${value} ${formatLabel(label)} articles`} className="rounded-full p-1 text-muted transition-colors hover:bg-primary-soft hover:text-primary disabled:cursor-not-allowed disabled:opacity-35"><ChevronRight size={15} aria-hidden="true" /></button>
       </div>
-      <div className="ml-11 mt-2 flex items-center gap-3"><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#ECEAF5]"><div className="analytics-impact-bar h-full rounded-full bg-gradient-to-r from-[#9A7AE8] to-[#6B4DE6]" style={{ width: `${percentage}%`, animationDelay: `${Math.min(index * 60, 120)}ms` }} /></div><span className="w-10 text-right text-[11px] font-semibold text-muted">{percentage.toFixed(1)}%</span></div>
+      <div className="ml-11 mt-2 flex items-center gap-3"><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#ECEAF5]"><div className="analytics-impact-bar h-full rounded-full bg-gradient-to-r from-[#9A7AE8] to-[#6B4DE6]" style={{ width: `${percentage}%`, animationDelay: `${Math.min(index * 60, 120)}ms` }} /></div><span className="w-10 text-right text-[11px] font-semibold text-text">{percentage.toFixed(1)}%</span></div>
     </div>
   );
 }

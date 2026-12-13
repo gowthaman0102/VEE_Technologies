@@ -1,5 +1,6 @@
 "use client";
 
+import { useLayoutEffect, useRef } from "react";
 import { useArrival } from "./use-arrival";
 
 export function OverviewMetricCard({
@@ -31,6 +32,27 @@ export function OverviewMetricCard({
   trendColorClass?: string;
   onOpen?: () => void;
 }) {
+  const number = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const node = number.current;
+    if (!node || typeof value !== "number") return;
+    const previous = Number(node.dataset.displayed ?? value);
+    node.dataset.displayed = String(value);
+    if (previous === value || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    node.textContent = String(previous);
+    node.dataset.displayed = String(previous);
+    const start = performance.now();
+    let frame = 0;
+    const step = (time: number) => {
+      const t = Math.max(0, Math.min(1, (time-start)/340));
+      const next = Math.round(previous + (value-previous)*(1-(1-t)**3));
+      node.textContent = String(next);
+      node.dataset.displayed = String(next);
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
   const tint = useArrival<HTMLSpanElement>(value);
   const resolvedTrendColor = trendColorClass ?? "text-low";
   const Component = onOpen ? "button" : "div";
@@ -99,7 +121,7 @@ export function OverviewMetricCard({
           valueColorClass || "text-text",
         ].join(" ")}
       >
-        <span key={value} className="metric-digit">{value}</span>
+        <span ref={number} className="metric-digit tabular-nums">{value}</span>
       </p>
 
     </Component>

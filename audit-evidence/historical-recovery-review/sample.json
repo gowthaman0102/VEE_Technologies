@@ -1,0 +1,127 @@
+{
+  "days": [
+    {
+      "snapshot": "2026-12-13 10:21:02.326519+00:00",
+      "requests": 28,
+      "pages": 27,
+      "dates": [
+        "2026-09-19",
+        "2026-09-20",
+        "2026-09-21",
+        "2026-09-24",
+        "2026-09-25",
+        "2026-10-01",
+        "2026-11-01",
+        "2026-11-02",
+        "2026-11-03",
+        "2026-11-04",
+        "2026-11-05",
+        "2026-11-06",
+        "2026-12-02",
+        "2026-12-05",
+        "2026-12-07",
+        "2026-12-08",
+        "2026-12-09",
+        "2026-12-10",
+        "2026-12-12",
+        "2026-12-13"
+      ],
+      "found": 892,
+      "stored": 483,
+      "duplicates": 178,
+      "rejected": 231,
+      "connections": 8
+    }
+  ],
+  "risk": [
+    {
+      "risk_level": "medium",
+      "total": 324,
+      "incremental": 0,
+      "recent_max": null
+    },
+    {
+      "risk_level": "critical",
+      "total": 129,
+      "incremental": 0,
+      "recent_max": null
+    },
+    {
+      "risk_level": "high",
+      "total": 410,
+      "incremental": 0,
+      "recent_max": null
+    },
+    {
+      "risk_level": "low",
+      "total": 169,
+      "incremental": 47,
+      "recent_max": 80.0
+    }
+  ],
+  "work": [
+    {
+      "archive": false,
+      "stage": "pending",
+      "failure": null,
+      "n": 1168
+    },
+    {
+      "archive": true,
+      "stage": "complete",
+      "failure": null,
+      "n": 39
+    },
+    {
+      "archive": true,
+      "stage": "intelligence",
+      "failure": null,
+      "n": 1
+    },
+    {
+      "archive": true,
+      "stage": "pending",
+      "failure": null,
+      "n": 438
+    },
+    {
+      "archive": true,
+      "stage": "queued",
+      "failure": null,
+      "n": 5
+    }
+  ],
+  "timing": [
+    {
+      "n": 31,
+      "wait_sec": 183,
+      "execution_sec": 35,
+      "longest_sec": 87
+    }
+  ],
+  "extraction": [
+    {
+      "extraction_status": "skipped",
+      "n": 391,
+      "embedded": 0
+    },
+    {
+      "extraction_status": "failed",
+      "n": 3,
+      "embedded": 0
+    },
+    {
+      "extraction_status": "pending",
+      "n": 823,
+      "embedded": 0
+    },
+    {
+      "extraction_status": "success",
+      "n": 1761,
+      "embedded": 1761
+    }
+  ],
+  "media-intelligence-recovery": 0,
+  "media-intelligence-backfill": 0,
+  "media-intelligence": 0
+}

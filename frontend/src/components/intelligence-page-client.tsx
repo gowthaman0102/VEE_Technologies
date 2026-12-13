@@ -1,6 +1,7 @@
 "use client";
 import { useDialogFocus } from "@/components/use-dialog-focus";
 
+import { useAutoRefresh } from "@/lib/use-auto-refresh";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -99,6 +100,7 @@ export function IntelligencePageClient({ initialItems }: Props) {
   const [page, setPage] = useState(1);
   
   
+  const [refreshed, setRefreshed] = useState<Date | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [featuredArticleId, setFeaturedArticleId] = useState<number | null>(null);
   const [readerArticleId, setReaderArticleId] = useState<number | null>(null);
@@ -107,6 +109,11 @@ export function IntelligencePageClient({ initialItems }: Props) {
   const dialog = useDialogFocus<HTMLElement>(viewAllOpen);
   const knownIds = useRef(new Set(initialItems.map(item => item.article_id)));
   const [arrived, setArrived] = useState<Set<number>>(new Set());
+  useEffect(() => {
+    if (!arrived.size) return;
+    const timer = window.setTimeout(() => setArrived(new Set()), 8000);
+    return () => window.clearTimeout(timer);
+  }, [arrived]);
   const refreshBusy = useRef(false);
   const fetchItems = async () => {
     if (document.hidden || refreshBusy.current) return;
@@ -115,11 +122,13 @@ export function IntelligencePageClient({ initialItems }: Props) {
       
       const data = await getDashboardIntelligence(10000);
       const unique = new Map(data.items.map(item => [item.article_id, item]));
-      setArrived(new Set([...unique.keys()].filter(id => !knownIds.current.has(id))));
+      const additions = [...unique.keys()].filter(id => !knownIds.current.has(id));
+      if (additions.length) setArrived(new Set(additions));
       knownIds.current = new Set(unique.keys());
       setItems([...unique.values()]);
       
       
+      setRefreshed(new Date());
       setError(null);
     } catch (caughtError) {
       console.error("Failed to refresh intelligence feed", caughtError);
@@ -129,13 +138,7 @@ export function IntelligencePageClient({ initialItems }: Props) {
     }
   };
 
-  useEffect(() => {
-    const interval = window.setInterval(() => {
-      void fetchItems();
-    }, 5000);
-
-    return () => window.clearInterval(interval);
-  }, []);
+  useAutoRefresh(fetchItems, { intervalMs: 15000 });
 
   const filteredItems = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -275,7 +278,7 @@ export function IntelligencePageClient({ initialItems }: Props) {
           description="Latest processed media intelligence with AI triage, semantic sentiment, deterministic risk scoring, and business-impact analysis."
           status={
             <span className="page-live-chip" aria-live="polite">
-              <span className="page-live-label">LIVE</span>
+              <span className="page-live-label">{error ? "Refresh failed" : refreshed ? `Updated ${refreshed.toLocaleTimeString()}` : "Initial snapshot"}</span>
             </span>
           }
           imageSrc="/intelligence-hero.png"

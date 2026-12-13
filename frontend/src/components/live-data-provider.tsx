@@ -9,7 +9,9 @@ export type LiveStatus = "live" | "processing" | "catching_up" | "delayed" | "of
 interface LiveDataContextProps {
   status: LiveStatus;
   coverage: LiveCoverageSummary | null;
-  dataVersion: number;
+  dataVersion: string;
+  lastCollection: string | null;
+  lastProcessing: string | null;
   lastArticleInsertedAt: string | null;
   serverTime: string | null;
   lastPollStartedAt: string | null;
@@ -19,7 +21,7 @@ interface LiveDataContextProps {
 const LiveDataContext = createContext<LiveDataContextProps>({
   status: "offline",
   coverage: null,
-  dataVersion: 0,
+  dataVersion: "", lastCollection: null, lastProcessing: null,
   lastArticleInsertedAt: null,
   serverTime: null,
   lastPollStartedAt: null,
@@ -32,16 +34,18 @@ export function formatCatchupLabel(
   coverage: LiveCoverageSummary | null,
 ): string {
   if (!coverage?.windows_total) return "Checking historical coverage";
-  const label = coverage.activity === "blocked" ? "Recovery blocked"
-    : coverage.activity === "retrying" ? "Retrying" : coverage.activity === "pending" ? "Recovery pending" : "Catching up";
-  return `${label} · ${coverage.windows_done} of ${coverage.windows_total} days completed (${coverage.percent}%)`;
+  if (coverage.activity === "processing") return "Processing recovered intelligence";
+  if (coverage.activity === "blocked") return "Historical coverage limited";
+  const label = coverage.activity === "recovering" ? "Recovering"
+    : coverage.activity === "retrying" ? "Retry scheduled" : "Recovery pending";
+  return `${label} \u00b7 ${coverage.attempted} of ${coverage.windows_total} dates attempted`;
 }
 
 export function LiveDataProvider({ children }: { children: React.ReactNode }) {
   const [contextVal, setContextVal] = useState<LiveDataContextProps>({
     status: "offline",
     coverage: null,
-    dataVersion: 0,
+    dataVersion: "", lastCollection: null, lastProcessing: null,
     lastArticleInsertedAt: null,
     serverTime: null,
     lastPollStartedAt: null,
@@ -59,10 +63,13 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
         const result = await apiFetch(`${API_BASE_URL}/live/status?company_id=${company.id}`, { cache: "no-store" });
         if (!result.ok) throw new Error("Monitoring unavailable");
         const data = await result.json();
+        if (data.company_id != null && company.id !== data.company_id) throw new Error("Monitoring scope changed");
         if (!disposed) setContextVal({
           status: data.status,
           coverage: data.coverage,
-          dataVersion: Number(data.data_version),
+          dataVersion: [company.id, data.data_version, data.risk_version, data.last_article_processed_at].join("/"),
+          lastCollection: data.last_successful_poll_at,
+          lastProcessing: data.risk_version ?? data.last_article_processed_at,
           lastArticleInsertedAt: data.last_article_inserted_at,
           serverTime: data.server_time,
           lastPollStartedAt: data.last_poll_started_at,

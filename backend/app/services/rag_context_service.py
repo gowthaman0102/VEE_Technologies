@@ -1,4 +1,4 @@
-﻿from dataclasses import dataclass
+from dataclasses import dataclass
 
 from app.embeddings import EmbeddingProvider
 from app.models.article import Article
@@ -51,6 +51,7 @@ async def retrieve_rag_context(
         query=query,
         limit=limit + 1,
         provider=provider,
+        **({"company_id":article.company_id} if getattr(article,"company_id",None) is not None else {}),
     )
 
     related = [

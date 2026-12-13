@@ -437,16 +437,17 @@ export function SignalTrendsSection({
   sentimentError: boolean;
   lastSyncTimestamp: number | null;
 }) {
+  const stale = trendError || sentimentError;
+  const state = isRefreshing ? "Refreshing..." : stale ? "Refresh failed" : lastSyncTimestamp ? "Updated" : "Initial snapshot";
   return (
     <section className="mt-8">
       <div className="mb-4 flex items-center gap-2">
         <h2 className="text-base font-semibold text-text">Signal trends</h2>
         <span
-          className={`inline-block h-2 w-2 rounded-full bg-green-500 ${isRefreshing ? "animate-ping" : "animate-pulse"}`}
-          role="img"
-          aria-label={isRefreshing ? "Refreshing" : "Live"}
+          className={`inline-block h-2 w-2 rounded-full ${stale ? "bg-amber-600" : "bg-green-500"} ${isRefreshing ? "animate-ping" : "animate-pulse"}`}
+          aria-hidden="true"
         />
-        <span key={String(isRefreshing)} className="nova-detail text-xs text-muted">{isRefreshing ? "Refreshing…" : "Live"}</span>
+        <span key={state} className="nova-detail text-xs text-text">{state}</span>
       </div>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-stretch">
         <AnimatedSparkline points={trendPoints} refreshError={trendError} lastSyncTimestamp={lastSyncTimestamp} />

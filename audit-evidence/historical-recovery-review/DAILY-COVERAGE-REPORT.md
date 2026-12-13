@@ -1,29 +1,29 @@
 # Daily coverage for OpenAI
 
-UTC snapshot on 13 December 2026. The last row is an open day and excluded from the denominator.
+UTC snapshot on 13 December 2026. The open day is excluded from date totals. Counts include the open day. Processing also includes prior work.
 Each row shows Google News RSS. GDELT is unavailable for publication coverage on every row because its index time cannot establish publication. NewsAPI was disabled.
 Existing counts exclude this recovery run. Finished counts use the processing outbox. Pending days have no successful search yet. Partial means the RSS response cannot prove completeness.
 
-windows_total | windows_done | pending | partial | failed | retrying | unavailable | discovered | inserted | duplicates | rejected | processing_backlog
---- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | ---
-86 | 0 | 75 | 11 | 0 | 0 | 0 | 470 | 361 | 1 | 108 | 353
+attempted | outcomes | eligible | prior_total | prior_pending | processed | processing_retry | processing_failed | skipped_processing | windows_total | windows_done | pending | partial | failed | retrying | unavailable | discovered | inserted | duplicates | rejected | processing_backlog
+--- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | ---
+19 | 19 | 1651 | 1168 | 1168 | 39 | 0 | 0 | 0 | 86 | 0 | 60 | 18 | 0 | 8 | 0 | 892 | 483 | 178 | 231 | 1612
 
 Day | Existing | RSS state | Found | Added | Duplicate | Rejected | Finished | Reason
 ---|---:|---|---:|---:|---:|---:|---:|---
-2026-09-18 | 507 | pending | 0 | 0 | 0 | 0 | 0 | -
-2026-09-19 | 199 | pending | 0 | 0 | 0 | 0 | 0 | -
-2026-09-20 | 131 | pending | 0 | 0 | 0 | 0 | 0 | -
-2026-09-21 | 107 | pending | 0 | 0 | 0 | 0 | 0 | -
-2026-09-22 | 143 | pending | 0 | 0 | 0 | 0 | 0 | -
-2026-09-23 | 217 | pending | 0 | 0 | 0 | 0 | 0 | -
-2026-09-24 | 56 | pending | 0 | 0 | 0 | 0 | 0 | -
-2026-09-25 | 0 | pending | 0 | 0 | 0 | 0 | 0 | -
+2026-09-18 | 507 | retry_pending | 0 | 0 | 0 | 0 | 0 | live_poll_active
+2026-09-19 | 199 | partial | 7 | 0 | 5 | 2 | 0 | unverified_archive_or_cap
+2026-09-20 | 131 | partial | 7 | 1 | 4 | 2 | 0 | unverified_archive_or_cap
+2026-09-21 | 107 | partial | 29 | 6 | 17 | 6 | 0 | unverified_archive_or_cap
+2026-09-22 | 143 | retry_pending | 0 | 0 | 0 | 0 | 0 | live_poll_active
+2026-09-23 | 217 | retry_pending | 0 | 0 | 0 | 0 | 0 | live_poll_active
+2026-09-24 | 56 | partial | 115 | 38 | 48 | 29 | 0 | more_pages
+2026-09-25 | 0 | retry_pending | 0 | 0 | 0 | 0 | 0 | network_error
 2026-09-26 | 0 | pending | 0 | 0 | 0 | 0 | 0 | -
 2026-09-27 | 0 | pending | 0 | 0 | 0 | 0 | 0 | -
 2026-09-28 | 12 | pending | 0 | 0 | 0 | 0 | 0 | -
 2026-09-29 | 35 | pending | 0 | 0 | 0 | 0 | 0 | -
 2026-09-30 | 2 | pending | 0 | 0 | 0 | 0 | 0 | -
-2026-10-01 | 0 | partial | 27 | 25 | 0 | 2 | 0 | unverified_archive_or_cap
+2026-10-01 | 0 | partial | 27 | 25 | 0 | 2 | 9 | unverified_archive_or_cap
 2026-10-02 | 0 | pending | 0 | 0 | 0 | 0 | 0 | -
 2026-10-03 | 0 | pending | 0 | 0 | 0 | 0 | 0 | -
 2026-10-04 | 0 | pending | 0 | 0 | 0 | 0 | 0 | -
@@ -85,15 +85,19 @@ Day | Existing | RSS state | Found | Added | Duplicate | Rejected | Finished | R
 2026-11-29 | 0 | pending | 0 | 0 | 0 | 0 | 0 | -
 2026-11-30 | 3 | pending | 0 | 0 | 0 | 0 | 0 | -
 2026-12-01 | 29 | pending | 0 | 0 | 0 | 0 | 0 | -
-2026-12-02 | 8 | pending | 0 | 0 | 0 | 0 | 0 | -
-2026-12-03 | 25 | pending | 0 | 0 | 0 | 0 | 0 | -
-2026-12-04 | 226 | pending | 0 | 0 | 0 | 0 | 0 | -
-2026-12-05 | 82 | pending | 0 | 0 | 0 | 0 | 0 | -
-2026-12-06 | 52 | pending | 0 | 0 | 0 | 0 | 0 | -
+2026-12-02 | 8 | partial | 43 | 29 | 1 | 13 | 0 | more_pages
+2026-12-03 | 25 | retry_pending | 0 | 0 | 0 | 0 | 0 | live_poll_active
+2026-12-04 | 226 | retry_pending | 0 | 0 | 0 | 0 | 0 | live_poll_active
+2026-12-05 | 82 | partial | 36 | 8 | 24 | 4 | 0 | more_pages
+2026-12-06 | 52 | retry_pending | 0 | 0 | 0 | 0 | 0 | live_poll_active
 2026-12-07 | 0 | partial | 62 | 50 | 0 | 12 | 0 | unverified_archive_or_cap
-2026-12-08 | 0 | partial | 46 | 33 | 0 | 13 | 0 | unverified_archive_or_cap
+2026-12-08 | 0 | partial | 46 | 33 | 0 | 13 | 22 | unverified_archive_or_cap
 2026-12-09 | 0 | partial | 62 | 38 | 0 | 24 | 0 | unverified_archive_or_cap
 2026-12-10 | 0 | partial | 61 | 40 | 0 | 21 | 0 | unverified_archive_or_cap
-2026-12-11 | 54 | pending | 0 | 0 | 0 | 0 | 0 | -
-2026-12-12 | 154 | pending | 0 | 0 | 0 | 0 | 0 | -
-2026-12-13 | 1 | partial | 3 | 2 | 1 | 0 | 0 | more_pages
+2026-12-11 | 54 | retry_pending | 0 | 0 | 0 | 0 | 0 | live_poll_active
+2026-12-12 | 156 | partial | 185 | 40 | 78 | 67 | 0 | unverified_archive_or_cap
+2026-12-13 | 18 | retry_pending | 3 | 2 | 1 | 0 | 0 | live_poll_active
+
+## 15:58:44 IST follow-up
+
+The [later API read](followup.json) showed 3,229 total and 1,048 processed. High remained 410 and Critical 129. The closed calendar reached 26 attempted, 25 partial, 51 pending, 10 retrying and zero verified, failed or unavailable. The count of 1,153 candidates includes 677 archive stores, 196 duplicates and 280 rejections. Archive completions reached 55 and combined pending work reached 1,790 including 1,168 prior admissions. The interval from 15:29:25 therefore added 316 archive stores and 47 completed archive jobs in 29.3 minutes. The earlier detailed checks remain a separate snapshot.

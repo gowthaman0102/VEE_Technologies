@@ -1,4 +1,5 @@
 "use client";
+import { useAutoRefresh } from "@/lib/use-auto-refresh";
 import { useArrival } from "./use-arrival";
 import { useDialogFocus } from "@/components/use-dialog-focus";
 
@@ -74,6 +75,22 @@ export function SearchPageClient() {
   const loading = pendingMode !== null;
   const [error, setError] = useState("");
   const [resultsOpen, setResultsOpen] = useState(false);
+
+  useAutoRefresh(async () => {
+    if (!companyId || !resultQuery) return;
+    const request = searchRequest.current;
+    try {
+      const data = resultMode === "keyword"
+        ? await searchKeyword(companyId, resultQuery, resultFilters, 50)
+        : await searchSemantic(companyId, resultQuery, resultFilters, 50, resultMinimumSimilarity);
+      if (request !== searchRequest.current) return;
+      setResults(data.results);
+      setResultCount(data.count);
+      setError(previous => previous === "Search refresh failed. Showing previous results." ? "" : previous);
+    } catch {
+      if (request === searchRequest.current) setError("Search refresh failed. Showing previous results.");
+    }
+  }, { enabled: resultsOpen && !loading && !comparing && !!resultQuery });
 
   useEffect(() => {
     let cancelled = false;

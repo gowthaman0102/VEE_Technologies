@@ -56,11 +56,11 @@ export function MonitoringStatusStrip({
             ? catchupBanner
             : refreshError
               ? "Monitoring paused — couldn't refresh"
-              : "Monitoring active"}
+              : "Dashboard refreshed"}
         </span>
         {(isCatchingUp || !refreshError) && (
           <span className="hidden sm:inline text-muted">
-            {isCatchingUp ? `· ${companyLabel}` : `${syncLabel} · ${companyLabel} · Risk trend: stable`}
+            {isCatchingUp ? `· ${companyLabel}` : `${syncLabel} · ${companyLabel}`}
           </span>
         )}
       </div>

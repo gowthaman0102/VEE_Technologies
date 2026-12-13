@@ -69,7 +69,7 @@ function PriorityTopicCard({ priority, topics, index }: { priority: "high" | "me
 
   return (
     <article 
-      className={`group companies-topic-card relative flex h-full flex-col overflow-hidden rounded-xl border ${styles.border} ${styles.bg} p-3 shadow-[0_1px_2px_rgba(28,23,52,0.06)] transition-colors hover:border-border-strong animate-[fadeIn_0.5s_ease-out_both]`}
+      className={`group nova-spotlight companies-topic-card relative flex h-full flex-col overflow-hidden rounded-xl border ${styles.border} ${styles.bg} p-3 shadow-[0_1px_2px_rgba(28,23,52,0.06)] transition-colors hover:border-border-strong animate-[fadeIn_0.5s_ease-out_both]`}
       style={{ animationDelay: `${250 + index * 60}ms` }}
     >
       <styles.Visual
@@ -160,6 +160,7 @@ export function CompaniesPageClient({
   initialOverview: CompanyOverview | null;
 }) {
   const [data, setData] = useState(initialData);
+  const [stale, setStale] = useState(false);
   const [overview, setOverview] = useState(initialOverview);
   const [selection, setSelection] = useState<{ companyId: number; markerId: string } | null>(null);
   
@@ -172,9 +173,11 @@ export function CompaniesPageClient({
       const nextCompany = nextData.items[0];
       const nextOverview = nextCompany ? await getCompanyOverview(nextCompany.id) : null;
       if (nextCompany?.id !== company?.id) setSelection(null);
+      setStale(false);
       setOverview(nextOverview);
       setData(nextData);
     } catch (error) {
+      setStale(true);
       console.error("Failed to refresh companies data", error);
     }
   }, { intervalMs: 60_000 });
@@ -211,6 +214,7 @@ export function CompaniesPageClient({
   title="Live Intelligence Overview"
   description={`Real-time analysis from ${company.name} across monitored sources.`}
 />
+        {stale && <p role="status" className="text-sm text-high">Refresh failed. Showing the previous company snapshot.</p>}
         {/* Monitoring Topics */}
         <section className="min-h-0 flex-1 animate-[fadeIn_0.5s_ease-out_200ms_both]">
           <div className="flex flex-col justify-between gap-4 border-b border-border pb-4 md:flex-row md:items-end">
@@ -286,10 +290,10 @@ export function CompaniesPageClient({
                 </div>
               </div>
               <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-                <div><span className="text-xs text-muted">Articles</span><p className="mt-1 font-bold text-text">{overview.health.total_articles}</p></div>
-                <div><span className="text-xs text-muted">Active alerts</span><p className="mt-1 font-bold text-text">{overview.health.active_alerts}</p></div>
-                <div><span className="text-xs text-muted">High risk</span><p className="mt-1 font-bold text-high">{overview.health.high_risk_count}</p></div>
-                <div><span className="text-xs text-muted">Critical risk</span><p className="mt-1 font-bold text-critical">{overview.health.critical_risk_count}</p></div>
+                <div className="nova-spotlight rounded-lg p-1"><span className="text-xs text-muted">Articles</span><p className="mt-1 font-bold text-text">{overview.health.total_articles}</p></div>
+                <div className="nova-spotlight rounded-lg p-1"><span className="text-xs text-muted">Active alerts</span><p className="mt-1 font-bold text-text">{overview.health.active_alerts}</p></div>
+                <div className="nova-spotlight rounded-lg p-1"><span className="text-xs text-muted">High risk</span><p className="mt-1 font-bold text-high">{overview.health.high_risk_count}</p></div>
+                <div className="nova-spotlight rounded-lg p-1"><span className="text-xs text-muted">Critical risk</span><p className="mt-1 font-bold text-critical">{overview.health.critical_risk_count}</p></div>
               </div>
               <div className="mt-4 border-t border-border pt-3 text-xs font-medium text-muted">
                 Sentiment: <span className="text-success">{overview.health.sentiment.positive} positive</span>, {overview.health.sentiment.neutral} neutral, <span className="text-critical">{overview.health.sentiment.negative} negative</span>

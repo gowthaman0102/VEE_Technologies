@@ -233,17 +233,28 @@ async def _companies():
 
 
 async def _dispatch_processing(db, cid):
+    # Leave live work alone for its normal retry window. Only enqueue owned, incomplete records.
+    await db.execute(
+        text("""INSERT INTO recovery_processing(article_id,company_id,day,archive)
+        SELECT a.id,a.company_id,(coalesce(a.published_at,a.collected_at) AT TIME ZONE 'UTC')::date,false
+        FROM articles a WHERE a.company_id=:cid AND a.collected_at < now()-interval '1 hour'
+          AND a.extraction_status IN ('pending','failed','success')
+          AND NOT EXISTS (SELECT 1 FROM recovery_processing p WHERE p.article_id=a.id)
+          AND NOT EXISTS (SELECT 1 FROM risk_assessments r WHERE r.article_id=a.id AND r.company_id=:cid)
+        ORDER BY a.collected_at,a.id LIMIT 200 ON CONFLICT DO NOTHING"""),
+        {"cid": cid},
+    )
     rows = (
         (
             await db.execute(
                 text("""WITH due AS (
             SELECT article_id FROM recovery_processing WHERE company_id=:cid AND finished IS NULL
-            AND attempts<5 AND next_attempt<=now() ORDER BY next_attempt,article_id
-            LIMIT (SELECT greatest(0,10-count(*)) FROM recovery_processing WHERE company_id=:cid
-                AND finished IS NULL AND attempts>0 AND next_attempt>now()) FOR UPDATE SKIP LOCKED)
-        UPDATE recovery_processing SET attempts=attempts+1,next_attempt=now()+interval '2 hours'
+            AND stage!='exhausted' AND next_attempt<=now() ORDER BY next_attempt,article_id
+            LIMIT (SELECT greatest(0,CAST(:capacity AS integer)-count(*)) FROM recovery_processing WHERE company_id=:cid
+                AND finished IS NULL AND stage IN ('queued','extracting','intelligence') AND next_attempt>now()) FOR UPDATE SKIP LOCKED)
+        UPDATE recovery_processing SET stage='queued',dispatched_at=now(),next_attempt=now()+interval '15 minutes'
         WHERE article_id IN (SELECT article_id FROM due) RETURNING article_id"""),
-                {"cid": cid},
+                {"cid": cid, "capacity": max(1, min(12, settings.recovery_dispatch_limit))},
             )
         )
         .scalars()
@@ -255,7 +266,7 @@ async def _dispatch_processing(db, cid):
             "processing.process_backfill_article",
             args=[article_id, cid],
             queue=settings.backfill_queue_name,
-            expires=7000,
+            expires=840,
             priority=6,
         )
 
@@ -265,7 +276,9 @@ async def _run_catch_up(*, days=None, source_keys=None, company_id=None):
     ids = await _companies()
     # Rotate the first tenant so the shared provider cooldown cannot starve others.
     if ids:
-        offset = int(datetime.now(timezone.utc).timestamp() // 300) % len(ids)
+        offset = int(
+            datetime.now(timezone.utc).timestamp() // max(15, settings.recovery_interval_seconds)
+        ) % len(ids)
         ids = ids[offset:] + ids[:offset]
     for cid in ids:
         if company_id is not None and cid != company_id:
@@ -279,12 +292,20 @@ async def _run_catch_up(*, days=None, source_keys=None, company_id=None):
             for source in sources:
                 if source_keys and source.key not in source_keys:
                     continue
+                if source.source_type == "gdelt" or not source.supports_date_windows:
+                    continue
+                async with redis.from_url(settings.redis_url) as limiter:
+                    if await limiter.exists(
+                        f"nova:archive:pause:{source.source_type}",
+                        f"nova:ingestion:lock:{cid}:{source.key}",
+                    ):
+                        continue
                 row = await claim(db, cid, source, now, days=days)
                 if row:
                     celery_app.send_task(
                         "ingestion.process_window",
                         args=[cid, source.key, row["day"].isoformat(), row["token"]],
-                        queue=settings.backfill_queue_name,
+                        queue=settings.recovery_queue_name,
                         expires=870,
                     )
                     queued.append((cid, source.key))
@@ -512,8 +533,10 @@ def _trigger_startup_catchup(**kwargs) -> None:
         celery_app.send_task("ingestion.catch_up")
         # A dedicated archive worker must never initiate report delivery.
         sender = kwargs.get("sender")
-        queues = getattr(getattr(sender,"task_consumer",None),"queues",None)
-        if queues is None or any(q.name == settings.celery_task_default_queue for q in queues):
+        queues = getattr(getattr(sender, "task_consumer", None), "queues", None)
+        if settings.app_env != "test" and (
+            queues is None or any(q.name == settings.celery_task_default_queue for q in queues)
+        ):
             celery_app.send_task("reports.catch_up_missed")
     except Exception:
         logger.warning("Could not enqueue startup catch-up tasks on worker_ready", exc_info=True)

@@ -71,6 +71,10 @@ export function AlertThresholdConfigCard({ config, onSaved }: Props) {
       </div>
 
       <div className="p-6 flex-1 flex flex-col justify-between space-y-6">
+        <p className="text-xs text-muted">Saved thresholds apply to new assessments. Existing classifications stay on record.</p>
+        {critical > 92 && <p className="text-sm font-semibold text-text" role="note">
+          The current scoring model tops out at 92. {medium > 92 ? "Medium, High and Critical are" : high > 92 ? "High and Critical are" : "Critical is"} unreachable at these thresholds.
+        </p>}
         <p role="status" className="text-xs font-medium text-muted">{critical !== config.risk.critical_threshold || high !== config.risk.high_threshold || medium !== config.risk.medium_threshold ? "Unsaved thresholds" : "Saved thresholds"}</p>
         <fieldset disabled={status === "saving"} className="space-y-6">
           <ThresholdSlider label="Critical alert at" value={critical} color="var(--color-critical)" limits={[high + 1, 100]} onChange={v => edit("critical_threshold", v)} />

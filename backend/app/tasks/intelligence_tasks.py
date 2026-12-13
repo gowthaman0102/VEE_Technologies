@@ -124,7 +124,7 @@ async def _process_article_intelligence(
 
         if historical and isinstance(db,AsyncSession):
             from sqlalchemy import text
-            await db.execute(text("UPDATE recovery_processing SET finished=now() WHERE article_id=:id AND company_id=:cid"),
+            await db.execute(text("UPDATE recovery_processing SET stage='complete',failure=NULL,finished=now() WHERE article_id=:id AND company_id=:cid"),
                              {"id":article_id,"cid":company_id})
             await db.commit()
         from app.services.live_feed_service import publish_live_event

@@ -152,7 +152,7 @@ $celeryProcesses = @(
     }
 )
 
-foreach ($queueName in @("media-intelligence", "media-intelligence-backfill")) {
+foreach ($queueName in @("media-intelligence", "media-intelligence-backfill", "media-intelligence-recovery")) {
     $workers = @($celeryProcesses | Where-Object { $_.CommandLine -match "(?:-Q\s*|,|--queue\s*)$queueName(?:,|\s|$)" })
     Show-Result "Celery Worker" ($workers.Count -gt 0) "$queueName queue"
 }

@@ -113,8 +113,8 @@ else {
 }
 
 # Separate solo workers keep archive extraction off the live queue.
-foreach ($queueName in @("media-intelligence", "media-intelligence-backfill")) {
-    $pattern = "^(?!.*local-audit@).*celery.*app\.core\.celery_app.*\bworker\b.*-Q\s+$queueName(?:\s|,|$)"
+foreach ($queueName in @("media-intelligence", "media-intelligence-backfill", "media-intelligence-recovery")) {
+    $pattern = "celery.*app\.core\.celery_app.*\bworker\b.*-Q\s+$queueName(?:\s|,|$)"
     if ((Get-ProjectProcessMatches -Pattern $pattern).Count -eq 0) {
         Write-Host "Starting worker for $queueName" -ForegroundColor Yellow
         Start-Process powershell -WindowStyle Hidden -ArgumentList @(

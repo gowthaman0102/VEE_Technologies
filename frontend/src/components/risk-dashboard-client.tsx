@@ -382,8 +382,8 @@ type ModalState = { isOpen: boolean; metric: string; value?: string; title: stri
 
 export function RiskDashboardClient({ initialData }: { initialData: DashboardRiskAnalytics }) {
   const [data, setData] = useState(initialData);
-  const [, setLiveStatus] = useState<"live" | "delayed">("live");
-  const [, setLastUpdated] = useState<Date>(() => new Date());
+  const [liveStatus, setLiveStatus] = useState<"live" | "delayed">("live");
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [modal, setModal] = useState<ModalState>({ isOpen: false, metric: "", title: "", total: 0 });
 
   // ── Add-on state ──────────────────────────────────────────────────────────
@@ -410,21 +410,27 @@ export function RiskDashboardClient({ initialData }: { initialData: DashboardRis
 
   // ── Fetch risk trend (called when range changes or on auto-refresh) ────────
   const trendRequest = useRef(0);
+  const rangePending = useRef(false);
   const [seriesArrival, setSeriesArrival] = useState(0);
   const fetchRiskTrend = useCallback(async (range: "7D" | "30D" | "90D", explicit = false) => {
+    if (!explicit && rangePending.current) return;
+    rangePending.current = explicit;
     const request = ++trendRequest.current;
     setTrendUpdating(true);
     try {
       const { start, end } = getRangeDates(range);
       const result = await getRiskTrend(start, end);
       if (request !== trendRequest.current) return;
-      setSeriesArrival(explicit && result.series.length ? request : 0);
+      if (explicit || !result.series.length) setSeriesArrival(result.series.length ? request : 0);
       setRiskTrend(result);
       setTrendError(false);
     } catch {
       if (request === trendRequest.current) setTrendError(true);
     } finally {
-      if (request === trendRequest.current) setTrendUpdating(false);
+      if (request === trendRequest.current) {
+        rangePending.current = false;
+        setTrendUpdating(false);
+      }
     }
   }, []);
 
@@ -456,9 +462,7 @@ export function RiskDashboardClient({ initialData }: { initialData: DashboardRis
   // ── Initial loads ─────────────────────────────────────────────────────────
   useEffect(() => {
      
-    setTimeout(() => fetchRiskTrend(trendRange), 0);
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    void fetchIntel();
     void fetchConfig();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -531,7 +535,7 @@ export function RiskDashboardClient({ initialData }: { initialData: DashboardRis
           description="Deterministic risk scoring across monitored intelligence, including review and alert signals."
           status={
             <span suppressHydrationWarning className="page-live-chip page-live-chip--risk" aria-live="polite">
-              <span className="page-live-label">LIVE</span>
+              <span className="page-live-label">{liveStatus === "delayed" ? "Refresh failed" : lastUpdated ? `Updated ${lastUpdated.toLocaleTimeString()}` : "Initial snapshot"}</span>
             </span>
           }
         />
@@ -592,7 +596,7 @@ export function RiskDashboardClient({ initialData }: { initialData: DashboardRis
             </div>
           </div>
 
-          <div className={`flex shrink-0 items-center gap-3 rounded-xl border px-5 py-3 ${data.immediate_alert_count > 0 ? "border-critical-border bg-critical-bg" : "border-low-border bg-low-bg"}`}>
+          <div className={`nova-spotlight flex shrink-0 items-center gap-3 rounded-xl border px-5 py-3 ${data.immediate_alert_count > 0 ? "border-critical-border bg-critical-bg" : "border-low-border bg-low-bg"}`}>
             <CheckCircle size={18} className={data.immediate_alert_count > 0 ? "text-critical" : "text-low"} />
             <div>
               <p className={`text-[14px] font-bold ${data.immediate_alert_count > 0 ? "text-critical" : "text-low"}`}>
@@ -621,7 +625,7 @@ export function RiskDashboardClient({ initialData }: { initialData: DashboardRis
           arrival={seriesArrival}
           range={trendRange}
           onRangeChange={handleRangeChange}
-          highThreshold={config?.risk.high_threshold ?? 65}
+          highThreshold={config?.risk.high_threshold}
           error={trendError}
           isUpdating={trendUpdating}
         />

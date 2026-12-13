@@ -119,7 +119,7 @@ async def run_collector(
                 profile,
                 max_age_days=max_age_days,
                 require_published_at=require_published_at,
-                **({"metadata_only": True} if recovery_day and validator is None else {}),
+                **({"metadata_only": True} if (recovery_day or (company_id is not None and is_google_news_url(article.url))) and validator is None else {}),
             )
         except TypeError:
             try:

@@ -1,9 +1,26 @@
 {
   "1440/immersive/": {
-    "cls": 0.0004,
-    "overflow": 0,
+    "collapsedWidth": 64,
+    "expandedWidth": 256,
+    "spotlight": true,
+    "focusTrapped": true,
+    "restored": true,
+    "crosshair": true,
+    "updating": true,
+    "updated": true,
+    "delays": [
+      "0s",
+      "0s",
+      "0.03s",
+      "0.06s",
+      "0.09s",
+      "0.09s",
+      "0s"
+    ],
+    "changed": true,
     "events": [
       "metric-digit metric-roll",
+      "nova-cursor opacity",
       "nova-detail nova-fade",
       "nova-nav nova-marker",
       "nova-reveal nova-in",
@@ -20,11 +37,22 @@
       "nova-tint nova-tint",
       "volume-endpoint marker-focus",
       "volume-line draw-tether"
-    ]
+    ],
+    "sources": [],
+    "cls": 0.0028,
+    "overflow": 0
   },
   "1440/immersive/intelligence": {
-    "cls": 0.0248,
-    "overflow": 0,
+    "icon": "matrix(1.08, 0, 0, 1.08, 0, 0)",
+    "zoom": "1.025",
+    "gradient": true,
+    "arrow": "matrix(1, 0, 0, 1, 2, 0)",
+    "elevation": "rgba(78, 49, 156, 0.17) 0px 9px 23px 0px, rgba(123, 92, 255, 0.52) 0px 0px 0px 1px inset",
+    "depth": true,
+    "focusTrapped": true,
+    "restored": true,
+    "insertedOnce": true,
+    "featureHeightDelta": 0.0,
     "events": [
       "cosmic-hero-image nova-in",
       "cosmic-hero-image scale",
@@ -44,32 +72,43 @@
       "nova-card.intel-feature.nova-spotlight box-shadow",
       "nova-card.intel-feature.nova-spotlight opacity",
       "nova-card.intel-feature.nova-spotlight translate",
+      "nova-cursor opacity",
       "nova-nav background-color",
       "nova-nav nova-marker",
       "nova-reader nova-in",
       "nova-reader-backdrop nova-fade"
-    ]
+    ],
+    "sources": [],
+    "cls": 0.0011,
+    "overflow": 0
   },
   "1440/immersive/risk": {
-    "cls": 0.0013,
-    "overflow": 0,
+    "crossed": true,
+    "draft": true,
+    "saved": true,
     "events": [
       "cosmic-hero-image nova-in",
       "nova-nav nova-marker",
       "nova-series nova-fade",
       "threshold-crossing nova-fade",
       "timeline-event nova-in"
-    ]
+    ],
+    "sources": [],
+    "cls": 0.001,
+    "overflow": 0
   },
   "1440/immersive/reports": {
-    "cls": 0.0012,
-    "overflow": 0,
+    "pending": "nova-sweep",
+    "503": true,
+    "200": true,
+    "compared": true,
     "events": [
       "cosmic-hero-image nova-in",
       "csv nova-in",
       "nova-button nova-fade",
       "nova-button nova-sweep",
       "nova-comparison nova-in",
+      "nova-cursor opacity",
       "nova-detail nova-fade",
       "nova-nav nova-marker",
       "pdf nova-in",
@@ -78,11 +117,20 @@
       "toast opacity",
       "toast transform",
       "xlsx nova-in"
-    ]
+    ],
+    "sources": [],
+    "cls": 0.0008,
+    "overflow": 0
   },
   "1440/immersive/watchlist": {
-    "cls": 0.0012,
-    "overflow": 0,
+    "rollback": true,
+    "press": "matrix(1, 0, 0, 1, 0, 1)",
+    "focusTrapped": true,
+    "focusRing": true,
+    "restored": true,
+    "group": true,
+    "inserted": true,
+    "removed": true,
     "events": [
       "category-card background-color",
       "category-card nova-in",
@@ -93,20 +141,27 @@
       "nova-category-update nova-fade",
       "nova-confirm nova-in",
       "nova-confirm-backdrop nova-fade",
+      "nova-cursor opacity",
       "nova-input border-bottom-color",
       "nova-input border-left-color",
       "nova-input border-right-color",
       "nova-input border-top-color",
       "nova-nav nova-marker",
+      "nova-spotlight box-shadow",
+      "nova-spotlight opacity",
+      "nova-spotlight translate",
       "nova-switch background-color",
       "nova-switch transform",
       "toast opacity",
       "toast transform"
-    ]
+    ],
+    "sources": [],
+    "cls": 0.0008,
+    "overflow": 0
   },
   "1440/immersive/analytics": {
-    "cls": 0.0014,
-    "overflow": 0,
+    "impactChanged": true,
+    "segmentChanged": true,
     "events": [
       "analytics-impact-bar analytics-bar-in",
       "analytics-impact-bar width",
@@ -117,26 +172,35 @@
       "nova-preset nova-fade",
       "nova-preset outline-color",
       "nova-spotlight.analytics-metric-enter dashboard-rise-in",
+      "nova-spotlight.analytics-panel-enter dashboard-rise-in",
       "positive width"
-    ]
+    ],
+    "sources": [],
+    "cls": 0.001,
+    "overflow": 0
   },
   "1440/immersive/search": {
-    "cls": 0.0001,
-    "overflow": 0,
+    "filters": true,
     "events": [
       "cosmic-hero-image nova-in",
       "lucide-inbox.nova-empty-icon nova-in",
+      "nova-filter nova-in",
       "nova-filter-return nova-fade",
       "nova-input border-bottom-color",
       "nova-input border-left-color",
       "nova-input border-right-color",
       "nova-input border-top-color",
       "nova-nav nova-marker"
-    ]
+    ],
+    "sources": [],
+    "cls": 0.0008,
+    "overflow": 0
   },
   "1440/immersive/companies": {
-    "cls": 0.0012,
-    "overflow": 0,
+    "marker": "visible",
+    "focusTrapped": true,
+    "restored": true,
+    "switched": true,
     "events": [
       "company-profile nova-in",
       "cosmic-hero-image nova-in",
@@ -148,11 +212,28 @@
       "nova-location-backdrop nova-fade",
       "nova-nav nova-marker",
       "nova-popup nova-in"
-    ]
+    ],
+    "sources": [],
+    "cls": 0.0013,
+    "overflow": 0
   },
   "360/immersive/": {
-    "cls": 0.0007,
-    "overflow": 0,
+    "focusTrapped": true,
+    "drawer": true,
+    "restored": true,
+    "crosshair": true,
+    "updating": true,
+    "updated": true,
+    "delays": [
+      "0s",
+      "0s",
+      "0.03s",
+      "0.06s",
+      "0.09s",
+      "0.09s",
+      "0s"
+    ],
+    "changed": true,
     "events": [
       "metric-digit metric-roll",
       "nova-detail nova-fade",
@@ -168,32 +249,48 @@
       "nova-tint nova-tint",
       "volume-endpoint marker-focus",
       "volume-line draw-tether"
-    ]
+    ],
+    "sources": [],
+    "cls": 0.0035,
+    "overflow": 0
   },
   "360/immersive/intelligence": {
-    "cls": 0.0312,
-    "overflow": 0,
+    "gradient": true,
+    "depth": true,
+    "focusTrapped": true,
+    "restored": true,
+    "insertedOnce": true,
+    "featureHeightDelta": 0.0,
     "events": [
       "cosmic-hero-image nova-in",
       "details nova-in",
       "nova-article feed-arrival",
       "nova-reader nova-in",
       "nova-reader-backdrop nova-fade"
-    ]
+    ],
+    "sources": [],
+    "cls": 0.0002,
+    "overflow": 0
   },
   "360/immersive/risk": {
-    "cls": 0.0001,
-    "overflow": 0,
+    "crossed": true,
+    "draft": true,
+    "saved": true,
     "events": [
       "cosmic-hero-image nova-in",
       "nova-series nova-fade",
       "threshold-crossing nova-fade",
       "timeline-event nova-in"
-    ]
+    ],
+    "sources": [],
+    "cls": 0.0003,
+    "overflow": 0
   },
   "360/immersive/reports": {
-    "cls": 0,
-    "overflow": 0,
+    "pending": "nova-sweep",
+    "503": true,
+    "200": true,
+    "compared": true,
     "events": [
       "cosmic-hero-image nova-in",
       "csv nova-in",
@@ -208,11 +305,19 @@
       "toast opacity",
       "toast transform",
       "xlsx nova-in"
-    ]
+    ],
+    "sources": [],
+    "cls": 0.0002,
+    "overflow": 0
   },
   "360/immersive/watchlist": {
-    "cls": 0,
-    "overflow": 0,
+    "rollback": true,
+    "focusTrapped": true,
+    "focusRing": true,
+    "restored": true,
+    "group": true,
+    "inserted": true,
+    "removed": true,
     "events": [
       "category-card background-color",
       "category-card nova-in",
@@ -230,11 +335,14 @@
       "nova-switch transform",
       "toast opacity",
       "toast transform"
-    ]
+    ],
+    "sources": [],
+    "cls": 0.0001,
+    "overflow": 0
   },
   "360/immersive/analytics": {
-    "cls": 0.006,
-    "overflow": 0,
+    "impactChanged": true,
+    "segmentChanged": true,
     "events": [
       "analytics-impact-bar analytics-bar-in",
       "analytics-impact-bar width",
@@ -243,12 +351,15 @@
       "lucide-inbox.nova-empty-icon nova-in",
       "nova-preset nova-fade",
       "nova-spotlight.analytics-metric-enter dashboard-rise-in",
+      "nova-spotlight.analytics-panel-enter dashboard-rise-in",
       "positive width"
-    ]
+    ],
+    "sources": [],
+    "cls": 0.0061,
+    "overflow": 0
   },
   "360/immersive/search": {
-    "cls": 0,
-    "overflow": 0,
+    "filters": true,
     "events": [
       "cosmic-hero-image nova-in",
       "lucide-inbox.nova-empty-icon nova-in",
@@ -258,11 +369,16 @@
       "nova-input border-left-color",
       "nova-input border-right-color",
       "nova-input border-top-color"
-    ]
+    ],
+    "sources": [],
+    "cls": 0.0001,
+    "overflow": 0
   },
   "360/immersive/companies": {
-    "cls": 0.0003,
-    "overflow": 0,
+    "marker": "visible",
+    "focusTrapped": true,
+    "restored": true,
+    "switched": true,
     "events": [
       "company-profile nova-in",
       "cosmic-hero-image nova-in",
@@ -273,11 +389,30 @@
       "lucide-triangle-alert.lucide-alert-triangle pulse",
       "nova-location-backdrop nova-fade",
       "nova-popup nova-in"
-    ]
+    ],
+    "sources": [],
+    "cls": 0.0004,
+    "overflow": 0
   },
   "1440/reduce/": {
-    "cls": 0.0004,
-    "overflow": 0,
+    "collapsedWidth": 64,
+    "expandedWidth": 256,
+    "spotlight": false,
+    "focusTrapped": true,
+    "restored": true,
+    "crosshair": true,
+    "updating": true,
+    "updated": true,
+    "delays": [
+      "0s",
+      "0s",
+      "0s",
+      "0s",
+      "0s",
+      "0s",
+      "0s"
+    ],
+    "changed": true,
     "events": [
       "nova-sidebar width",
       "nova-spotlight border-bottom-color",
@@ -285,11 +420,22 @@
       "nova-spotlight border-right-color",
       "nova-spotlight border-top-color",
       "nova-spotlight outline-color"
-    ]
+    ],
+    "sources": [],
+    "cls": 0.0019,
+    "overflow": 0
   },
   "1440/reduce/intelligence": {
-    "cls": 0.0248,
-    "overflow": 0,
+    "icon": "none",
+    "zoom": "none",
+    "gradient": false,
+    "arrow": "none",
+    "elevation": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(28, 23, 52, 0.06) 0px 4px 18px 0px",
+    "depth": true,
+    "focusTrapped": true,
+    "restored": true,
+    "insertedOnce": true,
+    "featureHeightDelta": 0.0,
     "events": [
       "details outline-color",
       "details outline-width",
@@ -306,29 +452,47 @@
       "nova-card.intel-feature.nova-spotlight outline-offset",
       "nova-card.intel-feature.nova-spotlight outline-width",
       "nova-nav background-color"
-    ]
+    ],
+    "sources": [],
+    "cls": 0.0016,
+    "overflow": 0
   },
   "1440/reduce/risk": {
-    "cls": 0.0011,
-    "overflow": 0,
+    "crossed": true,
+    "draft": true,
+    "saved": true,
     "events": [
       "nova-range outline-color",
       "nova-range outline-width"
-    ]
+    ],
+    "sources": [],
+    "cls": 0.0015,
+    "overflow": 0
   },
   "1440/reduce/reports": {
-    "cls": 0.001,
-    "overflow": 0,
+    "pending": "none",
+    "503": true,
+    "200": true,
+    "compared": true,
     "events": [
       "nova-button box-shadow",
       "nova-button opacity",
       "nova-button outline-color",
       "nova-button outline-width"
-    ]
+    ],
+    "sources": [],
+    "cls": 0.0013,
+    "overflow": 0
   },
   "1440/reduce/watchlist": {
-    "cls": 0.001,
-    "overflow": 0,
+    "rollback": true,
+    "press": "none",
+    "focusTrapped": true,
+    "focusRing": true,
+    "restored": true,
+    "group": true,
+    "inserted": true,
+    "removed": true,
     "events": [
       "category-card background-color",
       "lucide-tag color",
@@ -344,26 +508,35 @@
       "nova-input box-shadow",
       "nova-input outline-color",
       "nova-input outline-width",
+      "nova-spotlight outline-color",
+      "nova-spotlight outline-offset",
+      "nova-spotlight outline-width",
       "nova-switch background-color",
       "nova-switch color",
       "nova-switch transform"
-    ]
+    ],
+    "sources": [],
+    "cls": 0.0013,
+    "overflow": 0
   },
   "1440/reduce/analytics": {
-    "cls": 0.0012,
-    "overflow": 0,
+    "impactChanged": true,
+    "segmentChanged": true,
     "events": [
       "analytics-impact-bar width",
       "nova-preset box-shadow",
       "nova-preset color",
       "nova-preset outline-color",
       "nova-preset outline-width"
-    ]
+    ],
+    "sources": [],
+    "cls": 0.0015,
+    "overflow": 0
   },
   "1440/reduce/search": {
-    "cls": 0.0001,
-    "overflow": 0,
+    "filters": true,
     "events": [
+      "lucide-funnel.lucide-filter color",
       "nova-button opacity",
       "nova-input border-bottom-color",
       "nova-input border-left-color",
@@ -375,11 +548,16 @@
       "nova-mode box-shadow",
       "nova-mode outline-color",
       "nova-mode outline-width"
-    ]
+    ],
+    "sources": [],
+    "cls": 0.0013,
+    "overflow": 0
   },
   "1440/reduce/companies": {
-    "cls": 0.001,
-    "overflow": 0,
+    "marker": "visible",
+    "focusTrapped": true,
+    "restored": true,
+    "switched": true,
     "events": [
       "location-ripple cx",
       "location-ripple cy",
@@ -387,22 +565,49 @@
       "lucide-chart-column.lucide-bar-chart-3 dashboard-rise-in",
       "lucide-eye pulse",
       "lucide-triangle-alert.lucide-alert-triangle pulse"
-    ]
+    ],
+    "sources": [],
+    "cls": 0.0017,
+    "overflow": 0
   },
   "360/reduce/": {
-    "cls": 0.0009,
-    "overflow": 0,
+    "focusTrapped": true,
+    "drawer": true,
+    "restored": true,
+    "crosshair": true,
+    "updating": true,
+    "updated": true,
+    "delays": [
+      "0s",
+      "0s",
+      "0s",
+      "0s",
+      "0s",
+      "0s",
+      "0s"
+    ],
+    "changed": true,
     "events": [
+      "nova-nav outline-color",
+      "nova-nav outline-offset",
+      "nova-nav outline-width",
       "nova-spotlight border-bottom-color",
       "nova-spotlight border-left-color",
       "nova-spotlight border-right-color",
       "nova-spotlight border-top-color",
       "nova-spotlight outline-color"
-    ]
+    ],
+    "sources": [],
+    "cls": 0.0039,
+    "overflow": 0
   },
   "360/reduce/intelligence": {
-    "cls": 0.0312,
-    "overflow": 0,
+    "gradient": false,
+    "depth": true,
+    "focusTrapped": true,
+    "restored": true,
+    "insertedOnce": true,
+    "featureHeightDelta": 0.0,
     "events": [
       "nova-card.intel-feature.nova-spotlight border-bottom-color",
       "nova-card.intel-feature.nova-spotlight border-left-color",
@@ -411,26 +616,43 @@
       "nova-card.intel-feature.nova-spotlight outline-color",
       "nova-card.intel-feature.nova-spotlight outline-offset",
       "nova-card.intel-feature.nova-spotlight outline-width"
-    ]
+    ],
+    "sources": [],
+    "cls": 0.0001,
+    "overflow": 0
   },
   "360/reduce/risk": {
-    "cls": 0.0134,
-    "overflow": 0,
+    "crossed": true,
+    "draft": true,
+    "saved": true,
     "events": [
       "nova-range outline-color",
       "nova-range outline-width"
-    ]
+    ],
+    "sources": [],
+    "cls": 0.0003,
+    "overflow": 0
   },
   "360/reduce/reports": {
-    "cls": 0,
-    "overflow": 0,
+    "pending": "none",
+    "503": true,
+    "200": true,
+    "compared": true,
     "events": [
       "nova-button opacity"
-    ]
+    ],
+    "sources": [],
+    "cls": 0.0001,
+    "overflow": 0
   },
   "360/reduce/watchlist": {
-    "cls": 0,
-    "overflow": 0,
+    "rollback": true,
+    "focusTrapped": true,
+    "focusRing": true,
+    "restored": true,
+    "group": true,
+    "inserted": true,
+    "removed": true,
     "events": [
       "category-card background-color",
       "lucide-tag color",
@@ -445,23 +667,31 @@
       "nova-input box-shadow",
       "nova-input outline-color",
       "nova-input outline-width",
+      "nova-spotlight outline-color",
+      "nova-spotlight outline-offset",
+      "nova-spotlight outline-width",
       "nova-switch background-color",
       "nova-switch color",
       "nova-switch transform"
-    ]
+    ],
+    "sources": [],
+    "cls": 0.0001,
+    "overflow": 0
   },
   "360/reduce/analytics": {
-    "cls": 0.006,
-    "overflow": 0,
+    "impactChanged": true,
+    "segmentChanged": true,
     "events": [
       "analytics-impact-bar width",
       "nova-preset box-shadow",
       "nova-preset color"
-    ]
+    ],
+    "sources": [],
+    "cls": 0.0061,
+    "overflow": 0
   },
   "360/reduce/search": {
-    "cls": 0,
-    "overflow": 0,
+    "filters": true,
     "events": [
       "lucide-funnel.lucide-filter color",
       "nova-button opacity",
@@ -472,11 +702,16 @@
       "nova-input box-shadow",
       "nova-input outline-color",
       "nova-input outline-width"
-    ]
+    ],
+    "sources": [],
+    "cls": 0.0001,
+    "overflow": 0
   },
   "360/reduce/companies": {
-    "cls": 0.0003,
-    "overflow": 0,
+    "marker": "visible",
+    "focusTrapped": true,
+    "restored": true,
+    "switched": true,
     "events": [
       "location-ripple cx",
       "location-ripple cy",
@@ -484,6 +719,9 @@
       "lucide-chart-column.lucide-bar-chart-3 dashboard-rise-in",
       "lucide-eye pulse",
       "lucide-triangle-alert.lucide-alert-triangle pulse"
-    ]
+    ],
+    "sources": [],
+    "cls": 0.0004,
+    "overflow": 0
   }
 }

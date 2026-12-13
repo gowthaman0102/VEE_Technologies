@@ -2,10 +2,10 @@
   "requests": 40,
   "concurrency": 4,
   "errors": 0,
-  "requestsPerSecond": 76.41,
+  "requestsPerSecond": 215.57,
   "latencyMs": {
-    "p50": 25.09,
-    "p95": 289.44,
-    "p99": 291.7
+    "p50": 18.45,
+    "p95": 19.61,
+    "p99": 19.82
   }
 }

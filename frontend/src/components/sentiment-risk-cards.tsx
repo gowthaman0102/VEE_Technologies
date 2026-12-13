@@ -86,7 +86,7 @@ function RecentAlertsList({ companyId }: { companyId: number }) {
   useAutoRefresh(refreshAlerts, { enabled: companyId > 0, intervalMs: 15_000 });
 
   return (
-    <article className="analytics-panel-enter flex min-w-0 flex-1 flex-col rounded-2xl border border-[rgba(90,72,160,0.12)] bg-white p-5 shadow-[0_8px_20px_rgba(65,50,120,0.06)] sm:p-6" style={{ animationDelay: "180ms" }}>
+    <article className="nova-spotlight analytics-panel-enter flex min-w-0 flex-1 flex-col rounded-2xl border border-[rgba(90,72,160,0.12)] bg-white p-5 shadow-[0_8px_20px_rgba(65,50,120,0.06)] sm:p-6" style={{ animationDelay: "180ms" }}>
       <div className="mb-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Clock size={18} className="text-[#ea580c]" />

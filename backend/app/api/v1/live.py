@@ -12,6 +12,7 @@ from app.core.config import settings
 from app.db.session import get_db
 from app.models.ingestion_run import IngestionRun
 from app.models.article import Article
+from app.models.risk_assessment import RiskAssessment
 from app.models.article_triage import ArticleTriage
 from app.services.active_company_profile_service import get_active_company_profile
 from app.services.ingestion_catchup_service import get_coverage_summary
@@ -90,8 +91,10 @@ async def get_live_status(db: AsyncSession = Depends(get_db), company_id: int | 
         .limit(1)
     )
 
+    risk_update = None
     coverage = None
     if isinstance(db, AsyncSession):
+        risk_update = await db.scalar(select(func.max(RiskAssessment.updated_at)).where(RiskAssessment.company_id == company_id))
         coverage = await get_coverage_summary(db, company_id=company_id, now=now)
 
     status = "offline"
@@ -129,7 +132,7 @@ async def get_live_status(db: AsyncSession = Depends(get_db), company_id: int | 
             last_article,
             last_processed,
             last_run.completed_at if last_run else None,
-            covered_dt,
+            covered_dt, risk_update,
         ]),
         default=datetime.fromtimestamp(0, timezone.utc),
     )
@@ -164,6 +167,7 @@ async def get_live_status(db: AsyncSession = Depends(get_db), company_id: int | 
             "processed_total": processed,
             "pending": max(0, total - processed),
         },
+        "risk_version": risk_update.isoformat() if risk_update else None,
         "data_version": int(max_ts.timestamp())
     }
 

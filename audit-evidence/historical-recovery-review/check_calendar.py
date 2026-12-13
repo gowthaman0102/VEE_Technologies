@@ -32,10 +32,10 @@ async def check():
     now = datetime(2026, 12, 12, 12, tzinfo=timezone.utc)
     async with CeleryAsyncSessionLocal() as db:
         cid = await db.scalar(text("SELECT id FROM companies WHERE name='OpenAI' AND is_active"))
-        # Simulated time predates some live leases in a freshly restored database.
-        # Expire their tokens only in this disposable copy.
-        await db.execute(text("""UPDATE ingestion_days SET retry_at=:now WHERE company_id=:cid
-            AND status='in_progress'"""),dict(cid=cid,now=now))
+        # Production claims can advance past the fixture clock. Reset scheduling only on this restore.
+        assert make_url(os.environ["DATABASE_URL"]).username == "review"
+        await db.execute(text("DELETE FROM ingestion_days WHERE company_id=:cid"), dict(cid=cid))
+        await db.execute(text("DELETE FROM ingestion_checkpoints WHERE company_id=:cid"), dict(cid=cid))
         before = await db.scalar(text("SELECT count(*) FROM articles"))
         settings.monitoring_starts[cid] = "2026-09-17"
         sources = await configured(db, cid)
@@ -193,7 +193,12 @@ async def check():
         from unittest.mock import MagicMock
 
         sent = MagicMock()
-        with patch.object(tasks.celery_app, "send_task", sent):
+        fake_client = AsyncMock()
+        fake_client.__aenter__.return_value = fake_client
+        fake_client.exists.return_value = False
+        with patch.object(tasks.celery_app, "send_task", sent), patch.object(
+            tasks.redis, "from_url", return_value=fake_client
+        ):
             await asyncio.gather(
                 tasks._run_catch_up(company_id=cid), tasks._run_catch_up(company_id=cid)
             )
@@ -201,18 +206,21 @@ async def check():
                 call for call in sent.call_args_list if call.args[0] == "ingestion.process_window"
             ]
             assert len(windows) == 1, len(windows)
-            args=windows[0].kwargs["args"]
-            client=AsyncMock()
-            client.__aenter__.return_value=client
-            client.set.return_value=True
-            async def empty_page(db,cid,source,row):
-                return await recover(db,cid,source,row,AsyncMock(return_value=Page([])))
-            with patch.object(tasks.redis,"from_url",return_value=client), patch.object(
-                tasks,"recover",empty_page),patch.object(tasks,"publish_live_event",AsyncMock()):
-                completed=await tasks._run_catch_up_window(*args)
-                assert completed["status"] in ("partial","complete_no_results"),completed
-                assert (await tasks._run_catch_up_window(*args))["status"]=="stale"
-            assert windows[0].kwargs["queue"] == settings.backfill_queue_name
+            args = windows[0].kwargs["args"]
+            client = AsyncMock()
+            client.__aenter__.return_value = client
+            client.set.return_value = True
+
+            async def empty_page(db, cid, source, row):
+                return await recover(db, cid, source, row, AsyncMock(return_value=Page([])))
+
+            with patch.object(tasks.redis, "from_url", return_value=client), patch.object(
+                tasks, "recover", empty_page
+            ), patch.object(tasks, "publish_live_event", AsyncMock()):
+                completed = await tasks._run_catch_up_window(*args)
+                assert completed["status"] in ("partial", "complete_no_results"), completed
+                assert (await tasks._run_catch_up_window(*args))["status"] == "stale"
+            assert windows[0].kwargs["queue"] == settings.recovery_queue_name
             assert all(
                 call.kwargs["args"][-1] == cid
                 for call in sent.call_args_list

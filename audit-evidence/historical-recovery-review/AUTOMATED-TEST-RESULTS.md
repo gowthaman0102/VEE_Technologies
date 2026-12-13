@@ -2,16 +2,16 @@
 
 | Check | Local outcome |
 |---|---|
-| Backend pytest | 535 passed including 29 additional cases |
+| Backend pytest | 542 passed including the original 535 |
 | ESLint, TypeScript noEmit, protected Next build | Passed |
 | PowerShell parser | Startup and monitoring scripts parsed |
 | DB rehearsal | Forward migration, previous revision, re-upgrade and restore passed |
 | Reports | Two fixture tenants, PDF, CSV, XLSX, loopback schedules and signed access checks passed |
-| Chrome | 48 responsive cases, 32 interaction traces, 16 hero pairs, 28 pointer cases |
+| Chrome | 48 responsive cases, 32 interaction traces, 16 hero pairs, 52 card samples, 49 global cursor samples |
 | Accessibility | 16 axe scans with zero reported issues and zero scaled overflow |
 | Security | npm audit, pip-audit and Bandit medium or higher clean |
 
-Run backend/tests with pytest from the repository root. The local_copy.py harness runs check_calendar.py in a disposable restore. The browser checks use Chrome and Playwright. check_spotlight.py also requires Pillow. The aggregate JSON files contain no article bodies. Seven workflow groups exercised Overview refresh, reader controls, Risk, search, report comparison, generation failure and watchlist rollback.
+Run backend/tests with pytest from the repository root. The local_copy.py harness runs check_calendar.py and check_risk.py in a disposable restore. The browser checks use Chrome and Playwright. check_spotlight.py also requires Pillow. The aggregate JSON files contain no article bodies. Seven workflow groups exercised Overview refresh, reader controls, Risk, search, report comparison, generation failure and watchlist rollback.
 
 ## Recovery scenarios
 

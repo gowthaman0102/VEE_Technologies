@@ -1,6 +1,8 @@
 """One bounded archive page. A continuation never constitutes coverage."""
 
 import asyncio
+import time
+from app.ingestion.sources.registry import OPENAI_NEWS_FEED
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
@@ -177,20 +179,24 @@ async def archive_page(source, start, end, cursor):
                 client, str(url), headers={"X-Api-Key": settings.newsapi_api_key}, provider=True
             )
             return parse_news(json.loads(body), start, end, cursor)
-        if source.key != "google_news_company" or urlsplit(source.url).hostname != "news.google.com":
-            raise ProviderFailure("no_publication_archive", status="source_unavailable")
-        variant = cursor.get("variant", 0)
-        variants = source.query_variants[:5]
-        url = build_google_news_window_url(
-            source.url,
-            since=start,
-            until=end,
-            query_override=variants[variant - 1] if variant else None,
-        )
-        body, _ = await fetch(client, url, provider=True)
-        feed = feedparser.parse(body)
-        if feed.bozo or not feed.version or not feed.feed.get("title"):
-            raise ProviderFailure("invalid_feed")
+        official = source.url == OPENAI_NEWS_FEED and source.source_type == "rss"
+        if official:
+            feed = await official_feed(client)
+        else:
+            if source.key != "google_news_company" or urlsplit(source.url).hostname != "news.google.com":
+                raise ProviderFailure("no_publication_archive", status="source_unavailable")
+            variant = cursor.get("variant", 0)
+            variants = source.query_variants[:5]
+            url = build_google_news_window_url(
+                source.url,
+                since=start,
+                until=end,
+                query_override=variants[variant - 1] if variant else None,
+            )
+            body, _ = await fetch(client, url, provider=True)
+            feed = feedparser.parse(body)
+            if feed.bozo or not feed.version or not feed.feed.get("title"):
+                raise ProviderFailure("invalid_feed")
         items = []
         for item in feed.entries:
             stamp = RSSCollector._parse_published_at({"published": item.get("published")})
@@ -208,7 +214,25 @@ async def archive_page(source, start, end, cursor):
                     published_at=stamp,
                 )
             )
+        if official:
+            return Page(items, partial=True)
         # Search RSS supplies no exhaustive count, archive retention or continuation.
         if (variant or len(feed.entries) >= 90) and variant < len(variants):
             return Page(items, {"variant": variant + 1}, partial=True)
         return Page(items, partial=True)
+
+
+# This public snapshot has no tenant inputs. Avoid downloading it once per calendar day.
+_official_snapshot = None
+
+
+async def official_feed(client):
+    global _official_snapshot
+    if _official_snapshot and time.monotonic() < _official_snapshot[0]:
+        return _official_snapshot[1]
+    body, _ = await fetch(client, OPENAI_NEWS_FEED, provider=True)
+    feed = feedparser.parse(body)
+    if feed.bozo or not feed.version or not feed.feed.get("title") or not feed.entries:
+        raise ProviderFailure("invalid_feed")
+    _official_snapshot = (time.monotonic() + 1800, feed)
+    return feed

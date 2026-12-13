@@ -306,7 +306,7 @@ select, input, textarea { color-scheme: light; }
 }
 
 @keyframes dashboard-rise-in {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: .97; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
@@ -524,7 +524,7 @@ button[data-generating]::after { content: ""; position: absolute; bottom: 0; lef
   .nova-preset[data-arrived]::before { --nova-start: .5; animation: nova-fade 150ms var(--nova-ease); }
   .nova-mode { transition: background-color 150ms var(--nova-ease), border-color 150ms var(--nova-ease); }
   .nova-history-actions { transition: opacity 130ms ease-out; }
-  .nova-detail { --nova-start: .65; animation: nova-fade 180ms var(--nova-ease); }
+  .nova-detail { --nova-start: .9; animation: nova-fade 180ms var(--nova-ease); }
 }
 
 /* User-selected motion intensity. The OS preference takes precedence. */
@@ -637,4 +637,24 @@ button[data-generating]::after { content: ""; position: absolute; bottom: 0; lef
 }
 @media (hover:none), (prefers-reduced-motion:reduce) {
   .nova-spotlight:active { outline: 2px solid var(--color-primary); }
+}
+
+.nova-cursor { display: none; }
+@media (any-hover:hover) and (any-pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .nova-cursor {
+    display: block;
+    position: fixed;
+    inset: 0 auto auto 0;
+    width: 460px;
+    height: 460px;
+    z-index: 2147483646;
+    pointer-events: none;
+    user-select: none;
+    contain: strict;
+    background: radial-gradient(circle, rgb(157 111 255 / .19), rgb(153 106 255 / .1) 38%, transparent 70%);
+    opacity: 0;
+    transition: opacity 170ms ease-out;
+  }
+  .nova-cursor[data-visible=global] { opacity: 1; }
+  .nova-cursor[data-visible=local] { opacity: .52; }
 }
