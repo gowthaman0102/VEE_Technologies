@@ -209,7 +209,7 @@ export function CompaniesPageClient({
         )}
         <CosmicPageHero
   variant="companies"
-  imageSrc="/companies-earth-v2.webp"
+  imageSrc="/companies-network.webp"
   eyebrow="COMPANIES"
   title="Live Intelligence Overview"
   description={`Real-time analysis from ${company.name} across monitored sources.`}

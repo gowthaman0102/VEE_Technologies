@@ -670,32 +670,58 @@ button[data-generating]::after { content: ""; position: absolute; bottom: 0; lef
 }
 
 .hero-art { position: absolute; inset: 0; pointer-events: none; }
-.cosmic-hero-visual-companies .cosmic-hero-image { filter: none; animation: none; }
+/* Keep the illustration and its network in the same coordinate system. */
+.cosmic-hero-visual-companies .cosmic-hero-image { animation: none; }
+.hero-signal.company-network { inset: 0; width: 100%; height: 100%; opacity: 1; }
 .cosmic-hero-visual-companies .cosmic-hero-overlay {
-  background: linear-gradient(90deg, #1b1644 0%, rgb(26 21 67 / .86) 36%, rgb(19 15 56 / .56) 52%, transparent 71%);
+  background: linear-gradient(90deg, #2a2059, rgb(42 32 89 / .88) 42%, rgb(42 32 89 / .72) 53%, transparent 68%);
 }
-.hero-signal.earth-network {
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 1;
-}
-.earth-dawn, .earth-pulse { opacity: .38; }
-@media (max-width: 900px) {
+/* The desktop sidebar reclaims 256px at the 1024px breakpoint. */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .cosmic-hero-visual-companies .hero-art { width: 124%; }
   .cosmic-hero-visual-companies .cosmic-hero-overlay {
-    background: linear-gradient(90deg, rgb(20 16 55 / .92), rgb(20 16 55 / .66) 66%, rgb(20 16 55 / .3));
+    background: linear-gradient(90deg, #2a2059, rgb(42 32 89 / .78) 66%, transparent 84%);
   }
 }
-@keyframes earth-breathe { to { opacity: .94; } }
-@keyframes earth-depth { to { transform: scale(1.018); } }
+@media (max-width: 767px) {
+  .cosmic-hero-visual-companies .hero-art {
+    width: 840px;
+    left: 78%;
+    translate: -69% 0;
+    transform-origin: 69% center;
+  }
+  .cosmic-hero-visual-companies .cosmic-hero-overlay {
+    background: linear-gradient(90deg, #2a2059, rgb(42 32 89 / .74) 54%, rgb(23 16 57 / .35));
+  }
+}
+.company-edge, .company-pulse { opacity: .25; }
+.company-sheen { opacity: 0; }
+@keyframes company-float { from { translate: 0 4px; } to { translate: 0 -5px; } }
+@keyframes company-light { to { opacity: .94; } }
+@keyframes company-depth { to { transform: scale(1.018); } }
+@keyframes company-glint {
+  0%, 55% { opacity: 0; transform: translateX(0); }
+  70% { opacity: .19; }
+  90%, 100% { opacity: 0; transform: translateX(270px); }
+}
+@keyframes company-travel { to { stroke-dashoffset: -112; } }
 @media (prefers-reduced-motion: no-preference) {
-  html .cosmic-hero-visual-companies .hero-art {
-    animation: earth-depth 14s ease-in-out infinite alternate paused;
+  .cosmic-hero-visual-companies {
+    --nova-start: .85;
+    --nova-scale: 1.015;
+    animation: nova-in 320ms var(--nova-ease);
   }
   html .cosmic-page-hero:hover .cosmic-hero-visual-companies .cosmic-hero-image { scale: none; }
-  html[data-motion] .earth-network .signal-trace { stroke-width: 2.5; animation-duration: 5.6s; }
-  .earth-dawn { animation: earth-breathe 3.4s ease-in-out infinite alternate paused; }
-  .earth-pulse { animation: earth-breathe 1.6s ease-in-out infinite alternate paused; }
-  html .hero-art:has(.earth-network[data-play=true]),
-  .earth-network[data-play=true] :is(.earth-dawn,.earth-pulse) { animation-play-state: running; }
+  .cosmic-hero-visual-companies .hero-art { animation: company-depth 12s ease-in-out infinite alternate paused; }
+  html[data-motion] .company-network .signal-trace { stroke-width: 1.5; }
+  html[data-motion] .company-network .company-spark { stroke-width: 3.6; animation-name: company-travel; }
+  .company-profile { animation: company-float 3.2s ease-in-out infinite alternate paused; }
+  .company-network > g:last-child .company-profile { animation-delay: -3.2s; }
+  .company-pulse { animation: company-light 1.7s ease-in-out infinite alternate paused; }
+  .company-edge { animation: company-light 2.6s ease-in-out infinite alternate paused; }
+  .company-sheen { animation: company-glint 8s ease-in-out infinite paused; }
+  .hero-art:has(.company-network[data-play=true]),
+  .company-network[data-play=true] :is(.company-profile,.company-pulse,.company-edge,.company-sheen) {
+    animation-play-state: running;
+  }
 }
