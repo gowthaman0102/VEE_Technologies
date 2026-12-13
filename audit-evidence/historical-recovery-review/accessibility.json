@@ -33,7 +33,7 @@
     "width": 1440,
     "route": "/analytics",
     "version": "4.14.1",
-    "passes": 28,
+    "passes": 25,
     "manual": 1,
     "issues": [],
     "keyboardFocus": {
@@ -63,7 +63,7 @@
     "width": 1440,
     "route": "/risk",
     "version": "4.14.1",
-    "passes": 27,
+    "passes": 24,
     "manual": 1,
     "issues": [],
     "keyboardFocus": {
@@ -93,7 +93,7 @@
     "width": 1440,
     "route": "/reports",
     "version": "4.14.1",
-    "passes": 26,
+    "passes": 25,
     "manual": 1,
     "issues": [],
     "keyboardFocus": {
@@ -109,7 +109,7 @@
     "route": "/watchlist",
     "version": "4.14.1",
     "passes": 23,
-    "manual": 2,
+    "manual": 1,
     "issues": [],
     "keyboardFocus": {
       "element": "BUTTON",
@@ -151,7 +151,7 @@
     "width": 360,
     "route": "/analytics",
     "version": "4.14.1",
-    "passes": 27,
+    "passes": 22,
     "manual": 1,
     "issues": [],
     "keyboardFocus": {
@@ -179,7 +179,7 @@
     "width": 360,
     "route": "/risk",
     "version": "4.14.1",
-    "passes": 25,
+    "passes": 22,
     "manual": 1,
     "issues": [],
     "keyboardFocus": {
@@ -207,7 +207,7 @@
     "width": 360,
     "route": "/reports",
     "version": "4.14.1",
-    "passes": 25,
+    "passes": 22,
     "manual": 1,
     "issues": [],
     "keyboardFocus": {

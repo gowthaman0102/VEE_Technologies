@@ -2,7 +2,7 @@
 
 | Check | Local outcome |
 |---|---|
-| Backend pytest | 542 passed including the original 535 |
+| Backend pytest | 560 passed including all 542 previous cases |
 | ESLint, TypeScript noEmit, protected Next build | Passed |
 | PowerShell parser | Startup and monitoring scripts parsed |
 | DB rehearsal | Forward migration, previous revision, re-upgrade and restore passed |
@@ -24,3 +24,7 @@ Run backend/tests with pytest from the repository root. The local_copy.py harnes
 | P-T | DST, leap day, year boundary, headless coordinator, concurrent startup messages, current target and restored legacy data. Concurrent calls simulate overlapping startup. Multiple independent API hosts were not tested. |
 
 External sign-in, physical input devices, commercial archive retention, provider quota, real client infrastructure and a complete pipeline drain remain unverified.
+
+## Targeted follow-up
+
+All six Chrome scripts exited successfully. Two Playwright route cleanup warnings appeared during the interaction run, which produced 32 complete traces without failed assertions or overflow. The dedicated policy replay passed. Two-tenant restore, signed access, semantic ranking, loopback delivery and report formats were rehearsed at ab63c81dd721. Restored copies passed failed-save rollback, company isolation, classification changes, stale deliveries, saved-step reuse and bounded two-slot dispatch. The final ESLint, TypeScript and production build exited zero.

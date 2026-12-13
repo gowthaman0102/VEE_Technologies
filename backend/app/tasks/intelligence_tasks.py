@@ -30,16 +30,13 @@ from app.services.risk_insight_service import (
 )
 from app.services.client_configuration_service import get_client_config
 
-
 _backfill_semaphore: asyncio.Semaphore | None = None
 
 
 def _get_backfill_semaphore() -> asyncio.Semaphore:
     global _backfill_semaphore
     if _backfill_semaphore is None:
-        _backfill_semaphore = asyncio.Semaphore(
-            max(1, settings.backfill_process_concurrency)
-        )
+        _backfill_semaphore = asyncio.Semaphore(max(1, settings.backfill_process_concurrency))
     return _backfill_semaphore
 
 
@@ -59,18 +56,45 @@ async def _process_article_intelligence(
         }
         if isinstance(db, AsyncSession):
             from sqlalchemy import text
-            if not await db.scalar(text("SELECT 1 FROM articles WHERE id=:id AND company_id=:cid"),
-                                   {"id":article_id,"cid":company_id}):
-                return {"status":"not_found"}
-            if historical and await db.scalar(text(
-                "SELECT 1 FROM recovery_processing WHERE article_id=:id AND finished IS NOT NULL"),
-                {"id":article_id}):
-                return {"status":"already_processed"}
+
+            if not await db.scalar(
+                text("SELECT 1 FROM articles WHERE id=:id AND company_id=:cid"),
+                {"id": article_id, "cid": company_id},
+            ):
+                return {"status": "not_found"}
+            if historical and await db.scalar(
+                text("SELECT 1 FROM recovery_processing WHERE article_id=:id AND finished IS NOT NULL"),
+                {"id": article_id},
+            ):
+                return {"status": "already_processed"}
             config = await get_client_config(db, company_id)
             features.update(config.features.model_dump())
 
+        stored = {}
+        if historical and isinstance(db, AsyncSession):
+            # Each stage commits its own scoped output. Retry only missing model calls.
+            stored = (
+                (
+                    await db.execute(
+                        text("""
+                SELECT EXISTS(SELECT FROM event_cluster_memberships WHERE article_id=:id AND company_id=:cid) AS clustered,
+                       EXISTS(SELECT FROM article_sentiments WHERE article_id=:id AND company_id=:cid) AS sentiment,
+                       EXISTS(SELECT FROM article_business_impacts WHERE article_id=:id AND company_id=:cid) AS impact,
+                       EXISTS(SELECT FROM article_triages WHERE article_id=:id AND company_id=:cid) AS triage,
+                       EXISTS(SELECT FROM risk_insights i JOIN risk_assessments r
+                         ON r.id=i.risk_assessment_id AND r.article_id=i.article_id AND r.company_id=i.company_id
+                         WHERE i.article_id=:id AND i.company_id=:cid AND i.attention_level=r.risk_level) AS insight
+            """),
+                        dict(id=article_id, cid=company_id),
+                    )
+                )
+                .mappings()
+                .one()
+            )
+            await db.commit()
+
         cluster_result = None
-        if features["event_clustering_enabled"]:
+        if features["event_clustering_enabled"] and not stored.get("clustered"):
             cluster_result = await assign_article_to_event_cluster(
                 db,
                 article_id=article_id,
@@ -78,7 +102,7 @@ async def _process_article_intelligence(
             )
 
         sentiment_result = None
-        if features["sentiment_enabled"]:
+        if features["sentiment_enabled"] and not stored.get("sentiment"):
             sentiment_result = await analyze_article_sentiment(
                 db,
                 article_id=article_id,
@@ -86,7 +110,7 @@ async def _process_article_intelligence(
             )
 
         business_impact_result = None
-        if features["business_impact_enabled"]:
+        if features["business_impact_enabled"] and not stored.get("impact"):
             business_impact_result = await analyze_article_business_impact(
                 db,
                 article_id=article_id,
@@ -101,16 +125,26 @@ async def _process_article_intelligence(
                 company_id=company_id,
             )
 
-        triage_result = await triage_article(
-            db,
-            article_id=article_id,
-            company_id=company_id,
-        )
+        if stored.get("triage"):
+            from app.services.article_triage_read_service import get_article_triage
 
+            triage = await get_article_triage(db, article_id=article_id, company_id=company_id)
+        else:
+            triage = (await triage_article(db, article_id=article_id, company_id=company_id)).triage
+
+        if stored.get("insight") and stored.get("triage"):
+            await db.execute(
+                text("""UPDATE recovery_processing SET stage='complete',failure=NULL,
+                finished=now() WHERE article_id=:id AND company_id=:cid AND finished IS NULL"""),
+                dict(id=article_id, cid=company_id),
+            )
+            await db.commit()
+            return {"status": "resumed", "article_id": article_id, "company_id": company_id}
         result = await generate_risk_insight(
             db,
             article_id=article_id,
             company_id=company_id,
+            **({"resume": True} if historical and stored.get("triage") else {}),
         )
 
         alert_result = None
@@ -122,142 +156,79 @@ async def _process_article_intelligence(
             )
         alert = alert_result.alert if alert_result is not None else None
 
-        if historical and isinstance(db,AsyncSession):
+        if historical and isinstance(db, AsyncSession):
             from sqlalchemy import text
-            await db.execute(text("UPDATE recovery_processing SET stage='complete',failure=NULL,finished=now() WHERE article_id=:id AND company_id=:cid"),
-                             {"id":article_id,"cid":company_id})
+
+            await db.execute(
+                text(
+                    "UPDATE recovery_processing SET stage='complete',failure=NULL,finished=now() WHERE article_id=:id AND company_id=:cid"
+                ),
+                {"id": article_id, "cid": company_id},
+            )
             await db.commit()
         from app.services.live_feed_service import publish_live_event
+
         await publish_live_event("processing_completed", company_id, {"article_id": article_id})
 
         return {
             "article_id": result.article_id,
             "company_id": result.company_id,
-            "event_cluster_id": (
-                cluster_result.cluster_id
-                if cluster_result is not None
-                else None
-            ),
+            "event_cluster_id": (cluster_result.cluster_id if cluster_result is not None else None),
             "event_cluster_created": (
-                cluster_result.created_new_cluster
-                if cluster_result is not None
-                else False
+                cluster_result.created_new_cluster if cluster_result is not None else False
             ),
             "event_cluster_similarity": (
-                cluster_result.similarity
-                if cluster_result is not None
-                else None
+                cluster_result.similarity if cluster_result is not None else None
             ),
             "sentiment_label": (
-                sentiment_result.sentiment.label
-                if sentiment_result is not None
-                else None
+                sentiment_result.sentiment.label if sentiment_result is not None else None
             ),
             "sentiment_score": (
-                sentiment_result.sentiment.score
-                if sentiment_result is not None
-                else None
+                sentiment_result.sentiment.score if sentiment_result is not None else None
             ),
             "sentiment_reason": (
-                sentiment_result.sentiment.reason
-                if sentiment_result is not None
-                else None
+                sentiment_result.sentiment.reason if sentiment_result is not None else None
             ),
             "sentiment_model": (
-                sentiment_result.sentiment.model
-                if sentiment_result is not None
-                else None
+                sentiment_result.sentiment.model if sentiment_result is not None else None
             ),
             "business_impact_primary": (
-                business_impact_result
-                .impact
-                .primary_category
+                business_impact_result.impact.primary_category
                 if business_impact_result is not None
                 else None
             ),
             "business_impact_categories": (
-                business_impact_result
-                .impact
-                .categories
-                if business_impact_result is not None
-                else []
+                business_impact_result.impact.categories if business_impact_result is not None else []
             ),
             "business_impact_summary": (
-                business_impact_result
-                .impact
-                .impact_summary
+                business_impact_result.impact.impact_summary
                 if business_impact_result is not None
                 else None
             ),
             "business_impact_model": (
-                business_impact_result
-                .impact
-                .model
-                if business_impact_result is not None
-                else None
+                business_impact_result.impact.model if business_impact_result is not None else None
             ),
-            "competitors": (
-                competitor_result.competitors
-                if competitor_result is not None
-                else []
+            "competitors": (competitor_result.competitors if competitor_result is not None else []),
+            "competitor_count": (
+                len(competitor_result.competitors) if competitor_result is not None else 0
             ),
-            "competitor_count": len(competitor_result.competitors) if competitor_result is not None else 0,
-            "triage_event_type": (
-                triage_result.triage.event_type
-            ),
-            "triage_urgency": (
-                triage_result.triage.urgency
-            ),
-            "triage_confidence": (
-                triage_result.triage.confidence
-            ),
+            "triage_event_type": (triage.event_type),
+            "triage_urgency": (triage.urgency),
+            "triage_confidence": (triage.confidence),
             "model": result.model,
-            "risk_score": (
-                result.assessment.risk.risk_score
-            ),
-            "risk_level": (
-                result.assessment.risk.risk_level
-            ),
-            "escalation_action": (
-                result.assessment.escalation.action
-            ),
-            "attention_level": (
-                result.insight.attention_level
-            ),
-            "headline": (
-                result.insight.headline
-            ),
-            "alert_created": (
-                alert_result.should_create_alert
-                if alert_result is not None
-                else False
-            ),
-            "alert_id": (
-                alert.id
-                if alert is not None
-                else None
-            ),
-            "alert_type": (
-                alert.alert_type
-                if alert is not None
-                else None
-            ),
-            "alert_severity": (
-                alert.severity
-                if alert is not None
-                else None
-            ),
-            "alert_status": (
-                alert.delivery_status
-                if alert is not None
-                else None
-            ),
+            "risk_score": (result.assessment.risk.risk_score),
+            "risk_level": (result.assessment.risk.risk_level),
+            "escalation_action": (result.assessment.escalation.action),
+            "attention_level": (result.insight.attention_level),
+            "headline": (result.insight.headline),
+            "alert_created": (alert_result.should_create_alert if alert_result is not None else False),
+            "alert_id": (alert.id if alert is not None else None),
+            "alert_type": (alert.alert_type if alert is not None else None),
+            "alert_severity": (alert.severity if alert is not None else None),
+            "alert_status": (alert.delivery_status if alert is not None else None),
             "alert_sla_due_at": (
                 alert.sla_due_at.isoformat()
-                if (
-                    alert is not None
-                    and alert.sla_due_at is not None
-                )
+                if (alert is not None and alert.sla_due_at is not None)
                 else None
             ),
         }

@@ -211,12 +211,13 @@ async def get_company_configuration_endpoint(
     response_model=ClientConfiguration,
 )
 async def update_company_configuration_endpoint(
+    request: Request,
     company_id: int,
     data: ClientConfigurationUpdate,
     db: AsyncSession = Depends(get_db),
 ) -> ClientConfiguration:
     try:
-        return await update_client_config(db, company_id, data)
+        return await update_client_config(db, company_id, data, actor=getattr(request.state, "actor", "local-development"))
     except SQLAlchemyError as exc:
         await db.rollback()
         raise HTTPException(

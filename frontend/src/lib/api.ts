@@ -1357,6 +1357,7 @@ export async function getArticleDetail(articleId: number): Promise<ArticleDetail
 export type LiveCoverageSummary = {
   company_id: number;
   attempted: number;
+  attempted_retrying: number;
   outcomes: number;
   discovered: number;
   duplicates: number;

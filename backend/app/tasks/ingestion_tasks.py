@@ -109,6 +109,9 @@ async def _run_live_ingestion(company_id=None) -> dict:
                     results = []
                     floor_dt = now - timedelta(days=max_age_days)
                     for source in sources:
+                        pause = f"nova:archive:pause:{source.source_type}"
+                        if await redis_client.exists(pause):
+                            continue
                         source_lock = f"nova:ingestion:lock:{company_id}:{source.key}"
                         src_acquired = await redis_client.set(source_lock, token, nx=True, ex=240)
                         if not src_acquired:
@@ -128,8 +131,6 @@ async def _run_live_ingestion(company_id=None) -> dict:
                                 - timedelta(minutes=settings.live_overlap_minutes),
                             )
                         await db.commit()
-                        if await redis_client.exists(f"nova:archive:pause:{source.source_type}"):
-                            continue
                         src_results = await run_sources(
                             db=db,
                             sources=[source],
@@ -144,6 +145,12 @@ async def _run_live_ingestion(company_id=None) -> dict:
                         )
                         src_res = src_results[0]
                         results.append(src_res)
+                        if (
+                            source.source_type == "gdelt"
+                            and "rate limit"
+                            in str(src_res.error or getattr(src_res, "warning", "")).lower()
+                        ):
+                            await redis_client.set(pause, token, nx=True, ex=600)
 
                         if src_res.error:
                             cp.last_error = src_res.error
@@ -153,6 +160,9 @@ async def _run_live_ingestion(company_id=None) -> dict:
                             cp.last_success_at = now
                             cp.last_error = None
                         await db.commit()
+                        # Do not keep one provider blocked during unrelated requests.
+                        await _release_owned_lock(redis_client, source_lock, token)
+                        acquired_source_locks.remove(source_lock)
 
                 inserted_article_ids = [
                     article_id for result in results for article_id in result.inserted_article_ids
@@ -233,6 +243,9 @@ async def _companies():
 
 
 async def _dispatch_processing(db, cid):
+    # Serialize reservations for one company across simultaneous watchdogs.
+    if not await db.scalar(text("SELECT pg_try_advisory_xact_lock(88713,:cid)"), {"cid": cid}):
+        return
     # Leave live work alone for its normal retry window. Only enqueue owned, incomplete records.
     await db.execute(
         text("""INSERT INTO recovery_processing(article_id,company_id,day,archive)
@@ -240,18 +253,28 @@ async def _dispatch_processing(db, cid):
         FROM articles a WHERE a.company_id=:cid AND a.collected_at < now()-interval '1 hour'
           AND a.extraction_status IN ('pending','failed','success')
           AND NOT EXISTS (SELECT 1 FROM recovery_processing p WHERE p.article_id=a.id)
-          AND NOT EXISTS (SELECT 1 FROM risk_assessments r WHERE r.article_id=a.id AND r.company_id=:cid)
+          AND NOT EXISTS (SELECT 1 FROM risk_insights r WHERE r.article_id=a.id AND r.company_id=:cid)
         ORDER BY a.collected_at,a.id LIMIT 200 ON CONFLICT DO NOTHING"""),
         {"cid": cid},
     )
     rows = (
         (
             await db.execute(
-                text("""WITH due AS (
-            SELECT article_id FROM recovery_processing WHERE company_id=:cid AND finished IS NULL
-            AND stage!='exhausted' AND next_attempt<=now() ORDER BY next_attempt,article_id
+                text("""WITH ranked AS (
+            SELECT article_id,archive,row_number() OVER
+              (PARTITION BY archive ORDER BY
+                CASE WHEN stage IN ('extracting','intelligence','queued') THEN 0
+                     WHEN stage='retry' THEN 1 ELSE 2 END,
+                next_attempt,article_id) AS position
+            FROM recovery_processing WHERE company_id=:cid AND finished IS NULL
+            AND stage!='exhausted' AND next_attempt<=now()
+        ), due AS (
+            SELECT p.article_id FROM recovery_processing p JOIN ranked r USING(article_id)
+            ORDER BY r.position, (r.archive IS NOT DISTINCT FROM (
+                SELECT archive FROM recovery_processing WHERE company_id=:cid AND dispatched_at IS NOT NULL
+                ORDER BY dispatched_at DESC,article_id DESC LIMIT 1)),p.article_id
             LIMIT (SELECT greatest(0,CAST(:capacity AS integer)-count(*)) FROM recovery_processing WHERE company_id=:cid
-                AND finished IS NULL AND stage IN ('queued','extracting','intelligence') AND next_attempt>now()) FOR UPDATE SKIP LOCKED)
+                AND finished IS NULL AND stage IN ('queued','extracting','intelligence') AND next_attempt>now()) FOR UPDATE OF p SKIP LOCKED)
         UPDATE recovery_processing SET stage='queued',dispatched_at=now(),next_attempt=now()+interval '15 minutes'
         WHERE article_id IN (SELECT article_id FROM due) RETURNING article_id"""),
                 {"cid": cid, "capacity": max(1, min(12, settings.recovery_dispatch_limit))},

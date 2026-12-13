@@ -59,6 +59,7 @@ async def authorize(request: Request, db: AsyncSession = Depends(get_db)) -> Non
     if scheme.lower() != "bearer" or not token or len(token) > 16384:
         raise HTTPException(401, "Authentication required.", headers={"WWW-Authenticate": "Bearer"})
     claims = await run_in_threadpool(verify_access_token, token)
+    request.state.actor = claims.get("sub")
     if operation in {
         ("app.api.v1.dashboard", "read_dashboard_companies"),
         ("app.api.v1.companies", "list_companies_endpoint"),

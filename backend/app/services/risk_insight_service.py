@@ -1,4 +1,4 @@
-﻿import json
+import json
 from dataclasses import dataclass
 
 from app.llm.factory import get_llm_provider
@@ -34,6 +34,7 @@ async def generate_risk_insight(
     article_id: int,
     company_id: int,
     provider=None,
+    resume=False,
 ) -> RiskInsightServiceResult:
     triage = await get_article_triage(
         db,
@@ -43,15 +44,16 @@ async def generate_risk_insight(
 
     if triage is None:
         raise StoredTriageNotFoundError(
-            "Stored triage result not found for "
-            f"article {article_id} and company {company_id}."
+            "Stored triage result not found for " f"article {article_id} and company {company_id}."
         )
 
-    assessment = await assess_article_risk(
-        db,
-        article_id=article_id,
-        company_id=company_id,
-    )
+    assessment = None
+    if resume:
+        from app.services.risk_assessment_service import restore_assessment
+
+        assessment = await restore_assessment(db, triage)
+    if assessment is None:
+        assessment = await assess_article_risk(db, article_id=article_id, company_id=company_id)
 
     prompt = build_risk_insight_prompt(
         triage=triage,
@@ -62,30 +64,18 @@ async def generate_risk_insight(
 
     result = await llm.generate(
         prompt,
-        response_format=(
-            RiskInsightResult.model_json_schema()
-        ),
+        response_format=(RiskInsightResult.model_json_schema()),
     )
 
     try:
         payload = json.loads(result.text)
     except json.JSONDecodeError as exc:
-        raise ValueError(
-            "Insight agent returned invalid JSON."
-        ) from exc
+        raise ValueError("Insight agent returned invalid JSON.") from exc
 
-    insight = RiskInsightResult.model_validate(
-        payload
-    )
+    insight = RiskInsightResult.model_validate(payload)
 
-    if (
-        insight.attention_level
-        != assessment.risk.risk_level
-    ):
-        raise ValueError(
-            "Insight attention level does not match "
-            "the deterministic risk level."
-        )
+    if insight.attention_level != assessment.risk.risk_level:
+        raise ValueError("Insight attention level does not match " "the deterministic risk level.")
 
     service_result = RiskInsightServiceResult(
         article_id=article_id,

@@ -481,6 +481,7 @@ async def get_coverage_summary(db, *, company_id, now=None, details=False):
         **counts,
         **dict(stats),
         "attempted": len(attempted),
+        "attempted_retrying": sum(day_status(states[day]) == "retry_pending" for day in attempted),
         "outcomes": len(outcomes),
         "is_catching_up": gaps,
         "activity": activity,

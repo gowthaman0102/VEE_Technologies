@@ -1,5 +1,11 @@
 # Local OpenAI recovery on 13 December 2026
 
+## Approved policy and recovery follow-up
+
+The approved OpenAI thresholds 40/65/85 apply to new assessments. Existing decisions and generated reports were preserved. At 23:43 IST, High reached 416 and Critical remained 129. [Risk verification](RISK-RECLASSIFICATION-VERIFICATION.md) documents the six new High records. The [latest calendar](HISTORICAL-RECOVERY-FINAL-STATUS.md) and [processing results](PROCESSING-BACKLOG-OPTIMIZATION.md) supersede the snapshots below. There were 42 attempts across 86 closed dates, zero certified, 1,070 archive admissions, 79 archive completions and 2,156 combined unfinished jobs. [Regression results](AUTOMATED-TEST-RESULTS.md) include 560 backend passes. Apply migration ab63c81dd721 after backup. The feature branch remains pending client acceptance.
+
+## Earlier snapshot
+
 At 15:25 IST workers were stopped with no progress in the preceding hour. The old five-minute cadence offered 0.2 scheduled checks per minute. Worker readiness at 15:29:25.575 preceded the first coordinator receipt by 6 ms and first window delivery by 699 ms. A replacement worker became ready at 15:44:00.064 and received startup catch-up 401 ms later. These intervals start at worker readiness. The API had started earlier.
 
 At 15:51:02, after 21.6 minutes with live polling, browser tests and processing, successful pages increased from 12 to 27, about 0.69 pages/minute. The starting count is reconstructed from earlier successful searches. Closed dates attempted rose from 11 to 19. Archive candidates rose from 470 to 892, stores from 361 to 483 (5.65/minute), duplicates from 1 to 178 and rejections from 108 to 231. Variants can return the same candidate. Date certification stayed at zero.

@@ -1,5 +1,11 @@
 # 13 December 2026 implementation review
 
+## Approved policy and recovery follow-up
+
+The approved OpenAI thresholds 40/65/85 apply to new assessments. Existing decisions and generated reports were preserved. At 23:43 IST, High reached 416 and Critical remained 129. [Risk verification](RISK-RECLASSIFICATION-VERIFICATION.md) documents the six new High records. The [latest calendar](HISTORICAL-RECOVERY-FINAL-STATUS.md) and [processing results](PROCESSING-BACKLOG-OPTIMIZATION.md) supersede the snapshots below. There were 42 attempts across 86 closed dates, zero certified, 1,070 archive admissions, 79 archive completions and 2,156 combined unfinished jobs. [Regression results](AUTOMATED-TEST-RESULTS.md) include 560 backend passes. Apply migration ab63c81dd721 after backup. The feature branch remains pending client acceptance.
+
+## Earlier snapshot
+
 **Local implementation verified with incomplete archive and processing coverage. Client release remains blocked.**
 
 [Cursor evidence](GLOBAL-CURSOR-ILLUMINATION-VERIFICATION.md) and [card checks](KPI-CURSOR-VERIFICATION.md) cover eight routes and six modules with visible spotlights. [Regression results](AUTOMATED-TEST-RESULTS.md) include 542 backend tests. [Accessibility](ACCESSIBILITY-VERIFICATION.md) and [security](SECURITY-REGRESSION.md) retain external acceptance limits.

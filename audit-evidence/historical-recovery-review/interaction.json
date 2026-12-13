@@ -7,7 +7,7 @@
     "restored": true,
     "crosshair": true,
     "updating": true,
-    "updated": true,
+    "updated": false,
     "delays": [
       "0s",
       "0s",
@@ -39,7 +39,7 @@
       "volume-line draw-tether"
     ],
     "sources": [],
-    "cls": 0.0028,
+    "cls": 0.0013,
     "overflow": 0
   },
   "1440/immersive/intelligence": {
@@ -78,8 +78,40 @@
       "nova-reader nova-in",
       "nova-reader-backdrop nova-fade"
     ],
-    "sources": [],
-    "cls": 0.0011,
+    "sources": [
+      {
+        "score": 0.0283,
+        "ms": 6474,
+        "nodes": [
+          [
+            "DIV",
+            "nova-article",
+            119
+          ],
+          [
+            "DIV",
+            "nova-article",
+            119
+          ],
+          [
+            "DIV",
+            "nova-article",
+            119
+          ],
+          [
+            "DIV",
+            "nova-article",
+            65
+          ],
+          [
+            "DIV",
+            "flex",
+            -20
+          ]
+        ]
+      }
+    ],
+    "cls": 0.0295,
     "overflow": 0
   },
   "1440/immersive/risk": {
@@ -94,7 +126,7 @@
       "timeline-event nova-in"
     ],
     "sources": [],
-    "cls": 0.001,
+    "cls": 0.0012,
     "overflow": 0
   },
   "1440/immersive/reports": {
@@ -193,7 +225,7 @@
       "nova-nav nova-marker"
     ],
     "sources": [],
-    "cls": 0.0008,
+    "cls": 0.0001,
     "overflow": 0
   },
   "1440/immersive/companies": {
@@ -214,7 +246,7 @@
       "nova-popup nova-in"
     ],
     "sources": [],
-    "cls": 0.0013,
+    "cls": 0.001,
     "overflow": 0
   },
   "360/immersive/": {
@@ -223,7 +255,7 @@
     "restored": true,
     "crosshair": true,
     "updating": true,
-    "updated": true,
+    "updated": false,
     "delays": [
       "0s",
       "0s",
@@ -251,7 +283,7 @@
       "volume-line draw-tether"
     ],
     "sources": [],
-    "cls": 0.0035,
+    "cls": 0,
     "overflow": 0
   },
   "360/immersive/intelligence": {
@@ -269,7 +301,7 @@
       "nova-reader-backdrop nova-fade"
     ],
     "sources": [],
-    "cls": 0.0002,
+    "cls": 0.0001,
     "overflow": 0
   },
   "360/immersive/risk": {
@@ -283,7 +315,7 @@
       "timeline-event nova-in"
     ],
     "sources": [],
-    "cls": 0.0003,
+    "cls": 0.0002,
     "overflow": 0
   },
   "360/immersive/reports": {
@@ -307,7 +339,7 @@
       "xlsx nova-in"
     ],
     "sources": [],
-    "cls": 0.0002,
+    "cls": 0.0001,
     "overflow": 0
   },
   "360/immersive/watchlist": {
@@ -422,7 +454,7 @@
       "nova-spotlight outline-color"
     ],
     "sources": [],
-    "cls": 0.0019,
+    "cls": 0.0003,
     "overflow": 0
   },
   "1440/reduce/intelligence": {
@@ -453,8 +485,40 @@
       "nova-card.intel-feature.nova-spotlight outline-width",
       "nova-nav background-color"
     ],
-    "sources": [],
-    "cls": 0.0016,
+    "sources": [
+      {
+        "score": 0.0288,
+        "ms": 9092,
+        "nodes": [
+          [
+            "DIV",
+            "nova-article",
+            119
+          ],
+          [
+            "DIV",
+            "nova-article",
+            119
+          ],
+          [
+            "DIV",
+            "nova-article",
+            119
+          ],
+          [
+            "DIV",
+            "nova-article",
+            97
+          ],
+          [
+            "DIV",
+            "flex",
+            -20
+          ]
+        ]
+      }
+    ],
+    "cls": 0.0293,
     "overflow": 0
   },
   "1440/reduce/risk": {
@@ -466,7 +530,7 @@
       "nova-range outline-width"
     ],
     "sources": [],
-    "cls": 0.0015,
+    "cls": 0.0046,
     "overflow": 0
   },
   "1440/reduce/reports": {
@@ -481,7 +545,7 @@
       "nova-button outline-width"
     ],
     "sources": [],
-    "cls": 0.0013,
+    "cls": 0.0008,
     "overflow": 0
   },
   "1440/reduce/watchlist": {
@@ -516,7 +580,7 @@
       "nova-switch transform"
     ],
     "sources": [],
-    "cls": 0.0013,
+    "cls": 0.0008,
     "overflow": 0
   },
   "1440/reduce/analytics": {
@@ -530,7 +594,7 @@
       "nova-preset outline-width"
     ],
     "sources": [],
-    "cls": 0.0015,
+    "cls": 0.001,
     "overflow": 0
   },
   "1440/reduce/search": {
@@ -550,7 +614,7 @@
       "nova-mode outline-width"
     ],
     "sources": [],
-    "cls": 0.0013,
+    "cls": 0.0008,
     "overflow": 0
   },
   "1440/reduce/companies": {
@@ -567,7 +631,7 @@
       "lucide-triangle-alert.lucide-alert-triangle pulse"
     ],
     "sources": [],
-    "cls": 0.0017,
+    "cls": 0.0008,
     "overflow": 0
   },
   "360/reduce/": {
@@ -598,7 +662,7 @@
       "nova-spotlight outline-color"
     ],
     "sources": [],
-    "cls": 0.0039,
+    "cls": 0.003,
     "overflow": 0
   },
   "360/reduce/intelligence": {
@@ -617,8 +681,20 @@
       "nova-card.intel-feature.nova-spotlight outline-offset",
       "nova-card.intel-feature.nova-spotlight outline-width"
     ],
-    "sources": [],
-    "cls": 0.0001,
+    "sources": [
+      {
+        "score": 0.0332,
+        "ms": 4435,
+        "nodes": [
+          [
+            "DIV",
+            "nova-article",
+            -772
+          ]
+        ]
+      }
+    ],
+    "cls": 0.0334,
     "overflow": 0
   },
   "360/reduce/risk": {

@@ -85,3 +85,23 @@ def test_coverage_requires_exactly_one_authorized_company(tenant,path):
 def test_viewer_cannot_queue_recovery(tenant):
     client,headers,_=tenant
     assert client.post("/api/v1/ingestion/catch-up?company_id=7",headers=headers,json={}).status_code==403
+
+
+def test_risk_policy_write_boundaries_and_actor(tenant, monkeypatch):
+    from app.api.v1 import companies
+    from fastapi import HTTPException
+    client, headers, db = tenant
+    url = "/api/v1/companies/7/configuration"
+    save = AsyncMock(side_effect=HTTPException(status_code=409, detail="fixture"))
+    monkeypatch.setattr(companies, "update_client_config", save)
+    monkeypatch.setattr(access, "verify_access_token", lambda _: {
+        "sub": "test-editor", "company_ids": [7], "roles": ["editor"]})
+    valid = dict(medium_threshold=40, high_threshold=65, critical_threshold=85)
+    for invalid in [dict(valid, critical_threshold=93),dict(valid,medium_threshold=17),
+                    dict(valid,high_threshold=85),{"critical_threshold":85}]:
+        assert client.put(url,headers=headers,json={"risk":invalid}).status_code == 422
+    assert client.put("/api/v1/companies/8/configuration",headers=headers,json={"risk":valid}).status_code==403
+    save.assert_not_awaited()
+    assert client.put(url,headers=headers,json={"risk":valid}).status_code == 409
+    assert save.await_args.kwargs["actor"] == "test-editor"
+    db.commit.assert_not_awaited()

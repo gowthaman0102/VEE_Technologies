@@ -1,5 +1,9 @@
 # Prepare tenant-scoped media intelligence for client acceptance
 
+## Approved policy and recovery follow-up
+
+The approved OpenAI thresholds 40/65/85 apply to new assessments. Existing decisions and generated reports were preserved. At 23:43 IST, High reached 416 and Critical remained 129. [Risk verification](../historical-recovery-review/RISK-RECLASSIFICATION-VERIFICATION.md) documents the six new High records. The [latest calendar](../historical-recovery-review/HISTORICAL-RECOVERY-FINAL-STATUS.md) and [processing results](../historical-recovery-review/PROCESSING-BACKLOG-OPTIMIZATION.md) supersede the snapshots below. There were 42 attempts across 86 closed dates, zero certified, 1,070 archive admissions, 79 archive completions and 2,156 combined unfinished jobs. [Regression results](../historical-recovery-review/AUTOMATED-TEST-RESULTS.md) include 560 backend passes. Apply migration ab63c81dd721 after backup. The feature branch remains pending client acceptance.
+
 ## 13 December 2026 follow-up
 
 The [implementation review](../historical-recovery-review/FINAL-IMPLEMENTATION-RESULTS.md) supersedes earlier results. Back up PostgreSQL, apply Alembic head f8934c268bed and restart live, recovery, backfill and Beat processes. Reinstall per-user monitoring tasks where applicable. The [browser evidence](../historical-recovery-review/GLOBAL-CURSOR-ILLUMINATION-VERIFICATION.md) includes a masked Chrome recording.

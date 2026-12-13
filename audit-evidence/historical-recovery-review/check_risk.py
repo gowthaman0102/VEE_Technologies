@@ -48,6 +48,51 @@ async def check():
 
         base = await counts(cid)
         foreign = await counts(other)
+        from app.services.client_configuration_service import update_client_config, get_client_config
+        from app.schemas.client_configuration import ClientConfigurationUpdate
+
+        old = (await get_client_config(db, cid)).risk.model_dump()
+        policy = dict(medium_threshold=40, high_threshold=65, critical_threshold=80)
+        if policy == old:
+            policy["critical_threshold"] = 85
+        updated = await update_client_config(
+            db, cid, ClientConfigurationUpdate(risk=policy), actor="fixture"
+        )
+        assert updated.risk.model_dump() == policy
+        audit = (
+            await db.execute(
+                text("""select previous_policy,new_policy,actor from risk_policy_audit
+            where company_id=:cid order by id desc limit 1"""),
+                dict(cid=cid),
+            )
+        ).one()
+        assert tuple(audit) == (old, policy, "fixture")
+        assert await counts(cid) == base and await counts(other) == foreign
+        assert risk_level_from_score(64, updated.risk) == "medium"
+        assert risk_level_from_score(65, updated.risk) == "high"
+        assert risk_level_from_score(85, updated.risk) == "critical"
+        # Commit failures must not publish the new policy or leave a phantom audit row.
+        from sqlalchemy.exc import SQLAlchemyError
+
+        with patch.object(db, "commit", AsyncMock(side_effect=SQLAlchemyError("controlled failure"))):
+            try:
+                await update_client_config(
+                    db,
+                    cid,
+                    ClientConfigurationUpdate(risk=dict(policy, medium_threshold=41)),
+                    actor="rollback",
+                )
+            except SQLAlchemyError:
+                await db.rollback()
+            else:
+                raise AssertionError("expected rollback")
+        assert (await get_client_config(db, cid)).risk.model_dump() == policy
+        assert not await db.scalar(
+            text("select count(*) from risk_policy_audit where actor='rollback'")
+        )
+        print(
+            "PASS persisted policy audit rollback prospective classification unchanged historical totals"
+        )
         template = await db.scalar(select(RiskAssessment).filter_by(company_id=cid).limit(1))
         triage = await db.get(ArticleTriage, template.triage_id)
         when = datetime.now(timezone.utc) - timedelta(days=30)
@@ -87,6 +132,55 @@ async def check():
             previous = version
             assert not (await save_collected_article(db, item, company_id=cid))[1]
             assert await counts(cid) == expected
+        from app.services.risk_assessment_service import restore_assessment
+
+        saved = await restore_assessment(db, fresh)
+        assert saved.risk.risk_score == 70 and saved.risk.risk_level == "high"
+        # A completed article with an interrupted outbox acknowledgement needs no new inference.
+        from app.tasks import intelligence_tasks as tasks
+
+        done = await db.scalar(
+            text("""select article_id from recovery_processing where company_id=:cid
+            and stage='complete' order by article_id limit 1"""),
+            dict(cid=cid),
+        )
+        assert done
+        await db.execute(
+            text("update recovery_processing set stage='queued',finished=NULL where article_id=:id"),
+            dict(id=done),
+        )
+        await db.commit()
+        with patch.object(
+            tasks, "triage_article", AsyncMock(side_effect=AssertionError())
+        ), patch.object(
+            tasks, "generate_risk_insight", AsyncMock(side_effect=AssertionError())
+        ), patch.object(
+            tasks, "analyze_article_sentiment", AsyncMock(side_effect=AssertionError())
+        ), patch.object(
+            tasks, "analyze_article_business_impact", AsyncMock(side_effect=AssertionError())
+        ):
+            assert (await _resume_recovery(done, cid))["status"] == "resumed"
+            assert (await _resume_recovery(done, cid))["status"] == "stale"
+        print("PASS interrupted acknowledgement resumed without model calls")
+        from app.tasks.ingestion_tasks import _dispatch_processing,celery_app
+        from app.core.config import settings
+        # An expired delivery should not wait behind the entire never-started backlog.
+        await db.execute(text("""UPDATE recovery_processing SET stage='pending',
+            next_attempt=now()-interval '1 day' WHERE company_id=:cid and finished is null"""),dict(cid=cid))
+        interrupted=await db.scalar(text("""SELECT article_id FROM recovery_processing WHERE
+            company_id=:cid and archive and finished is null ORDER BY article_id DESC LIMIT 1"""),dict(cid=cid))
+        assert interrupted
+        await db.execute(text("""UPDATE recovery_processing SET stage='intelligence',
+            next_attempt=now()-interval '1 minute' WHERE article_id=:id"""),dict(id=interrupted))
+        await db.commit()
+        with patch.object(celery_app,"send_task") as send, patch.object(settings,"recovery_dispatch_limit",2):
+            await _dispatch_processing(db,cid)
+            await _dispatch_processing(db,cid)
+            sent=[call.kwargs["args"][0] for call in send.call_args_list]
+            assert len(sent)==2 and interrupted in sent
+            assert await db.scalar(text("""SELECT count(distinct archive) FROM recovery_processing
+                WHERE article_id=ANY(:ids)"""),dict(ids=sent))==2
+        print("PASS interrupted delivery priority and bounded fair admission")
         print(
             "PASS timeout retry duplicate historical date tenant isolation four levels reclassification live version"
         )

@@ -12,7 +12,7 @@
     0,
     0
   ],
-  "queueDrainSeconds": 6.571,
+  "queueDrainSeconds": 11.67,
   "duplicateBatchSubmissionsBlocked": 2,
   "attempts": {
     "451ThenAccepted": 2,

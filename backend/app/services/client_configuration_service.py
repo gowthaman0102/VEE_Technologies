@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from sqlalchemy import select
+import json
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.company import Company
@@ -12,6 +13,7 @@ from app.schemas.client_configuration import (
     ClientConfiguration,
     FeatureConfiguration,
     ReportConfiguration,
+    StoredRiskConfiguration,
     RiskConfiguration,
     SourceConfiguration,
 )
@@ -28,9 +30,7 @@ async def get_client_config(
 
     context = await get_company_context(db, company_id)
     row = await db.scalar(
-        select(CompanyConfiguration).where(
-            CompanyConfiguration.company_id == company_id
-        )
+        select(CompanyConfiguration).where(CompanyConfiguration.company_id == company_id)
     )
 
     return ClientConfiguration(
@@ -46,7 +46,7 @@ async def get_client_config(
         geographies=[item.geography for item in context["geographies"]],
         regulators=[item.regulator for item in context["regulators"]],
         sources=SourceConfiguration.model_validate(row.sources if row and row.sources else {}),
-        risk=RiskConfiguration.model_validate(row.risk if row and row.risk else {}),
+        risk=StoredRiskConfiguration.model_validate(row.risk if row and row.risk else {}),
         alerts=AlertConfiguration.model_validate(row.alerts if row and row.alerts else {}),
         reports=ReportConfiguration.model_validate(row.reports if row and row.reports else {}),
         features=FeatureConfiguration.model_validate(row.features if row and row.features else {}),
@@ -58,19 +58,35 @@ async def update_client_config(
     db: AsyncSession,
     company_id: int,
     data: ClientConfigurationUpdate,
+    *,
+    actor: str,
 ) -> ClientConfiguration:
-    company = await db.scalar(select(Company).where(Company.id == company_id))
+    company = await db.scalar(select(Company).where(Company.id == company_id).with_for_update())
     if company is None:
         raise ValueError(f"company {company_id} does not exist")
 
     row = await db.scalar(
-        select(CompanyConfiguration).where(
-            CompanyConfiguration.company_id == company_id
-        )
+        select(CompanyConfiguration).where(CompanyConfiguration.company_id == company_id)
     )
     if row is None:
         row = CompanyConfiguration(company_id=company_id)
         db.add(row)
+
+    if data.risk is not None:
+        previous = StoredRiskConfiguration.model_validate(row.risk or {}).model_dump()
+        current = RiskConfiguration.model_validate(data.risk.model_dump()).model_dump()
+        if previous != current or row.risk is None:
+            await db.execute(
+                text("""INSERT INTO risk_policy_audit
+                (company_id, actor, previous_policy, new_policy)
+                VALUES (:cid,:actor,CAST(:previous AS jsonb),CAST(:current AS jsonb))"""),
+                dict(
+                    cid=company_id,
+                    actor=actor,
+                    previous=json.dumps(previous),
+                    current=json.dumps(current),
+                ),
+            )
 
     for section in ("sources", "risk", "alerts", "reports", "features", "branding"):
         value = getattr(data, section)

@@ -2,74 +2,74 @@
   "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
   "logicalCPUs": 16,
   "ramGiB": 15.6,
-  "peakSampledRSSMiB": 632.0,
+  "peakSampledRSSMiB": 632.2,
   "maxConnections": 5,
   "initialArticles": 2005,
   "concurrency": 4,
-  "operationsPerSecond": 17.69,
+  "operationsPerSecond": 7.43,
   "overallMs": {
     "samples": 96,
     "errors": 0,
-    "p50": 104.0,
-    "p95": 831.95,
-    "p99": 1217.24
+    "p50": 218.58,
+    "p95": 1706.14,
+    "p99": 2880.8
   },
   "byRouteMs": {
     "dashboard/overview": {
       "samples": 12,
       "errors": 0,
-      "p50": 44.84,
-      "p95": 379.43,
-      "p99": 379.43
+      "p50": 85.56,
+      "p95": 275.14,
+      "p99": 275.14
     },
     "dashboard/intelligence": {
       "samples": 12,
       "errors": 0,
-      "p50": 28.64,
-      "p95": 303.37,
-      "p99": 303.37
+      "p50": 77.76,
+      "p95": 590.3,
+      "p99": 590.3
     },
     "analytics/overview": {
       "samples": 12,
       "errors": 0,
-      "p50": 182.93,
-      "p95": 366.61,
-      "p99": 366.61
+      "p50": 523.7,
+      "p95": 948.6,
+      "p99": 948.6
     },
     "companies/active": {
       "samples": 12,
       "errors": 0,
-      "p50": 34.09,
-      "p95": 338.67,
-      "p99": 338.67
+      "p50": 74.47,
+      "p95": 533.3,
+      "p99": 533.3
     },
     "analytics/risk/trend": {
       "samples": 12,
       "errors": 0,
-      "p50": 22.45,
-      "p95": 215.23,
-      "p99": 215.23
+      "p50": 53.37,
+      "p95": 497.99,
+      "p99": 497.99
     },
     "semantic-search": {
       "samples": 12,
       "errors": 0,
-      "p50": 109.56,
-      "p95": 429.82,
-      "p99": 429.82
+      "p50": 1009.73,
+      "p95": 2880.8,
+      "p99": 2880.8
     },
     "ingestion": {
       "samples": 12,
       "errors": 0,
-      "p50": 23.52,
-      "p95": 250.06,
-      "p99": 250.06
+      "p50": 61.87,
+      "p95": 692.1,
+      "p99": 692.1
     },
     "reports/generate": {
       "samples": 12,
       "errors": 0,
-      "p50": 819.43,
-      "p95": 1217.24,
-      "p99": 1217.24
+      "p50": 1327.74,
+      "p95": 2264.11,
+      "p99": 2264.11
     }
   }
 }

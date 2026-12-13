@@ -11,7 +11,7 @@
     "reduce": {
       "changed": false,
       "animation": "none",
-      "frameMedianMs": 7
+      "frameMedianMs": 6.9
     }
   },
   {
@@ -25,7 +25,7 @@
     "reduce": {
       "changed": false,
       "animation": "none",
-      "frameMedianMs": 6.9
+      "frameMedianMs": 7
     }
   },
   {
@@ -34,7 +34,7 @@
     "immersive": {
       "changed": true,
       "animation": "signal-travel",
-      "frameMedianMs": 7
+      "frameMedianMs": 6.9
     },
     "reduce": {
       "changed": false,
@@ -62,12 +62,12 @@
     "immersive": {
       "changed": true,
       "animation": "signal-travel",
-      "frameMedianMs": 6.9
+      "frameMedianMs": 20.7
     },
     "reduce": {
       "changed": false,
       "animation": "none",
-      "frameMedianMs": 7
+      "frameMedianMs": 6.9
     }
   },
   {
@@ -81,7 +81,7 @@
     "reduce": {
       "changed": false,
       "animation": "none",
-      "frameMedianMs": 7
+      "frameMedianMs": 6.9
     }
   },
   {
@@ -90,7 +90,7 @@
     "immersive": {
       "changed": true,
       "animation": "signal-travel",
-      "frameMedianMs": 6.8
+      "frameMedianMs": 7
     },
     "reduce": {
       "changed": false,
@@ -104,12 +104,12 @@
     "immersive": {
       "changed": true,
       "animation": "signal-travel",
-      "frameMedianMs": 6.9
+      "frameMedianMs": 6.8
     },
     "reduce": {
       "changed": false,
       "animation": "none",
-      "frameMedianMs": 6.9
+      "frameMedianMs": 7
     }
   },
   {
@@ -124,7 +124,7 @@
     "reduce": {
       "changed": false,
       "animation": "none",
-      "frameMedianMs": 7
+      "frameMedianMs": 6.9
     }
   },
   {
@@ -147,12 +147,12 @@
     "immersive": {
       "changed": true,
       "animation": "signal-travel",
-      "frameMedianMs": 7
+      "frameMedianMs": 6.9
     },
     "reduce": {
       "changed": false,
       "animation": "none",
-      "frameMedianMs": 6.9
+      "frameMedianMs": 7.4
     }
   },
   {
@@ -161,12 +161,12 @@
     "immersive": {
       "changed": true,
       "animation": "signal-travel",
-      "frameMedianMs": 6.9
+      "frameMedianMs": 7
     },
     "reduce": {
       "changed": false,
       "animation": "none",
-      "frameMedianMs": 7
+      "frameMedianMs": 6.9
     }
   },
   {
@@ -175,7 +175,7 @@
     "immersive": {
       "changed": true,
       "animation": "signal-travel",
-      "frameMedianMs": 6.5
+      "frameMedianMs": 7.1
     },
     "reduce": {
       "changed": false,
@@ -194,7 +194,7 @@
     "reduce": {
       "changed": false,
       "animation": "none",
-      "frameMedianMs": 7
+      "frameMedianMs": 6.9
     }
   },
   {
@@ -203,12 +203,12 @@
     "immersive": {
       "changed": true,
       "animation": "signal-travel",
-      "frameMedianMs": 6.6
+      "frameMedianMs": 8.7
     },
     "reduce": {
       "changed": false,
       "animation": "none",
-      "frameMedianMs": 7
+      "frameMedianMs": 6.9
     }
   },
   {
@@ -217,7 +217,7 @@
     "immersive": {
       "changed": true,
       "animation": "signal-travel",
-      "frameMedianMs": 6.9
+      "frameMedianMs": 7
     },
     "reduce": {
       "changed": false,

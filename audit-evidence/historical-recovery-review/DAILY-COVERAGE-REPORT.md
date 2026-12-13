@@ -1,5 +1,11 @@
 # Daily coverage for OpenAI
 
+## Approved policy and recovery follow-up
+
+The approved OpenAI thresholds 40/65/85 apply to new assessments. Existing decisions and generated reports were preserved. At 23:43 IST, High reached 416 and Critical remained 129. [Risk verification](RISK-RECLASSIFICATION-VERIFICATION.md) documents the six new High records. The [latest calendar](HISTORICAL-RECOVERY-FINAL-STATUS.md) and [processing results](PROCESSING-BACKLOG-OPTIMIZATION.md) supersede the snapshots below. There were 42 attempts across 86 closed dates, zero certified, 1,070 archive admissions, 79 archive completions and 2,156 combined unfinished jobs. [Regression results](AUTOMATED-TEST-RESULTS.md) include 560 backend passes. Apply migration ab63c81dd721 after backup. The feature branch remains pending client acceptance.
+
+## Earlier snapshot
+
 UTC snapshot on 13 December 2026. The open day is excluded from date totals. Counts include the open day. Processing also includes prior work.
 Each row shows Google News RSS. GDELT is unavailable for publication coverage on every row because its index time cannot establish publication. NewsAPI was disabled.
 Existing counts exclude this recovery run. Finished counts use the processing outbox. Pending days have no successful search yet. Partial means the RSS response cannot prove completeness.

@@ -1,4 +1,4 @@
-﻿from dataclasses import dataclass
+from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -39,6 +39,7 @@ class RiskAssessmentResult:
     monitoring_priority: MonitoringPriorityResult
     risk: RiskCalculation
     escalation: EscalationDecision
+    policy_snapshot: dict | None = None
 
 
 async def assess_article_risk(
@@ -55,8 +56,7 @@ async def assess_article_risk(
 
     if triage is None:
         raise StoredTriageNotFoundError(
-            "Stored triage result not found for "
-            f"article {article_id} and company {company_id}."
+            "Stored triage result not found for " f"article {article_id} and company {company_id}."
         )
 
     priority = await resolve_monitoring_priority(
@@ -74,20 +74,12 @@ async def assess_article_risk(
         topic_priority=priority.priority,
         urgency=triage.urgency,
         confidence=triage.confidence,
-        risk_configuration=(
-            client_config.risk
-            if client_config is not None
-            else None
-        ),
+        risk_configuration=(client_config.risk if client_config is not None else None),
     )
 
     escalation = decide_escalation(
         risk_level=risk.risk_level,
-        configuration=(
-            client_config.alerts
-            if client_config is not None
-            else None
-        ),
+        configuration=(client_config.alerts if client_config is not None else None),
     )
 
     assessment = RiskAssessmentResult(
@@ -101,6 +93,7 @@ async def assess_article_risk(
         monitoring_priority=priority,
         risk=risk,
         escalation=escalation,
+        policy_snapshot=client_config.risk.model_dump() if client_config else None,
     )
 
     await save_risk_assessment(
@@ -109,3 +102,53 @@ async def assess_article_risk(
     )
 
     return assessment
+
+
+async def restore_assessment(db, triage):
+    """Explain a saved assessment under its original classification after an interruption."""
+    from sqlalchemy import select
+    from dataclasses import replace
+    from app.models.risk_assessment import RiskAssessment
+
+    row = await db.scalar(
+        select(RiskAssessment).filter_by(
+            article_id=triage.article_id, company_id=triage.company_id, triage_id=triage.id
+        )
+    )
+    if row is None:
+        return None
+    inputs = calculate_risk(
+        event_type=row.event_type,
+        topic_priority=row.topic_priority,
+        urgency=row.urgency,
+        confidence=row.confidence,
+    )
+    return RiskAssessmentResult(
+        triage_id=triage.id,
+        article_id=row.article_id,
+        company_id=row.company_id,
+        company_name=triage.company_name,
+        event_type=row.event_type,
+        urgency=row.urgency,
+        confidence=row.confidence,
+        policy_snapshot=row.policy_snapshot,
+        monitoring_priority=MonitoringPriorityResult(
+            row.company_id,
+            row.event_type,
+            row.monitoring_topic,
+            row.topic_priority,
+            row.priority_source,
+        ),
+        risk=replace(
+            inputs,
+            risk_level=row.risk_level,
+            risk_score=row.risk_score,
+            monitoring_topic=row.monitoring_topic,
+        ),
+        escalation=EscalationDecision(
+            row.risk_level,
+            row.escalation_action,
+            row.requires_human_review,
+            row.requires_immediate_alert,
+        ),
+    )

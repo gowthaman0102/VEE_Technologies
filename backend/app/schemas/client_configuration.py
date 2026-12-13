@@ -35,16 +35,25 @@ class SourceConfiguration(BaseModel):
     excluded_sources: list[str] = Field(default_factory=list)
 
 
-class RiskConfiguration(BaseModel):
+class StoredRiskConfiguration(BaseModel):
+    """Read legacy policies without modifying the historical business settings."""
     medium_threshold: int = Field(default=40, ge=0, le=100)
     high_threshold: int = Field(default=60, ge=0, le=100)
     critical_threshold: int = Field(default=80, ge=0, le=100)
 
     @model_validator(mode="after")
-    def validate_threshold_order(self) -> "RiskConfiguration":
+    def validate_threshold_order(self) -> "StoredRiskConfiguration":
         if not self.medium_threshold < self.high_threshold < self.critical_threshold:
             raise ValueError("risk thresholds must satisfy medium < high < critical")
         return self
+
+
+class RiskConfiguration(StoredRiskConfiguration):
+    """Only new writes must obey the weighted score range."""
+    model_config = ConfigDict(extra="forbid", strict=True)
+    medium_threshold: int = Field(default=40, ge=18, le=92)
+    high_threshold: int = Field(default=60, ge=18, le=92)
+    critical_threshold: int = Field(default=80, ge=18, le=92)
 
 
 class AlertConfiguration(BaseModel):
@@ -100,16 +109,24 @@ class ClientConfiguration(BaseModel):
     geographies: list[str] = Field(default_factory=list)
     regulators: list[str] = Field(default_factory=list)
     sources: SourceConfiguration
-    risk: RiskConfiguration
+    risk: StoredRiskConfiguration
     alerts: AlertConfiguration
     reports: ReportConfiguration
     features: FeatureConfiguration
     branding: BrandingConfiguration
 
 
+class RiskPolicyWrite(RiskConfiguration):
+    # A partial write must never reset unspecified cutoffs to defaults.
+    medium_threshold: int = Field(ge=18, le=92)
+    high_threshold: int = Field(ge=18, le=92)
+    critical_threshold: int = Field(ge=18, le=92)
+
+
 class ClientConfigurationUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     sources: SourceConfiguration | None = None
-    risk: RiskConfiguration | None = None
+    risk: RiskPolicyWrite | None = None
     alerts: AlertConfiguration | None = None
     reports: ReportConfiguration | None = None
     features: FeatureConfiguration | None = None

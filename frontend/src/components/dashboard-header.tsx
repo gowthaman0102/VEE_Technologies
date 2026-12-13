@@ -77,7 +77,7 @@ export function DashboardHeader() {
                   <progress className="h-1.5 w-full accent-violet-600" max={total || 1} value={value} />
                 </label>
               ))}
-              <p className="my-2 text-muted">Verified dates require complete source results. Date bars exclude today. Processing includes older unfinished articles. Partial searches cannot certify a full day.</p>
+              <p className="my-2 text-muted">Verified dates require complete source results. Date bars exclude today. Of {c.retrying} retry dates, {c.attempted_retrying} already had a provider request. Attempts overlap the date states. Processing includes older unfinished articles. Partial searches cannot certify a full day.</p>
               <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 tabular-nums">
                 {Object.entries({
                   Activity: c.activity, "Open day": c.current_day, "Last request": date(c.last_attempt), "Recovery date": c.recovering_date || "None active",
