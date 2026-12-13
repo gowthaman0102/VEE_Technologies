@@ -38,7 +38,7 @@ export default async function RootLayout({
   const protectedMode = enabled();
   if (protectedMode && !(await sessionToken())) redirect("/auth/signin");
   return (
-    <html
+    <html data-motion="immersive"
       lang="en"
       className={nunitoSans.variable}
     >

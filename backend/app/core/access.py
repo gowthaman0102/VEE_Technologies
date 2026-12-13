@@ -97,6 +97,9 @@ async def authorize(request: Request, db: AsyncSession = Depends(get_db)) -> Non
         require_company(claims, int(value), request.method != "GET")
         return
     if operation in {
+        ("app.api.v1.live", "get_live_status"),
+        ("app.api.v1.ingestion", "get_ingestion_coverage"),
+        ("app.api.v1.ingestion", "trigger_catch_up"),
         ("app.api.v1.articles", "get_article_by_id"),
         ("app.api.v1.analytics", "read_analytics_overview"),
         ("app.api.v1.analytics", "read_article_trend"),
@@ -124,7 +127,7 @@ async def authorize(request: Request, db: AsyncSession = Depends(get_db)) -> Non
         values = request.query_params.getlist("company_id")
         if len(values) != 1 or not values[0].isascii() or not values[0].isdecimal() or len(values[0]) > 18:
             raise HTTPException(403, "Select an authorized company.")
-        require_company(claims, int(values[0]), False)
+        require_company(claims, int(values[0]), request.method != "GET")
         return
     if operation in {("app.api.v1.reports", "generate_report"),
                      ("app.api.v1.reports", "export_report"),

@@ -44,7 +44,7 @@ class IngestionRunResponse(BaseModel):
 
 class CatchUpRequest(BaseModel):
     days: int | None = Field(default=None, ge=1, le=365)
-    source_keys: list[str] | None = None
+    source_keys: list[str] | None = Field(default=None,max_length=32)
 
 
 class CatchUpResponse(BaseModel):
@@ -54,6 +54,7 @@ class CatchUpResponse(BaseModel):
 
 
 class CoverageDayResponse(BaseModel):
+    sources: list[dict] = Field(default_factory=list)
     date: str
     article_count: int
     processed_count: int
@@ -72,6 +73,7 @@ class SourceCheckpointSummary(BaseModel):
 
 
 class IngestionCoverageResponse(BaseModel):
+    summary: dict = Field(default_factory=dict)
     company_id: int
     days: int
     sources: list[SourceCheckpointSummary]

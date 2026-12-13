@@ -46,7 +46,7 @@ class ArticleExtractor:
             html, final_url = await self._fetch(
                 url
             )
-        except httpx.TimeoutException:
+        except (TimeoutError,httpx.TimeoutException):
             return ExtractionResult(
                 success=False,
                 content=None,
@@ -97,27 +97,12 @@ class ArticleExtractor:
         self,
         url: str,
     ) -> tuple[str, str]:
-        async with httpx.AsyncClient(
-            timeout=self.timeout,
-            follow_redirects=True,
-            headers={
-                "User-Agent": self.user_agent,
-                "Accept": (
-                    "text/html,"
-                    "application/xhtml+xml"
-                ),
-            },
-        ) as client:
-            response = await client.get(
-                url
-            )
-
-            response.raise_for_status()
-
-            return (
-                response.text,
-                str(response.url),
-            )
+        from app.ingestion.archive import fetch
+        import asyncio
+        async with asyncio.timeout(self.timeout), httpx.AsyncClient(timeout=self.timeout, trust_env=False,
+                headers={"User-Agent":self.user_agent,"Accept":"text/html,application/xhtml+xml"}) as client:
+            content, final_url = await fetch(client,url)
+            return content.decode("utf8",errors="replace"),final_url
 
     @staticmethod
     def extract_from_html(

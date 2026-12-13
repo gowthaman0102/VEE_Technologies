@@ -4,7 +4,7 @@ from typing import AsyncGenerator
 
 from fastapi import APIRouter, Depends, status
 from fastapi.responses import StreamingResponse
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.celery_app import celery_app
@@ -34,9 +34,9 @@ async def request_live_refresh() -> dict[str, str]:
 
 
 @router.get("/status")
-async def get_live_status(db: AsyncSession = Depends(get_db)):
+async def get_live_status(db: AsyncSession = Depends(get_db), company_id: int | None = None):
     now = datetime.now(timezone.utc)
-    profile = await get_active_company_profile(db)
+    profile = await get_active_company_profile(db, company_id) if company_id is not None else await get_active_company_profile(db)
     if not profile:
         return {
             "server_time": now.isoformat(),
@@ -98,6 +98,8 @@ async def get_live_status(db: AsyncSession = Depends(get_db)):
 
     if coverage and coverage.get("is_catching_up"):
         status = "catching_up"
+    elif coverage and coverage.get("processing_backlog"):
+        status = "processing"
     elif last_run:
         if (
             last_run.status == "completed"
@@ -132,22 +134,21 @@ async def get_live_status(db: AsyncSession = Depends(get_db)):
         default=datetime.fromtimestamp(0, timezone.utc),
     )
 
-    coverage_payload = (
-        {
-            "covered_through": coverage["covered_through"],
-            "gap_seconds": coverage["gap_seconds"],
-            "oldest_covered": coverage["oldest_covered"],
-            "windows_total": coverage["windows_total"],
-            "windows_done": coverage["windows_done"],
-        }
-        if coverage is not None
-        else None
-    )
+    processed = total = 0
+    latest = None
+    if isinstance(db, AsyncSession):
+        total, latest = (await db.execute(
+            select(func.count(), func.max(Article.published_at)).where(Article.company_id == company_id)
+        )).one()
+        processed = await db.scalar(select(func.count(func.distinct(ArticleTriage.article_id)))
+                                    .where(ArticleTriage.company_id == company_id))
 
     return {
         "server_time": now.isoformat(),
         "status": status,
-        "coverage": coverage_payload,
+        "coverage": coverage,
+        "company_id": company_id,
+        "latest_publication": latest,
         "last_poll_started_at": last_run.started_at.isoformat() if last_run else None,
         "last_poll_completed_at": last_run.completed_at.isoformat() if last_run and last_run.completed_at else None,
         "last_successful_poll_at": last_successful.completed_at.isoformat() if last_successful and last_successful.completed_at else None,
@@ -160,8 +161,8 @@ async def get_live_status(db: AsyncSession = Depends(get_db)):
             "failures": last_run.failure_count if last_run else 0,
         },
         "processing": {
-            "processed_total": 0,  # We can calculate this, but status is lightweight
-            "pending": 0,
+            "processed_total": processed,
+            "pending": max(0, total - processed),
         },
         "data_version": int(max_ts.timestamp())
     }

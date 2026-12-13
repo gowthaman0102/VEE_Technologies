@@ -1,0 +1,170 @@
+[
+  {
+    "width": 1440,
+    "route": "/",
+    "index": 0,
+    "changed": 16450
+  },
+  {
+    "width": 1440,
+    "route": "/",
+    "index": 1,
+    "changed": 16380
+  },
+  {
+    "width": 1440,
+    "route": "/",
+    "index": 2,
+    "changed": 16503
+  },
+  {
+    "width": 1440,
+    "route": "/",
+    "index": 3,
+    "changed": 18721
+  },
+  {
+    "width": 1440,
+    "route": "/",
+    "index": 4,
+    "changed": 18729
+  },
+  {
+    "width": 1440,
+    "route": "/analytics",
+    "index": 0,
+    "changed": 15477
+  },
+  {
+    "width": 1440,
+    "route": "/analytics",
+    "index": 1,
+    "changed": 15498
+  },
+  {
+    "width": 1440,
+    "route": "/analytics",
+    "index": 2,
+    "changed": 15431
+  },
+  {
+    "width": 1440,
+    "route": "/analytics",
+    "index": 3,
+    "changed": 15413
+  },
+  {
+    "width": 1440,
+    "route": "/intelligence",
+    "index": 0,
+    "changed": 33944
+  },
+  {
+    "width": 1440,
+    "route": "/intelligence",
+    "index": 1,
+    "changed": 31414
+  },
+  {
+    "width": 1440,
+    "route": "/risk",
+    "index": 0,
+    "changed": 3416
+  },
+  {
+    "width": 1440,
+    "route": "/risk",
+    "index": 1,
+    "changed": 3377
+  },
+  {
+    "width": 1440,
+    "route": "/risk",
+    "index": 2,
+    "changed": 3419
+  },
+  {
+    "width": 1920,
+    "route": "/",
+    "index": 0,
+    "changed": 21540
+  },
+  {
+    "width": 1920,
+    "route": "/",
+    "index": 1,
+    "changed": 21504
+  },
+  {
+    "width": 1920,
+    "route": "/",
+    "index": 2,
+    "changed": 21781
+  },
+  {
+    "width": 1920,
+    "route": "/",
+    "index": 3,
+    "changed": 23906
+  },
+  {
+    "width": 1920,
+    "route": "/",
+    "index": 4,
+    "changed": 23851
+  },
+  {
+    "width": 1920,
+    "route": "/analytics",
+    "index": 0,
+    "changed": 19653
+  },
+  {
+    "width": 1920,
+    "route": "/analytics",
+    "index": 1,
+    "changed": 19672
+  },
+  {
+    "width": 1920,
+    "route": "/analytics",
+    "index": 2,
+    "changed": 19783
+  },
+  {
+    "width": 1920,
+    "route": "/analytics",
+    "index": 3,
+    "changed": 19834
+  },
+  {
+    "width": 1920,
+    "route": "/intelligence",
+    "index": 0,
+    "changed": 41455
+  },
+  {
+    "width": 1920,
+    "route": "/intelligence",
+    "index": 1,
+    "changed": 32520
+  },
+  {
+    "width": 1920,
+    "route": "/risk",
+    "index": 0,
+    "changed": 6712
+  },
+  {
+    "width": 1920,
+    "route": "/risk",
+    "index": 1,
+    "changed": 6683
+  },
+  {
+    "width": 1920,
+    "route": "/risk",
+    "index": 2,
+    "changed": 6728
+  }
+]

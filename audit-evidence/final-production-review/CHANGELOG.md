@@ -1,5 +1,11 @@
 # Release review changes
 
+## 13 December 2026 update
+
+Introduced per-company calendar recovery, scoped provider deduplication, historical processing without alerts and separate archive workers. Replaced motion preferences with permanent Immersive and OS reduced motion. See the [review](../historical-recovery-review/FINAL-IMPLEMENTATION-RESULTS.md).
+
+## Earlier review
+
 - Added server-side OIDC browser sessions, same-origin API forwarding and company selection.
 - Added tenant and role rules, scoped dashboard and analytics reads, watchlist ownership checks and company-specific competitor joins.
 - Added two persisted company-grant regression cases, hardened XML parsing and expanded responsive evidence.

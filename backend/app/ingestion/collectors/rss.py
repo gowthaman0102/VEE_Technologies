@@ -166,18 +166,18 @@ class RSSCollector(BaseCollector):
         *,
         headers: dict[str, str] | None = None,
     ) -> list[CollectedArticle]:
-        async with httpx.AsyncClient(
-            timeout=self.timeout,
-            follow_redirects=True,
+        import asyncio
+        async with asyncio.timeout(self.timeout), httpx.AsyncClient(
+            timeout=self.timeout, trust_env=False,
         ) as client:
-            if headers:
-                response = await client.get(url, headers=headers)
-            else:
-                response = await client.get(url)
-
+            # Configured live feeds must not redirect to arbitrary destinations.
+            response = await client.get(url, headers=headers) if headers else await client.get(url)
             response.raise_for_status()
+            body=response.content
+            if len(body)>3_000_000:
+                raise httpx.RequestError("Feed too large")
 
-        feed = feedparser.parse(response.content)
+        feed = feedparser.parse(body)
 
         articles: list[CollectedArticle] = []
 

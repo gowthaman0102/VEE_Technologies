@@ -1,11 +1,11 @@
-﻿"""Read-only route screenshots, preference persistence and viewport geometry."""
+"""Read-only route screenshots, preference persistence and viewport geometry."""
 import json
 import os
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 BASE = os.environ.get("AUDIT_BASE_URL", "http://localhost:3000")
-OUT = Path(__file__).parent
+OUT = Path(os.environ.get("SURFACE_DIR",Path(__file__).parent))
 routes = ["", "intelligence", "analytics", "companies", "risk", "search", "reports", "watchlist"]
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel="chrome", args=["--enable-unsafe-swiftshader", "--use-angle=swiftshader"])
@@ -19,12 +19,11 @@ with sync_playwright() as pw:
             response = page.goto(f"{BASE}/{slug}", wait_until="domcontentloaded", timeout=90000)
             assert response.ok
             if slug == "":
-                expect(page.locator("html")).to_have_attribute("data-motion", "balanced", timeout=30000)
-                for mode in ["immersive", "minimal", "balanced"]:
-                    page.get_by_label("Motion", exact=True).select_option(mode)
-                    expect(page.locator("html")).to_have_attribute("data-motion", mode)
+                page.evaluate("localStorage.setItem('nova.motion','minimal')")
                 page.reload(wait_until="domcontentloaded")
-                expect(page.get_by_label("Motion", exact=True)).to_have_value("balanced")
+                expect(page.locator("html")).to_have_attribute("data-motion","immersive")
+                expect(page.get_by_label("Motion", exact=True)).to_have_count(0)
+                page.wait_for_function("!localStorage.getItem('nova.motion')")
                 if width == 360:
                     page.emulate_media(reduced_motion="reduce")
             expect(page.locator("main h1").first).to_be_visible()

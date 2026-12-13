@@ -1,11 +1,11 @@
-﻿"""Chrome probes. Synthetic write responses stay inside Playwright."""
+"""Chrome probes. Synthetic write responses stay inside Playwright."""
 import json
 import os
 import re
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
-out = Path(__file__).with_name(os.getenv("TRACE","interaction-trace.json"))
+out = Path(__file__).parent / os.getenv("TRACE","interaction-trace.json")
 rows = {}
 base = "http://127.0.0.1:3000"
 init = """
@@ -209,7 +209,7 @@ def probe(page, width, mode, slug):
             select.scroll_into_view_if_needed()
             loc("canvas").wait_for(timeout=15000)
             page.wait_for_timeout(900)
-            if mode=="balanced" and os.getenv("TEMP"):
+            if mode=="immersive" and os.getenv("TEMP"):
                 loc(".globe-root canvas").screenshot(path=str(Path(os.environ["TEMP"])/f"limb-{width}.png"),style=".globe-root button,.globe-root svg{visibility:hidden!important}")
             select.focus()
             select.select_option(index=1)
@@ -324,7 +324,7 @@ def probe(page, width, mode, slug):
 
 with sync_playwright() as pw:
     browser=pw.chromium.launch(channel="chrome",args=["--enable-unsafe-swiftshader"])
-    for mode in os.getenv("MODES","balanced immersive minimal reduce").split():
+    for mode in os.getenv("MODES","immersive reduce").split():
         for width in (1440,360):
             for slug in os.getenv("ROUTES","overview intelligence risk reports watchlist analytics search companies").split():
                 page=browser.new_page(viewport={"width":width,"height":900},has_touch=width==360,
@@ -333,5 +333,5 @@ with sync_playwright() as pw:
     browser.close()
     assert all("failedLine" not in row and row["overflow"]==0 for row in rows.values())
     if not os.getenv("TRACE"):
-        assert len(rows)==64, "Set TRACE for a partial run"
+        assert len(rows)==32, "Set TRACE for a partial run"
     out.write_text(json.dumps(rows,indent=2))

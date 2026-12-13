@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import func, select
@@ -39,6 +39,17 @@ from app.services.analytics_service import (
 from app.utils.article_metadata import publisher_name
 
 
+def _request_window(start: datetime, end: datetime):
+    # Tolerate a slight client clock lead without querying future publications.
+    now = datetime.now(timezone.utc)
+    if end.tzinfo and now < end <= now + timedelta(seconds=2):
+        end = now
+    try:
+        return validate_time_window(start, end)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
 router = APIRouter(prefix="/analytics", tags=["Analytics"])
 
 
@@ -58,7 +69,7 @@ async def read_analytics_overview(
     if start is None or end is None:
         raise HTTPException(status_code=400, detail="start and end are required")
 
-    start, end = validate_time_window(start, end)
+    start, end = _request_window(start, end)
 
     sentiment = await get_sentiment_distribution(
         db,
@@ -151,7 +162,7 @@ async def read_article_trend(
         if profile is None:
             raise HTTPException(status_code=404, detail="No active company configured.")
         company_id = profile.company_id
-    start, end = validate_time_window(start, end)
+    start, end = _request_window(start, end)
     points = await get_article_volume_over_time(
         db,
         company_id=company_id,
@@ -178,7 +189,7 @@ async def read_sentiment_trend(
         if profile is None:
             raise HTTPException(status_code=404, detail="No active company configured.")
         company_id = profile.company_id
-    start, end = validate_time_window(start, end)
+    start, end = _request_window(start, end)
     data = await get_sentiment_distribution(
         db,
         company_id=company_id,
@@ -208,7 +219,7 @@ async def read_risk_trend(
         if profile is None:
             raise HTTPException(status_code=404, detail="No active company configured.")
         company_id = profile.company_id
-    start, end = validate_time_window(start, end)
+    start, end = _request_window(start, end)
     data = await get_risk_summary(
         db,
         company_id=company_id,
@@ -246,7 +257,7 @@ async def read_business_impact(
         if profile is None:
             raise HTTPException(status_code=404, detail="No active company configured.")
         company_id = profile.company_id
-    start, end = validate_time_window(start, end)
+    start, end = _request_window(start, end)
     data = await get_business_impact_distribution(
         db,
         company_id=company_id,
@@ -285,7 +296,7 @@ async def read_business_impact_articles(
 ):
     if await db.get(Company, company_id) is None:
         raise HTTPException(status_code=404, detail="Company not found")
-    start, end = validate_time_window(start, end)
+    start, end = _request_window(start, end)
 
     membership_query = get_business_impact_article_query(
         company_id,
@@ -370,7 +381,7 @@ async def read_event_analytics(
         if profile is None:
             raise HTTPException(status_code=404, detail="No active company configured.")
         company_id = profile.company_id
-    start, end = validate_time_window(start, end)
+    start, end = _request_window(start, end)
     data = await get_event_summary(
         db,
         company_id=company_id,
@@ -396,7 +407,7 @@ async def read_source_analytics(
         if profile is None:
             raise HTTPException(status_code=404, detail="No active company configured.")
         company_id = profile.company_id
-    start, end = validate_time_window(start, end)
+    start, end = _request_window(start, end)
     data = await get_source_summary(
         db,
         company_id=company_id,
@@ -421,7 +432,7 @@ async def read_competitor_analytics(
         if profile is None:
             raise HTTPException(status_code=404, detail="No active company configured.")
         company_id = profile.company_id
-    start, end = validate_time_window(start, end)
+    start, end = _request_window(start, end)
     data = await get_competitor_summary(
         db,
         company_id=company_id,

@@ -1,20 +1,21 @@
-﻿"""Local Chrome checks for motion preferences, focus and rail controls."""
+"""Local Chrome checks for motion preferences, focus and rail controls."""
 import json
 import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
 base = os.environ.get("AUDIT_BASE_URL", "http://localhost:3000")
-output = Path(__file__).with_name("motion-modes.json")
+output = Path(os.environ.get("MOTION_RESULT",Path(__file__).with_name("motion-modes.json")))
 records = []
 with sync_playwright() as p:
     browser = p.chromium.launch(channel="chrome", args=["--enable-unsafe-swiftshader"])
     for width in (1440,360):
         page = browser.new_page(viewport={"width":width,"height":900}, has_touch=width==360)
+        page.add_init_script("localStorage.setItem('nova.motion','balanced')")
         page.route("**/live/refresh",lambda route:route.abort())
         for route in ("/","/intelligence","/analytics","/companies","/risk","/search","/reports","/watchlist"):
             page.goto(base+route,wait_until="domcontentloaded",timeout=60000)
-            page.wait_for_function("document.documentElement.dataset.motion !== undefined")
+            page.wait_for_function("document.documentElement.dataset.motion === 'immersive' && !localStorage.getItem('nova.motion')")
             hero = page.locator(".signal-trace").first
             hero.wait_for(state="attached")
             record = {"route":route,"width":width}
@@ -35,11 +36,11 @@ with sync_playwright() as p:
                     page.keyboard.press("Escape")
                     expect(opener).to_be_focused()
                     record["drawerFocusRestored"] = True
-            for mode in ["minimal","immersive","balanced","reduce"]:
+            for mode in ["immersive","reduce"]:
                 if mode == "reduce":
                     page.emulate_media(reduced_motion="reduce")
                 else:
-                    page.get_by_label("Motion",exact=True).select_option(mode)
+                    expect(page.get_by_label("Motion",exact=True)).to_have_count(0)
                     expect(page.locator("html")).to_have_attribute("data-motion",mode)
                 page.wait_for_timeout(150)
                 stats=hero.evaluate("""async node=>{

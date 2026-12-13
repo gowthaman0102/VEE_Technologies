@@ -47,6 +47,7 @@ async def _process_article_intelligence(
     *,
     article_id: int,
     company_id: int,
+    historical: bool = False,
 ) -> dict:
     async with CeleryAsyncSessionLocal() as db:
         features = {
@@ -57,6 +58,14 @@ async def _process_article_intelligence(
             "alerts_enabled": True,
         }
         if isinstance(db, AsyncSession):
+            from sqlalchemy import text
+            if not await db.scalar(text("SELECT 1 FROM articles WHERE id=:id AND company_id=:cid"),
+                                   {"id":article_id,"cid":company_id}):
+                return {"status":"not_found"}
+            if historical and await db.scalar(text(
+                "SELECT 1 FROM recovery_processing WHERE article_id=:id AND finished IS NOT NULL"),
+                {"id":article_id}):
+                return {"status":"already_processed"}
             config = await get_client_config(db, company_id)
             features.update(config.features.model_dump())
 
@@ -105,7 +114,7 @@ async def _process_article_intelligence(
         )
 
         alert_result = None
-        if features["alerts_enabled"]:
+        if features["alerts_enabled"] and not historical:
             alert_result = await create_alert_for_intelligence(
                 db,
                 article_id=article_id,
@@ -113,6 +122,11 @@ async def _process_article_intelligence(
             )
         alert = alert_result.alert if alert_result is not None else None
 
+        if historical and isinstance(db,AsyncSession):
+            from sqlalchemy import text
+            await db.execute(text("UPDATE recovery_processing SET finished=now() WHERE article_id=:id AND company_id=:cid"),
+                             {"id":article_id,"cid":company_id})
+            await db.commit()
         from app.services.live_feed_service import publish_live_event
         await publish_live_event("processing_completed", company_id, {"article_id": article_id})
 
@@ -256,6 +270,7 @@ async def _process_backfill_article_intelligence(
 ) -> dict:
     async with _get_backfill_semaphore():
         return await _process_article_intelligence(
+            historical=True,
             article_id=article_id,
             company_id=company_id,
         )

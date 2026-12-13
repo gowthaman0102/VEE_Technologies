@@ -30,6 +30,7 @@ celery_app.conf.update(
             "queue": settings.backfill_queue_name,
         },
     },
+    worker_prefetch_multiplier=1,
     task_track_started=True,
     task_serializer="json",
     result_serializer="json",

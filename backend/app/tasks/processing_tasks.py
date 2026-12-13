@@ -20,6 +20,17 @@ async def _process_article_pipeline(
     backfill: bool = False,
 ) -> dict:
     async with CeleryAsyncSessionLocal() as db:
+        from sqlalchemy import text
+        from sqlalchemy.ext.asyncio import AsyncSession
+        if isinstance(db,AsyncSession):
+            if not await db.scalar(text("SELECT 1 FROM articles WHERE id=:id AND company_id=:cid"),
+                                   {"id":article_id,"cid":company_id}):
+                return {"status":"not_found"}
+            if backfill and await db.scalar(text(
+                "SELECT 1 FROM recovery_processing WHERE article_id=:id AND finished IS NOT NULL"),
+                {"id":article_id}):
+                return {"status":"already_processed"}
+            await db.commit()
         result = await process_article_by_id(
             db,
             article_id=article_id,
@@ -34,6 +45,10 @@ async def _process_article_pipeline(
                 "intelligence_queued": False,
             }
 
+        if backfill and result.status=="skipped" and isinstance(db,AsyncSession):
+            await db.execute(text("UPDATE recovery_processing SET finished=now() WHERE article_id=:id AND company_id=:cid"),
+                             {"id":article_id,"cid":company_id})
+            await db.commit()
         embedding_result = None
 
         if result.status == "success":

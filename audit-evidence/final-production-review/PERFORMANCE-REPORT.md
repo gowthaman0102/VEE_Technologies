@@ -1,5 +1,11 @@
 # Local performance measurements
 
+## 13 December 2026 update
+
+The [new measurements](../historical-recovery-review/PERFORMANCE-REPORT.md) cover mixed traffic, API latency under ingestion, frame intervals and queue pressure.
+
+## Earlier review
+
 The [mixed run](mixed-load.json) used Windows, an Intel Family 6 Model 186 CPU with 16 logical processors and 15.6 GiB RAM. A disposable PostgreSQL 18 and pgvector cluster contained 2,005 articles for two companies. The larger set repeats four seed embeddings and synthetic triage data. Query embeddings used MiniLM. The in-process ASGI test client used signed local identities, four concurrent callers and 12 samples for each of eight operations.
 
 | Measure | Result |

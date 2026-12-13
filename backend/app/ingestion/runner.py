@@ -27,9 +27,7 @@ ArticleValidator = Callable[
         CollectedArticle,
         ActiveCompanyProfile,
     ],
-    Awaitable[
-        PreIngestionValidationResult
-    ],
+    Awaitable[PreIngestionValidationResult],
 ]
 
 
@@ -38,9 +36,7 @@ class IngestionResult:
     collected: int
     inserted: int
     skipped: int
-    inserted_article_ids: list[int] = field(
-        default_factory=list
-    )
+    inserted_article_ids: list[int] = field(default_factory=list)
     undated: int = 0
     rejected: int = 0
 
@@ -64,6 +60,9 @@ async def run_collector(
     collector: BaseCollector,
     limit: int | None = None,
     *,
+    company_id: int | None = None,
+    recovery_day=None,
+    recovery_lease=None,
     validator: ArticleValidator | None = None,
     max_age_days: int = 30,
     since: datetime | None = None,
@@ -79,20 +78,18 @@ async def run_collector(
     if limit is not None:
         articles = articles[:limit]
 
-    profile = await get_active_company_profile(
-        db
+    profile = (
+        await get_active_company_profile(db, company_id)
+        if company_id is not None
+        else await get_active_company_profile(db)
     )
+    if company_id is not None:
+        await db.commit()
 
     if profile is None:
-        raise RuntimeError(
-            "No active company configured"
-        )
+        raise RuntimeError("No active company configured")
 
-    resolved_validator = (
-        validator
-        if validator is not None
-        else validate_article_for_company
-    )
+    resolved_validator = validator if validator is not None else validate_article_for_company
 
     inserted = 0
     skipped = 0
@@ -101,12 +98,28 @@ async def run_collector(
     inserted_article_ids: list[int] = []
 
     for article in articles:
+        if recovery_day and (
+            article.published_at_is_approximate
+            or not article.published_at
+            or not since <= article.published_at < until
+        ):
+            skipped += 1
+            rejected += 1
+            continue
+        if recovery_day:
+            from app.ingestion.archive import public_url
+
+            if not await public_url(article.url):
+                rejected += 1
+                skipped += 1
+                continue
         try:
             validation = await resolved_validator(
                 article,
                 profile,
                 max_age_days=max_age_days,
                 require_published_at=require_published_at,
+                **({"metadata_only": True} if recovery_day and validator is None else {}),
             )
         except TypeError:
             try:
@@ -138,19 +151,18 @@ async def run_collector(
             if canonical:
                 article.canonical_url = canonical
 
-        saved_article, created = (
-            await save_collected_article(
-                db,
-                article,
-                company_id=profile.company_id,
-            )
+        saved_article, created = await save_collected_article(
+            db,
+            article,
+            company_id=profile.company_id,
+            **(
+                {"recovery_day": recovery_day, "recovery_lease": recovery_lease} if recovery_day else {}
+            ),
         )
 
         if created:
             inserted += 1
-            inserted_article_ids.append(
-                saved_article.id
-            )
+            inserted_article_ids.append(saved_article.id)
         else:
             skipped += 1
 
@@ -170,9 +182,7 @@ async def run_collector(
         collected=len(articles),
         inserted=inserted,
         skipped=skipped,
-        inserted_article_ids=(
-            inserted_article_ids
-        ),
+        inserted_article_ids=(inserted_article_ids),
         undated=undated,
         rejected=rejected,
     )

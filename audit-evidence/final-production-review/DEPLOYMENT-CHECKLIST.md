@@ -1,5 +1,11 @@
 # Deployment checklist
 
+## 13 December 2026 update
+
+After backup, apply Alembic head c27c18ef4201. Restart workers and refresh any installed sign-in tasks. Verify both queues and Beat. Check historical access and request budgets before enabling commercial archives. See [operations](../historical-recovery-review/INGESTION-ARCHITECTURE.md).
+
+## Earlier review
+
 1. Set APP_ENV=production at web build time, web runtime and API runtime. Set DEBUG=false. Configure the private database, queue credentials and approved CORS origins using the root environment example.
 2. Register the confidential web client with an exact HTTPS redirect URI of OIDC_WEB_ORIGIN followed by /auth/callback. Provide OIDC_CLIENT_ID and OIDC_CLIENT_SECRET to the web service. Set OIDC_ISSUER on web and API. Set OIDC_SCOPE to include openid and the approved API scopes. Set OIDC_RESOURCE if required by the provider.
 3. On the API set OIDC_JWKS_URL, OIDC_AUDIENCE, OIDC_COMPANIES_CLAIM and OIDC_ROLES_CLAIM. Confirm RS256 tokens and the client's array claim mapping. Provision separate viewer and admin test identities with disjoint company grants.

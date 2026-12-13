@@ -170,7 +170,7 @@ function RiskBarChart({
               key={d.label}
               type="button"
               onClick={() => d.count > 0 && onBarClick(d.label, d.count)}
-              className={`flex flex-col items-center rounded-xl border p-3 transition-all hover:shadow-sm ${d.count > 0 ? "cursor-pointer" : "cursor-default opacity-70"}`}
+              className={`nova-spotlight flex flex-col items-center rounded-xl border p-3 transition-all hover:shadow-sm ${d.count > 0 ? "cursor-pointer" : "cursor-default opacity-70"}`}
               style={{ borderColor: color + "40", background: color + "0A" }}
             >
               <span className="flex items-center gap-1.5 text-[12px] font-semibold" style={{ color }}>

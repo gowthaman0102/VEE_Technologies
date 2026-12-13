@@ -1355,6 +1355,17 @@ export async function getArticleDetail(articleId: number): Promise<ArticleDetail
 }
 
 export type LiveCoverageSummary = {
+  activity: string;
+  percent: number;
+  recovering_date: string | null;
+  contiguous_date: string | null;
+  pending: number;
+  partial: number;
+  failed: number;
+  unavailable: number;
+  retrying: number;
+  inserted: number;
+  processing_backlog: number;
   covered_through: string | null;
   gap_seconds: number | null;
   oldest_covered: string | null;

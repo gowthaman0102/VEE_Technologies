@@ -1,0 +1,489 @@
+{
+  "1440/immersive/": {
+    "cls": 0.0004,
+    "overflow": 0,
+    "events": [
+      "metric-digit metric-roll",
+      "nova-detail nova-fade",
+      "nova-nav nova-marker",
+      "nova-reveal nova-in",
+      "nova-sidebar width",
+      "nova-skeleton nova-skeleton",
+      "nova-spotlight border-bottom-color",
+      "nova-spotlight border-left-color",
+      "nova-spotlight border-right-color",
+      "nova-spotlight border-top-color",
+      "nova-spotlight box-shadow",
+      "nova-spotlight opacity",
+      "nova-spotlight translate",
+      "nova-status nova-fade",
+      "nova-tint nova-tint",
+      "volume-endpoint marker-focus",
+      "volume-line draw-tether"
+    ]
+  },
+  "1440/immersive/intelligence": {
+    "cls": 0.0248,
+    "overflow": 0,
+    "events": [
+      "cosmic-hero-image nova-in",
+      "cosmic-hero-image scale",
+      "details nova-in",
+      "lucide-arrow-right transform",
+      "lucide-layout-dashboard transform",
+      "nova-article background-color",
+      "nova-article border-bottom-color",
+      "nova-article border-left-color",
+      "nova-article border-right-color",
+      "nova-article border-top-color",
+      "nova-article feed-arrival",
+      "nova-card.intel-feature.nova-spotlight border-bottom-color",
+      "nova-card.intel-feature.nova-spotlight border-left-color",
+      "nova-card.intel-feature.nova-spotlight border-right-color",
+      "nova-card.intel-feature.nova-spotlight border-top-color",
+      "nova-card.intel-feature.nova-spotlight box-shadow",
+      "nova-card.intel-feature.nova-spotlight opacity",
+      "nova-card.intel-feature.nova-spotlight translate",
+      "nova-nav background-color",
+      "nova-nav nova-marker",
+      "nova-reader nova-in",
+      "nova-reader-backdrop nova-fade"
+    ]
+  },
+  "1440/immersive/risk": {
+    "cls": 0.0013,
+    "overflow": 0,
+    "events": [
+      "cosmic-hero-image nova-in",
+      "nova-nav nova-marker",
+      "nova-series nova-fade",
+      "threshold-crossing nova-fade",
+      "timeline-event nova-in"
+    ]
+  },
+  "1440/immersive/reports": {
+    "cls": 0.0012,
+    "overflow": 0,
+    "events": [
+      "cosmic-hero-image nova-in",
+      "csv nova-in",
+      "nova-button nova-fade",
+      "nova-button nova-sweep",
+      "nova-comparison nova-in",
+      "nova-detail nova-fade",
+      "nova-nav nova-marker",
+      "pdf nova-in",
+      "png nova-in",
+      "toast height",
+      "toast opacity",
+      "toast transform",
+      "xlsx nova-in"
+    ]
+  },
+  "1440/immersive/watchlist": {
+    "cls": 0.0012,
+    "overflow": 0,
+    "events": [
+      "category-card background-color",
+      "category-card nova-in",
+      "category-detail nova-in",
+      "cosmic-hero-image nova-in",
+      "nova-button background-color",
+      "nova-button transform",
+      "nova-category-update nova-fade",
+      "nova-confirm nova-in",
+      "nova-confirm-backdrop nova-fade",
+      "nova-input border-bottom-color",
+      "nova-input border-left-color",
+      "nova-input border-right-color",
+      "nova-input border-top-color",
+      "nova-nav nova-marker",
+      "nova-switch background-color",
+      "nova-switch transform",
+      "toast opacity",
+      "toast transform"
+    ]
+  },
+  "1440/immersive/analytics": {
+    "cls": 0.0014,
+    "overflow": 0,
+    "events": [
+      "analytics-impact-bar analytics-bar-in",
+      "analytics-impact-bar width",
+      "analytics-panel-enter dashboard-rise-in",
+      "cosmic-hero-image nova-in",
+      "lucide-inbox.nova-empty-icon nova-in",
+      "nova-nav nova-marker",
+      "nova-preset nova-fade",
+      "nova-preset outline-color",
+      "nova-spotlight.analytics-metric-enter dashboard-rise-in",
+      "positive width"
+    ]
+  },
+  "1440/immersive/search": {
+    "cls": 0.0001,
+    "overflow": 0,
+    "events": [
+      "cosmic-hero-image nova-in",
+      "lucide-inbox.nova-empty-icon nova-in",
+      "nova-filter-return nova-fade",
+      "nova-input border-bottom-color",
+      "nova-input border-left-color",
+      "nova-input border-right-color",
+      "nova-input border-top-color",
+      "nova-nav nova-marker"
+    ]
+  },
+  "1440/immersive/companies": {
+    "cls": 0.0012,
+    "overflow": 0,
+    "events": [
+      "company-profile nova-in",
+      "cosmic-hero-image nova-in",
+      "location-ripple marker-focus",
+      "location-tether draw-tether",
+      "lucide-chart-column.lucide-bar-chart-3 dashboard-rise-in",
+      "lucide-eye pulse",
+      "lucide-triangle-alert.lucide-alert-triangle pulse",
+      "nova-location-backdrop nova-fade",
+      "nova-nav nova-marker",
+      "nova-popup nova-in"
+    ]
+  },
+  "360/immersive/": {
+    "cls": 0.0007,
+    "overflow": 0,
+    "events": [
+      "metric-digit metric-roll",
+      "nova-detail nova-fade",
+      "nova-nav nova-marker",
+      "nova-reveal nova-in",
+      "nova-skeleton nova-skeleton",
+      "nova-spotlight border-bottom-color",
+      "nova-spotlight border-left-color",
+      "nova-spotlight border-right-color",
+      "nova-spotlight border-top-color",
+      "nova-spotlight outline-color",
+      "nova-status nova-fade",
+      "nova-tint nova-tint",
+      "volume-endpoint marker-focus",
+      "volume-line draw-tether"
+    ]
+  },
+  "360/immersive/intelligence": {
+    "cls": 0.0312,
+    "overflow": 0,
+    "events": [
+      "cosmic-hero-image nova-in",
+      "details nova-in",
+      "nova-article feed-arrival",
+      "nova-reader nova-in",
+      "nova-reader-backdrop nova-fade"
+    ]
+  },
+  "360/immersive/risk": {
+    "cls": 0.0001,
+    "overflow": 0,
+    "events": [
+      "cosmic-hero-image nova-in",
+      "nova-series nova-fade",
+      "threshold-crossing nova-fade",
+      "timeline-event nova-in"
+    ]
+  },
+  "360/immersive/reports": {
+    "cls": 0,
+    "overflow": 0,
+    "events": [
+      "cosmic-hero-image nova-in",
+      "csv nova-in",
+      "nova-button nova-fade",
+      "nova-button nova-sweep",
+      "nova-button transform",
+      "nova-comparison nova-in",
+      "nova-detail nova-fade",
+      "pdf nova-in",
+      "png nova-in",
+      "toast height",
+      "toast opacity",
+      "toast transform",
+      "xlsx nova-in"
+    ]
+  },
+  "360/immersive/watchlist": {
+    "cls": 0,
+    "overflow": 0,
+    "events": [
+      "category-card background-color",
+      "category-card nova-in",
+      "category-detail nova-in",
+      "cosmic-hero-image nova-in",
+      "nova-button transform",
+      "nova-category-update nova-fade",
+      "nova-confirm nova-in",
+      "nova-confirm-backdrop nova-fade",
+      "nova-input border-bottom-color",
+      "nova-input border-left-color",
+      "nova-input border-right-color",
+      "nova-input border-top-color",
+      "nova-switch background-color",
+      "nova-switch transform",
+      "toast opacity",
+      "toast transform"
+    ]
+  },
+  "360/immersive/analytics": {
+    "cls": 0.006,
+    "overflow": 0,
+    "events": [
+      "analytics-impact-bar analytics-bar-in",
+      "analytics-impact-bar width",
+      "analytics-panel-enter dashboard-rise-in",
+      "cosmic-hero-image nova-in",
+      "lucide-inbox.nova-empty-icon nova-in",
+      "nova-preset nova-fade",
+      "nova-spotlight.analytics-metric-enter dashboard-rise-in",
+      "positive width"
+    ]
+  },
+  "360/immersive/search": {
+    "cls": 0,
+    "overflow": 0,
+    "events": [
+      "cosmic-hero-image nova-in",
+      "lucide-inbox.nova-empty-icon nova-in",
+      "nova-filter nova-in",
+      "nova-filter-return nova-fade",
+      "nova-input border-bottom-color",
+      "nova-input border-left-color",
+      "nova-input border-right-color",
+      "nova-input border-top-color"
+    ]
+  },
+  "360/immersive/companies": {
+    "cls": 0.0003,
+    "overflow": 0,
+    "events": [
+      "company-profile nova-in",
+      "cosmic-hero-image nova-in",
+      "location-ripple marker-focus",
+      "location-tether draw-tether",
+      "lucide-chart-column.lucide-bar-chart-3 dashboard-rise-in",
+      "lucide-eye pulse",
+      "lucide-triangle-alert.lucide-alert-triangle pulse",
+      "nova-location-backdrop nova-fade",
+      "nova-popup nova-in"
+    ]
+  },
+  "1440/reduce/": {
+    "cls": 0.0004,
+    "overflow": 0,
+    "events": [
+      "nova-sidebar width",
+      "nova-spotlight border-bottom-color",
+      "nova-spotlight border-left-color",
+      "nova-spotlight border-right-color",
+      "nova-spotlight border-top-color",
+      "nova-spotlight outline-color"
+    ]
+  },
+  "1440/reduce/intelligence": {
+    "cls": 0.0248,
+    "overflow": 0,
+    "events": [
+      "details outline-color",
+      "details outline-width",
+      "nova-article background-color",
+      "nova-article border-bottom-color",
+      "nova-article border-left-color",
+      "nova-article border-right-color",
+      "nova-article border-top-color",
+      "nova-card.intel-feature.nova-spotlight border-bottom-color",
+      "nova-card.intel-feature.nova-spotlight border-left-color",
+      "nova-card.intel-feature.nova-spotlight border-right-color",
+      "nova-card.intel-feature.nova-spotlight border-top-color",
+      "nova-card.intel-feature.nova-spotlight outline-color",
+      "nova-card.intel-feature.nova-spotlight outline-offset",
+      "nova-card.intel-feature.nova-spotlight outline-width",
+      "nova-nav background-color"
+    ]
+  },
+  "1440/reduce/risk": {
+    "cls": 0.0011,
+    "overflow": 0,
+    "events": [
+      "nova-range outline-color",
+      "nova-range outline-width"
+    ]
+  },
+  "1440/reduce/reports": {
+    "cls": 0.001,
+    "overflow": 0,
+    "events": [
+      "nova-button box-shadow",
+      "nova-button opacity",
+      "nova-button outline-color",
+      "nova-button outline-width"
+    ]
+  },
+  "1440/reduce/watchlist": {
+    "cls": 0.001,
+    "overflow": 0,
+    "events": [
+      "category-card background-color",
+      "lucide-tag color",
+      "nova-button background-color",
+      "nova-button box-shadow",
+      "nova-button opacity",
+      "nova-button outline-color",
+      "nova-button outline-width",
+      "nova-input border-bottom-color",
+      "nova-input border-left-color",
+      "nova-input border-right-color",
+      "nova-input border-top-color",
+      "nova-input box-shadow",
+      "nova-input outline-color",
+      "nova-input outline-width",
+      "nova-switch background-color",
+      "nova-switch color",
+      "nova-switch transform"
+    ]
+  },
+  "1440/reduce/analytics": {
+    "cls": 0.0012,
+    "overflow": 0,
+    "events": [
+      "analytics-impact-bar width",
+      "nova-preset box-shadow",
+      "nova-preset color",
+      "nova-preset outline-color",
+      "nova-preset outline-width"
+    ]
+  },
+  "1440/reduce/search": {
+    "cls": 0.0001,
+    "overflow": 0,
+    "events": [
+      "nova-button opacity",
+      "nova-input border-bottom-color",
+      "nova-input border-left-color",
+      "nova-input border-right-color",
+      "nova-input border-top-color",
+      "nova-input box-shadow",
+      "nova-input outline-color",
+      "nova-input outline-width",
+      "nova-mode box-shadow",
+      "nova-mode outline-color",
+      "nova-mode outline-width"
+    ]
+  },
+  "1440/reduce/companies": {
+    "cls": 0.001,
+    "overflow": 0,
+    "events": [
+      "location-ripple cx",
+      "location-ripple cy",
+      "location-ripple visibility",
+      "lucide-chart-column.lucide-bar-chart-3 dashboard-rise-in",
+      "lucide-eye pulse",
+      "lucide-triangle-alert.lucide-alert-triangle pulse"
+    ]
+  },
+  "360/reduce/": {
+    "cls": 0.0009,
+    "overflow": 0,
+    "events": [
+      "nova-spotlight border-bottom-color",
+      "nova-spotlight border-left-color",
+      "nova-spotlight border-right-color",
+      "nova-spotlight border-top-color",
+      "nova-spotlight outline-color"
+    ]
+  },
+  "360/reduce/intelligence": {
+    "cls": 0.0312,
+    "overflow": 0,
+    "events": [
+      "nova-card.intel-feature.nova-spotlight border-bottom-color",
+      "nova-card.intel-feature.nova-spotlight border-left-color",
+      "nova-card.intel-feature.nova-spotlight border-right-color",
+      "nova-card.intel-feature.nova-spotlight border-top-color",
+      "nova-card.intel-feature.nova-spotlight outline-color",
+      "nova-card.intel-feature.nova-spotlight outline-offset",
+      "nova-card.intel-feature.nova-spotlight outline-width"
+    ]
+  },
+  "360/reduce/risk": {
+    "cls": 0.0134,
+    "overflow": 0,
+    "events": [
+      "nova-range outline-color",
+      "nova-range outline-width"
+    ]
+  },
+  "360/reduce/reports": {
+    "cls": 0,
+    "overflow": 0,
+    "events": [
+      "nova-button opacity"
+    ]
+  },
+  "360/reduce/watchlist": {
+    "cls": 0,
+    "overflow": 0,
+    "events": [
+      "category-card background-color",
+      "lucide-tag color",
+      "nova-button box-shadow",
+      "nova-button opacity",
+      "nova-button outline-color",
+      "nova-button outline-width",
+      "nova-input border-bottom-color",
+      "nova-input border-left-color",
+      "nova-input border-right-color",
+      "nova-input border-top-color",
+      "nova-input box-shadow",
+      "nova-input outline-color",
+      "nova-input outline-width",
+      "nova-switch background-color",
+      "nova-switch color",
+      "nova-switch transform"
+    ]
+  },
+  "360/reduce/analytics": {
+    "cls": 0.006,
+    "overflow": 0,
+    "events": [
+      "analytics-impact-bar width",
+      "nova-preset box-shadow",
+      "nova-preset color"
+    ]
+  },
+  "360/reduce/search": {
+    "cls": 0,
+    "overflow": 0,
+    "events": [
+      "lucide-funnel.lucide-filter color",
+      "nova-button opacity",
+      "nova-input border-bottom-color",
+      "nova-input border-left-color",
+      "nova-input border-right-color",
+      "nova-input border-top-color",
+      "nova-input box-shadow",
+      "nova-input outline-color",
+      "nova-input outline-width"
+    ]
+  },
+  "360/reduce/companies": {
+    "cls": 0.0003,
+    "overflow": 0,
+    "events": [
+      "location-ripple cx",
+      "location-ripple cy",
+      "location-ripple visibility",
+      "lucide-chart-column.lucide-bar-chart-3 dashboard-rise-in",
+      "lucide-eye pulse",
+      "lucide-triangle-alert.lucide-alert-triangle pulse"
+    ]
+  }
+}

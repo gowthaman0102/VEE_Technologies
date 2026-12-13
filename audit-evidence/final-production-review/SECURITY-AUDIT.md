@@ -1,5 +1,11 @@
 # Security audit
 
+## 13 December 2026 update
+
+Protected recovery requires explicit company authorization and editor or admin grants. Scoped processing, bounded requests and unsafe destination tests are documented in [security regression](../historical-recovery-review/SECURITY-REGRESSION.md).
+
+## Earlier review
+
 The release retains an open access-control gate. Locally verified boundaries and unreviewed protected operations are listed in the [tenancy report](TENANT-ISOLATION-REPORT.md). The browser forwards credentials only to a configured HTTPS API and verifies the origin of writes. Upstream redirects are excluded and proxied data uses private, no-store caching.
 
 Bandit flagged untrusted sitemap XML parsing. The collector now uses defusedxml with DTD processing forbidden. The repeat medium/high Bandit scan recorded zero findings at that threshold. The frontend dependency audit reported zero advisories during installation. The installed Python environment audit examined 131 distributions. The prior direct-pin filelock update and the tests for spreadsheet formula handling remain in place.

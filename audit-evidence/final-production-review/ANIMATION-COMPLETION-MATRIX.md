@@ -1,5 +1,11 @@
 # Animation completion matrix
 
+## 13 December 2026 update
+
+Immersive is now the permanent root mode. The motion selector is retired. All 28 desktop pointer cases passed across Overview, Analytics, Intelligence and Risk. See [spotlight evidence](../historical-recovery-review/KPI-SPOTLIGHT-VERIFICATION.md).
+
+## Earlier review
+
 The trace combines the most recent successful per-route runs. The Companies switch uses a synthetic replacement profile. Browser probes test the existing trend in place of a dial, the priority view in place of drag and drop, and bounded loading pulses.
 
 Local acceptance covers 48 applicable effects and eight hero subitems. Item 4 has no separate surface. The [interaction trace](interaction-trace.json) records route, width, preference, CSS events, final-state checks and layout shift observations. [Chrome probe](check_interactions.py) uses local reads and controlled writes. [Semantic evidence](semantic-verification.json) uses signed API fixtures. [Hero samples](motion-modes.json) cover all eight routes. [Earlier format observations](effect-observations.json) record delay values.

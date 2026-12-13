@@ -103,7 +103,7 @@ function AnalyticsMetricCard({
 }) {
   const animatedValue = useCountUp(value, 650);
   return (
-    <article className={`analytics-metric-enter relative overflow-hidden rounded-2xl border border-[rgba(90,72,160,0.12)] bg-gradient-to-br ${tintClass} px-5 py-4 shadow-[0_8px_20px_rgba(65,50,120,0.06)] transition-shadow hover:shadow-[0_10px_24px_rgba(65,50,120,0.1)]`}>
+    <article className={`nova-spotlight analytics-metric-enter relative overflow-hidden rounded-2xl border border-[rgba(90,72,160,0.12)] bg-gradient-to-br ${tintClass} px-5 py-4 shadow-[0_8px_20px_rgba(65,50,120,0.06)] transition-shadow hover:shadow-[0_10px_24px_rgba(65,50,120,0.1)]`}>
       <div className="relative z-10 flex items-start gap-4">
         <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${iconClass}`}>
           <Icon size={21} strokeWidth={2.1} aria-hidden="true" />

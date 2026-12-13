@@ -1,0 +1,47 @@
+{
+  "publication_dates_verified": 361,
+  "embeddings": 14,
+  "finished": 8,
+  "overview_total": 2893,
+  "overview_recovered": 361,
+  "intelligence_recovered": 8,
+  "risk_recovered": 8,
+  "nov1_analytics": 8,
+  "nov1_search_recovered": 8,
+  "nov1_report": 8,
+  "timings_ms": {
+    "ingestion/coverage": [
+      81
+    ],
+    "dashboard/overview": [
+      19
+    ],
+    "dashboard/articles": [
+      52
+    ],
+    "dashboard/intelligence": [
+      59
+    ],
+    "dashboard/risk-analytics/drilldown": [
+      50,
+      212,
+      37,
+      40,
+      45,
+      25,
+      23,
+      28,
+      40,
+      23
+    ],
+    "analytics/overview": [
+      44
+    ],
+    "search/keyword": [
+      17
+    ],
+    "reports": [
+      61
+    ]
+  }
+}

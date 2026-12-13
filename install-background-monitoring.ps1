@@ -37,11 +37,15 @@ if (`$attempt -ge 60) { throw 'Redis did not start on 127.0.0.1:6379' }
 Set-Location '$backend'
 "@
 
-$workerCommand = "$waitForRedis; & '$celeryExecutable' -A app.core.celery_app:celery_app worker --loglevel=info --pool=solo -Q media-intelligence,media-intelligence-backfill"
+$workerCommand = "$waitForRedis; & '$celeryExecutable' -A app.core.celery_app:celery_app worker --loglevel=info --pool=solo -n live@%h -Q media-intelligence"
+$archiveCommand = "$waitForRedis; & '$celeryExecutable' -A app.core.celery_app:celery_app worker --loglevel=info --pool=solo -n archive@%h -Q media-intelligence-backfill"
 $beatCommand = "$waitForRedis; & '$celeryExecutable' -A app.core.celery_app:celery_app beat --loglevel=info"
 $workerAction = New-ScheduledTaskAction `
     -Execute "powershell.exe" `
     -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command `"$workerCommand`""
+$archiveAction = New-ScheduledTaskAction `
+    -Execute "powershell.exe" `
+    -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command `"$archiveCommand`""
 $beatAction = New-ScheduledTaskAction `
     -Execute "powershell.exe" `
     -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command `"$beatCommand`""
@@ -62,6 +66,15 @@ Register-ScheduledTask `
     -Principal $principal `
     -Settings $settings `
     -Description "Nova Cops Celery Worker" `
+    -Force | Out-Null
+
+Register-ScheduledTask `
+    -TaskName "NovaCops_ArchiveWorker" `
+    -Action $archiveAction `
+    -Trigger $trigger `
+    -Principal $principal `
+    -Settings $settings `
+    -Description "Nova Cops Archive Worker" `
     -Force | Out-Null
 
 Register-ScheduledTask `

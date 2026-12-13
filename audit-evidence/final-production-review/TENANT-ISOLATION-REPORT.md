@@ -1,5 +1,11 @@
 # Company and role isolation
 
+## 13 December 2026 update
+
+Coverage and status reject missing, duplicated and foreign company parameters in protected mode. Provider keys and duplicate lookups are scoped by company. The [recovery tests](../historical-recovery-review/AUTOMATED-TEST-RESULTS.md) include replay across separate tenants.
+
+## Earlier review
+
 Protected requests use explicit company grants. The Companies selector posts to the web server and the API verifies the requested company before selection. Search history stays in component memory in protected builds. Feed competitor enrichment keys include both article and company. Protected Overview counts exclude source-name-only matches.
 
 | Scope | Current coverage |

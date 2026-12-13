@@ -307,7 +307,7 @@ export function OverviewContent({
   const [sentimentError, setSentimentError] = useState(false);
   const [categoryError, setCategoryError] = useState(false);
 
-  const { status: serverLiveStatus, coverage, serverTime } = useLiveData();
+  const { status: serverLiveStatus, coverage } = useLiveData();
   const [liveStatus, setLiveStatus] = useState<"live" | "updating" | "partial" | "failed">("live");
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
@@ -382,11 +382,11 @@ export function OverviewContent({
   const isRefreshing = liveStatus === "updating";
   const catchupBanner =
     serverLiveStatus === "catching_up"
-      ? formatCatchupLabel(coverage, serverTime)
+      ? formatCatchupLabel(coverage)
       : null;
   const heroStatus = serverLiveStatus === "offline" ? "offline"
     : liveStatus !== "live" ? liveStatus
-    : serverLiveStatus === "catching_up" || serverLiveStatus === "delayed" ? serverLiveStatus : "live";
+    : serverLiveStatus === "processing" ? "updating" : serverLiveStatus;
 
   return (
     <div className="flex flex-col">

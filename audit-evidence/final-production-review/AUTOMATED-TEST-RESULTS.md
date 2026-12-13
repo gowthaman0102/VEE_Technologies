@@ -1,5 +1,11 @@
 # Regression results
 
+## 13 December 2026 update
+
+The [updated suite](../historical-recovery-review/AUTOMATED-TEST-RESULTS.md) passed 535 backend tests. The restored-copy harness additionally exercised startup contention, abandoned leases, task delivery, replay, late indexing and pagination.
+
+## Earlier review
+
 - Backend pytest completed with 506 passed. All 501 existing cases remain, plus four failure-handling scenarios and a protected TLS configuration test.
 - Frontend ESLint, TypeScript and production webpack build passed.
 - Chrome completed 48 responsive checks across six widths, 16 axe scans and 64 hero preference samples. [Interaction evidence](interaction-trace.json) covers 64 route and preference combinations.

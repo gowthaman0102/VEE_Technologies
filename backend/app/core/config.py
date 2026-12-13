@@ -63,6 +63,12 @@ class Settings(BaseSettings):
 
     live_ingestion_interval_seconds: int = 60
     backfill_max_days: int = 90
+    monitoring_timezone: str = "UTC"
+    monitoring_starts: dict[int, str] = {}
+    monitoring_zones: dict[int, str] = {}
+    recovery_overlap_days: int = 3
+    recovery_retry_limit: int = 5
+    recovery_newsapi_budget: int = 0
     live_per_source_limit: int = 100
     live_max_age_days: int | None = None
     live_overlap_minutes: int = 120

@@ -1,5 +1,11 @@
 # Final release verdict
 
+## 13 December 2026 update
+
+**NOT PRODUCTION READY.** Historical verification remains incomplete and the processing backlog is unresolved. Preserve external client acceptance gates. See [current results](../historical-recovery-review/FINAL-IMPLEMENTATION-RESULTS.md).
+
+## Earlier review
+
 **DEVELOPMENT COMPLETE — CLIENT ACCEPTANCE PENDING.**
 
 **NOT PRODUCTION READY.** Local evidence covers the 506-test backend suite, protected build, database recovery, two signed fixture identities, 48 applicable motion effects and eight hero motifs. The remaining catalogue item has no Overview surface. Axe results are sampled and do not certify WCAG compliance.

@@ -68,7 +68,7 @@ def verify_semantic(api, admin, viewer):
     assert urlsplit(base).hostname in ("127.0.0.1","localhost")
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome")
-        for width, mode in [(w, m) for w in (1440,360) for m in ("balanced","immersive","minimal","reduce")]:
+        for width, mode in [(w, m) for w in (1440,360) for m in ("immersive","reduce")]:
             page = browser.new_page(viewport={"width":width,"height":900},has_touch=width==360)
             # Route the development browser to the real ASGI endpoints and isolated pgvector database.
             def transport(route):
@@ -87,7 +87,7 @@ def verify_semantic(api, admin, viewer):
                     route.fulfill(status=result.status_code,body=result.content,
                                   headers={**cors,"content-type":result.headers.get("content-type","application/json")})
             page.route("http://127.0.0.1:8000/api/v1/**",transport)
-            page.add_init_script("""window.motionLog=[];document.addEventListener('animationstart',e=>{
+            page.add_init_script("""localStorage.setItem('nova.motion','minimal');window.motionLog=[];document.addEventListener('animationstart',e=>{
               const node=e.target;
               if(node.matches('button[data-scan],.nova-results li,.match-score')) window.motionLog.push({
                 duration:getComputedStyle(node,e.pseudoElement||null).animationDuration,animation:e.animationName,delay:getComputedStyle(node,e.pseudoElement||null).animationDelay,
@@ -95,12 +95,10 @@ def verify_semantic(api, admin, viewer):
               });
             });""")
             page.goto(base+"/search",wait_until="domcontentloaded")
-            page.wait_for_function("document.documentElement.dataset.motion === 'balanced'")
+            page.wait_for_function("document.documentElement.dataset.motion === 'immersive' && !localStorage.getItem('nova.motion')")
             if mode == "reduce":
                 page.emulate_media(reduced_motion="reduce")
-            else:
-                page.get_by_label("Motion", exact=True).select_option(mode)
-                page.wait_for_function("mode => document.documentElement.dataset.motion === mode",arg=mode)
+            assert page.get_by_label("Motion", exact=True).count()==0
             page.get_by_role("button",name="semantic",exact=True).click()
             page.get_by_placeholder("Describe the news or topic you want to find...").fill(QUERY)
             page.get_by_role("button",name="Search",exact=True).press("Enter")
@@ -109,7 +107,7 @@ def verify_semantic(api, admin, viewer):
             assert scores == [f"Similarity {v['similarity']:.3f}" for v in items]
             page.wait_for_timeout(400)
             events=page.evaluate("window.motionLog")
-            if mode in ("balanced","immersive"):
+            if mode == "immersive":
                 assert {"scan","row","score"} <= {e["surface"] for e in events}, events
                 assert len({e["delay"] for e in events if e["surface"]=="row"}) == 3
             elif mode == "reduce":
@@ -117,7 +115,7 @@ def verify_semantic(api, admin, viewer):
             else:
                 assert all(float(e["duration"].removesuffix("s")) < 0.001 for e in events), events
             assert page.locator("button[data-scan]").count() == 0
-            if mode == "balanced":
+            if mode == "immersive":
                 page.locator(".nova-results").screenshot(path=OUT/f"semantic-fixture-{width}.png",style="nextjs-portal{display:none!important}")
             evidence["browser"].append({"width":width,"mode":mode,"scoreLabels":scores,"events":events})
             (OUT/"semantic-verification.json").write_text(json.dumps(evidence,indent=2))

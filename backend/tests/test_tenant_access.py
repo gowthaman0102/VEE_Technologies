@@ -73,3 +73,15 @@ def test_signed_access_token_contract(monkeypatch):
         with pytest.raises(HTTPException) as caught:
             access.verify_access_token(signed({**claims, **change}))
         assert caught.value.status_code == 401
+
+
+@pytest.mark.parametrize("path",["live/status","ingestion/coverage"])
+def test_coverage_requires_exactly_one_authorized_company(tenant,path):
+    client,headers,_=tenant
+    for query in ("","?company_id=19","?company_id=7&company_id=19"):
+        assert client.get("/api/v1/"+path+query,headers=headers).status_code==403
+
+
+def test_viewer_cannot_queue_recovery(tenant):
+    client,headers,_=tenant
+    assert client.post("/api/v1/ingestion/catch-up?company_id=7",headers=headers,json={}).status_code==403

@@ -23,59 +23,6 @@
   "browser": [
     {
       "width": 1440,
-      "mode": "balanced",
-      "scoreLabels": [
-        "Similarity 1.000",
-        "Similarity 0.796",
-        "Similarity 0.059"
-      ],
-      "events": [
-        {
-          "duration": "1s",
-          "animation": "nova-sweep",
-          "delay": "0s",
-          "surface": "scan"
-        },
-        {
-          "duration": "0.32s",
-          "animation": "nova-fade",
-          "delay": "0s",
-          "surface": "score"
-        },
-        {
-          "duration": "0.2s",
-          "animation": "nova-in",
-          "delay": "0s",
-          "surface": "row"
-        },
-        {
-          "duration": "0.32s",
-          "animation": "nova-fade",
-          "delay": "0s",
-          "surface": "score"
-        },
-        {
-          "duration": "0.32s",
-          "animation": "nova-fade",
-          "delay": "0s",
-          "surface": "score"
-        },
-        {
-          "duration": "0.2s",
-          "animation": "nova-in",
-          "delay": "0.03s",
-          "surface": "row"
-        },
-        {
-          "duration": "0.2s",
-          "animation": "nova-in",
-          "delay": "0.06s",
-          "surface": "row"
-        }
-      ]
-    },
-    {
-      "width": 1440,
       "mode": "immersive",
       "scoreLabels": [
         "Similarity 1.000",
@@ -123,59 +70,6 @@
           "duration": "0.2s",
           "animation": "nova-in",
           "delay": "0.06s",
-          "surface": "row"
-        }
-      ]
-    },
-    {
-      "width": 1440,
-      "mode": "minimal",
-      "scoreLabels": [
-        "Similarity 1.000",
-        "Similarity 0.796",
-        "Similarity 0.059"
-      ],
-      "events": [
-        {
-          "duration": "1e-05s",
-          "animation": "nova-sweep",
-          "delay": "0s",
-          "surface": "scan"
-        },
-        {
-          "duration": "1e-05s",
-          "animation": "nova-fade",
-          "delay": "0s",
-          "surface": "score"
-        },
-        {
-          "duration": "1e-05s",
-          "animation": "nova-in",
-          "delay": "0s",
-          "surface": "row"
-        },
-        {
-          "duration": "1e-05s",
-          "animation": "nova-fade",
-          "delay": "0s",
-          "surface": "score"
-        },
-        {
-          "duration": "1e-05s",
-          "animation": "nova-in",
-          "delay": "0s",
-          "surface": "row"
-        },
-        {
-          "duration": "1e-05s",
-          "animation": "nova-fade",
-          "delay": "0s",
-          "surface": "score"
-        },
-        {
-          "duration": "1e-05s",
-          "animation": "nova-in",
-          "delay": "0s",
           "surface": "row"
         }
       ]
@@ -192,59 +86,6 @@
     },
     {
       "width": 360,
-      "mode": "balanced",
-      "scoreLabels": [
-        "Similarity 1.000",
-        "Similarity 0.796",
-        "Similarity 0.059"
-      ],
-      "events": [
-        {
-          "duration": "1s",
-          "animation": "nova-sweep",
-          "delay": "0s",
-          "surface": "scan"
-        },
-        {
-          "duration": "0.32s",
-          "animation": "nova-fade",
-          "delay": "0s",
-          "surface": "score"
-        },
-        {
-          "duration": "0.2s",
-          "animation": "nova-in",
-          "delay": "0s",
-          "surface": "row"
-        },
-        {
-          "duration": "0.32s",
-          "animation": "nova-fade",
-          "delay": "0s",
-          "surface": "score"
-        },
-        {
-          "duration": "0.32s",
-          "animation": "nova-fade",
-          "delay": "0s",
-          "surface": "score"
-        },
-        {
-          "duration": "0.2s",
-          "animation": "nova-in",
-          "delay": "0.03s",
-          "surface": "row"
-        },
-        {
-          "duration": "0.2s",
-          "animation": "nova-in",
-          "delay": "0.06s",
-          "surface": "row"
-        }
-      ]
-    },
-    {
-      "width": 360,
       "mode": "immersive",
       "scoreLabels": [
         "Similarity 1.000",
@@ -292,59 +133,6 @@
           "duration": "0.2s",
           "animation": "nova-in",
           "delay": "0.06s",
-          "surface": "row"
-        }
-      ]
-    },
-    {
-      "width": 360,
-      "mode": "minimal",
-      "scoreLabels": [
-        "Similarity 1.000",
-        "Similarity 0.796",
-        "Similarity 0.059"
-      ],
-      "events": [
-        {
-          "duration": "1e-05s",
-          "animation": "nova-sweep",
-          "delay": "0s",
-          "surface": "scan"
-        },
-        {
-          "duration": "1e-05s",
-          "animation": "nova-fade",
-          "delay": "0s",
-          "surface": "score"
-        },
-        {
-          "duration": "1e-05s",
-          "animation": "nova-in",
-          "delay": "0s",
-          "surface": "row"
-        },
-        {
-          "duration": "1e-05s",
-          "animation": "nova-fade",
-          "delay": "0s",
-          "surface": "score"
-        },
-        {
-          "duration": "1e-05s",
-          "animation": "nova-in",
-          "delay": "0s",
-          "surface": "row"
-        },
-        {
-          "duration": "1e-05s",
-          "animation": "nova-fade",
-          "delay": "0s",
-          "surface": "score"
-        },
-        {
-          "duration": "1e-05s",
-          "animation": "nova-in",
-          "delay": "0s",
           "surface": "row"
         }
       ]

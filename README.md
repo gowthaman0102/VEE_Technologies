@@ -1,4 +1,4 @@
-﻿# AI Media Intelligence Platform
+# AI Media Intelligence Platform
 
 Real-time AI-powered news monitoring and crisis intelligence prototype.
 
@@ -22,12 +22,15 @@ Real-time AI-powered news monitoring and crisis intelligence prototype.
 
 ## Run locally on Windows
 
-Keep API access restricted to trusted operators. The API has no application-level authentication or tenant authorization.
+Use the loopback development profile only on a trusted machine. Protected environments require OIDC company and role grants. See [client configuration](audit-evidence/final-production-review/CLIENT-CONFIGURATION-REQUIREMENTS.md).
 
-Start the application with `.\start-media-intelligence.ps1`. The launcher waits for the API and dashboard before reporting readiness.
+Back up PostgreSQL and run `..\.venv\Scripts\python.exe -m alembic upgrade head` from `backend`. Start the application with `.\start-media-intelligence.ps1`. The launcher starts separate live and archive workers. Restart older combined workers during upgrade.
 
-Opening or returning to the dashboard queues an immediate live ingestion run. Celery Beat continues polling at the configured interval (60 seconds by default), and the dashboard refreshes its data when a poll completes. Poll tasks expire after one interval if the worker is busy, preventing stale scheduled or on-open polls from accumulating behind longer-running ingestion.
+The API and worker startup hooks enqueue recovery. Beat polls live sources every minute by default and checks the historical calendar every five minutes. The dashboard polls scoped status while visible. Opening the browser does not start a new collection.
 
-To keep article polling active while the dashboard is closed, run `.\install-background-monitoring.ps1` once. It installs per-user sign-in tasks for Redis, the Celery worker, and Celery Beat; the worker and scheduler wait for Redis before starting. Use `.\check-background-monitoring.ps1` to check the tasks or `.\uninstall-background-monitoring.ps1` to remove them.
+For background monitoring, `.\install-background-monitoring.ps1` registers per-user sign-in tasks for Redis, both workers and Beat. Reinstall existing tasks to pick up the queue split. Inspect tasks with `.\check-background-monitoring.ps1` or unregister them with `.\uninstall-background-monitoring.ps1`.
+
+See [calendar settings and recovery](audit-evidence/historical-recovery-review/INGESTION-ARCHITECTURE.md) and [verification limits](audit-evidence/historical-recovery-review/FINAL-IMPLEMENTATION-RESULTS.md).
+
 
 These local tasks run only while this PC is awake and the user is signed in. They do not keep collecting while the PC is shut down or asleep.

@@ -16,12 +16,14 @@ from app.ingestion.sources import get_enabled_sources, resolve_runtime_sources
 from app.models.ingestion_run import IngestionRun
 from app.services.active_company_profile_service import get_active_company_profile
 from app.services.client_configuration_service import get_client_config
+from sqlalchemy import select, text
+from app.models.company import Company
 from app.services.ingestion_catchup_service import (
-    deserialize_windows,
-    execute_catchup_window,
+    claim,
+    configured,
     get_or_create_checkpoint,
-    mark_window_exhausted_warning,
-    plan_source_catchup,
+    reconcile,
+    recover,
 )
 from app.services.live_feed_service import publish_live_event
 
@@ -33,7 +35,9 @@ async def _release_owned_lock(client, key, token):
     await client.eval(
         "if redis.call('get', KEYS[1]) == ARGV[1] then "
         "return redis.call('del', KEYS[1]) else return 0 end",
-        1, key, token,
+        1,
+        key,
+        token,
     )
 
 
@@ -51,9 +55,13 @@ async def _get_ingestion_sources(db, company_id: int):
     )
 
 
-async def _run_live_ingestion() -> dict:
+async def _run_live_ingestion(company_id=None) -> dict:
     async with CeleryAsyncSessionLocal() as db:
-        profile = await get_active_company_profile(db)
+        profile = (
+            await get_active_company_profile(db, company_id)
+            if company_id
+            else await get_active_company_profile(db)
+        )
         if profile is None:
             raise RuntimeError("No active company configured")
 
@@ -102,9 +110,7 @@ async def _run_live_ingestion() -> dict:
                     floor_dt = now - timedelta(days=max_age_days)
                     for source in sources:
                         source_lock = f"nova:ingestion:lock:{company_id}:{source.key}"
-                        src_acquired = await redis_client.set(
-                            source_lock, token, nx=True, ex=240
-                        )
+                        src_acquired = await redis_client.set(source_lock, token, nx=True, ex=240)
                         if not src_acquired:
                             logger.info(
                                 "Skipping live poll for %s; catch-up/source lock active",
@@ -114,20 +120,20 @@ async def _run_live_ingestion() -> dict:
                         acquired_source_locks.append(source_lock)
 
                         cp = await get_or_create_checkpoint(db, company_id, source.key)
-                        if cp.pending_windows:
-                            since = max(floor_dt, now - timedelta(hours=24))
-                        elif cp.covered_through is not None:
+                        since = max(floor_dt, now - timedelta(hours=24))
+                        if cp.last_success_at:
                             since = max(
-                                floor_dt,
-                                ensure_utc(cp.covered_through)
+                                since,
+                                ensure_utc(cp.last_success_at)
                                 - timedelta(minutes=settings.live_overlap_minutes),
                             )
-                        else:
-                            since = max(floor_dt, now - timedelta(hours=24))
-
+                        await db.commit()
+                        if await redis_client.exists(f"nova:archive:pause:{source.source_type}"):
+                            continue
                         src_results = await run_sources(
                             db=db,
                             sources=[source],
+                            company_id=company_id,
                             newsapi_api_key=settings.newsapi_api_key,
                             newsapi_base_url=settings.newsapi_base_url,
                             per_source_limit=per_source_limit,
@@ -146,20 +152,10 @@ async def _run_live_ingestion() -> dict:
                         else:
                             cp.last_success_at = now
                             cp.last_error = None
-                            if not cp.pending_windows:
-                                if cp.covered_through is None:
-                                    cp.covered_through = now
-                                else:
-                                    cp.covered_through = max(ensure_utc(cp.covered_through), now)
-                                if cp.backfill_floor is None:
-                                    cp.backfill_floor = since
-                                cp.status = "idle"
                         await db.commit()
 
                 inserted_article_ids = [
-                    article_id
-                    for result in results
-                    for article_id in result.inserted_article_ids
+                    article_id for result in results for article_id in result.inserted_article_ids
                 ]
 
                 for article_id in inserted_article_ids:
@@ -182,7 +178,11 @@ async def _run_live_ingestion() -> dict:
                 ]
 
                 run.completed_at = datetime.now(timezone.utc)
-                run.status = "completed"
+                run.status = (
+                    "completed"
+                    if any(not item["error"] and not item["warning"] for item in source_results)
+                    else "failed"
+                )
                 run.total_collected = sum(item["collected"] for item in source_results)
                 run.total_inserted = sum(item["inserted"] for item in source_results)
                 run.total_skipped = sum(item["skipped"] for item in source_results)
@@ -225,193 +225,139 @@ async def _run_live_ingestion() -> dict:
             await redis_client.close()
 
 
-async def _run_catch_up(
-    *,
-    days: int | None = None,
-    source_keys: list[str] | None = None,
-) -> dict:
+async def _companies():
     async with CeleryAsyncSessionLocal() as db:
-        profile = await get_active_company_profile(db)
-        if profile is None:
-            raise RuntimeError("No active company configured")
+        return list(
+            await db.scalars(select(Company.id).where(Company.is_active.is_(True)).order_by(Company.id))
+        )
 
-        company_id = profile.company_id
-        lock_key = f"nova:catchup:lock:{company_id}"
-        redis_client = redis.from_url(settings.redis_url)
-        token = uuid4().hex
-        acquired = False
-        try:
-            acquired = await redis_client.set(lock_key, token, nx=True, ex=120)
-            if not acquired:
-                return {"status": "skipped", "reason": "catchup_lock_active"}
 
-            sources = await _get_ingestion_sources(db, company_id)
-            if source_keys:
-                allowed = set(source_keys)
-                sources = [s for s in sources if s.key in allowed]
+async def _dispatch_processing(db, cid):
+    rows = (
+        (
+            await db.execute(
+                text("""WITH due AS (
+            SELECT article_id FROM recovery_processing WHERE company_id=:cid AND finished IS NULL
+            AND attempts<5 AND next_attempt<=now() ORDER BY next_attempt,article_id
+            LIMIT (SELECT greatest(0,10-count(*)) FROM recovery_processing WHERE company_id=:cid
+                AND finished IS NULL AND attempts>0 AND next_attempt>now()) FOR UPDATE SKIP LOCKED)
+        UPDATE recovery_processing SET attempts=attempts+1,next_attempt=now()+interval '2 hours'
+        WHERE article_id IN (SELECT article_id FROM due) RETURNING article_id"""),
+                {"cid": cid},
+            )
+        )
+        .scalars()
+        .all()
+    )
+    await db.commit()
+    for article_id in rows:
+        celery_app.send_task(
+            "processing.process_backfill_article",
+            args=[article_id, cid],
+            queue=settings.backfill_queue_name,
+            expires=7000,
+            priority=6,
+        )
 
+
+async def _run_catch_up(*, days=None, source_keys=None, company_id=None):
+    queued = []
+    ids = await _companies()
+    # Rotate the first tenant so the shared provider cooldown cannot starve others.
+    if ids:
+        offset = int(datetime.now(timezone.utc).timestamp() // 300) % len(ids)
+        ids = ids[offset:] + ids[:offset]
+    for cid in ids:
+        if company_id is not None and cid != company_id:
+            continue
+        async with CeleryAsyncSessionLocal() as db:
+            sources = await configured(db, cid)
             now = datetime.now(timezone.utc)
-            queued_sources: list[dict] = []
-
+            if not await reconcile(db, cid, sources, now):
+                continue
+            await _dispatch_processing(db, cid)
             for source in sources:
-                cp = await plan_source_catchup(
-                    db,
-                    company_id,
-                    source,
-                    now=now,
-                    force_days=days,
-                )
-                pending = deserialize_windows(cp.pending_windows)
-                if not pending:
+                if source_keys and source.key not in source_keys:
                     continue
-
-                win_start, win_end = pending[0]
-                inflight_key = f"nova:catchup:inflight:{company_id}:{source.key}"
-                dispatched = await redis_client.set(inflight_key, "1", nx=True, ex=180)
-                if dispatched:
+                row = await claim(db, cid, source, now, days=days)
+                if row:
                     celery_app.send_task(
                         "ingestion.process_window",
-                        args=[
-                            company_id,
-                            source.key,
-                            win_start.isoformat(),
-                            win_end.isoformat(),
-                        ],
+                        args=[cid, source.key, row["day"].isoformat(), row["token"]],
+                        queue=settings.backfill_queue_name,
+                        expires=870,
                     )
-                    queued_sources.append(
-                        {
-                            "source_key": source.key,
-                            "windows_total": cp.windows_total,
-                            "windows_remaining": len(pending),
-                            "first_window": [win_start.isoformat(), win_end.isoformat()],
-                        }
-                    )
-
-            return {
-                "status": "catching_up" if queued_sources else "idle",
-                "company_id": company_id,
-                "queued_sources": queued_sources,
-            }
-        finally:
-            if acquired:
-                await _release_owned_lock(redis_client, lock_key, token)
-            await redis_client.close()
+                    queued.append((cid, source.key))
+    return {"status": "queued" if queued else "idle", "queued_sources": queued}
 
 
-async def _run_catch_up_window(
-    *,
-    company_id: int,
-    source_key: str,
-    since_iso: str,
-    until_iso: str,
-    is_final_retry: bool = False,
-) -> dict:
-    since = ensure_utc(datetime.fromisoformat(since_iso))
-    until = ensure_utc(datetime.fromisoformat(until_iso))
+async def _run_catch_up_window(company_id, source_key, day, token):
+    from datetime import date
+    from app.ingestion.archive import ProviderFailure
+    from app.services.ingestion_catchup_service import finish, fingerprint
 
-    redis_client = redis.from_url(settings.redis_url)
-    lock_key = f"nova:ingestion:lock:{company_id}:{source_key}"
-    inflight_key = f"nova:catchup:inflight:{company_id}:{source_key}"
-    token = uuid4().hex
-    acquired = False
-    try:
-        acquired = await redis_client.set(lock_key, token, nx=True, ex=300)
-        if not acquired:
-            raise RuntimeError(f"Ingestion lock active for {company_id}:{source_key}")
-
-        async with CeleryAsyncSessionLocal() as db:
-            sources = await _get_ingestion_sources(db, company_id)
-            source = next((s for s in sources if s.key == source_key), None)
-            if source is None:
-                return {"status": "skipped", "reason": f"unknown_source:{source_key}"}
-
-            try:
-                res = await execute_catchup_window(
-                    db,
-                    company_id=company_id,
-                    source=source,
-                    since=since,
-                    until=until,
-                    queue_task_fn=celery_app.send_task,
-                )
-            except Exception as exc:
-                if is_final_retry:
-                    await mark_window_exhausted_warning(
-                        db,
-                        company_id=company_id,
-                        source_key=source_key,
-                        since=since,
-                        until=until,
-                        error_message=str(exc),
-                    )
-                    return {
-                        "status": "warning",
-                        "source_key": source_key,
-                        "error": str(exc),
-                    }
-                raise
-
-            cp = await get_or_create_checkpoint(db, company_id, source_key)
-            remaining = deserialize_windows(cp.pending_windows)
-            await redis_client.delete(inflight_key)
-
-            if remaining:
-                next_start, next_end = remaining[0]
-                await redis_client.set(inflight_key, "1", nx=True, ex=180)
-                celery_app.send_task(
-                    "ingestion.process_window",
-                    args=[
-                        company_id,
-                        source_key,
-                        next_start.isoformat(),
-                        next_end.isoformat(),
-                    ],
-                )
-            else:
-                # Reconcile missed reports once catch-up completes.
-                celery_app.send_task("reports.catch_up_missed")
-
-            return {
-                "status": "completed" if not remaining else "catching_up",
-                "source_key": source_key,
-                "collected": res.collected,
-                "inserted": res.inserted,
-                "skipped": res.skipped,
-                "remaining_windows": len(remaining),
-            }
-    finally:
-        if acquired:
-            await _release_owned_lock(redis_client, lock_key, token)
-        await redis_client.close()
-
-
-async def _run_catch_up_check() -> dict:
+    if len(token) != 32 or "-" in token:
+        return {"status": "stale"}
     async with CeleryAsyncSessionLocal() as db:
-        profile = await get_active_company_profile(db)
-        if profile is None:
-            return {"status": "no_active_company", "needed": False}
+        source = next((s for s in await configured(db, company_id) if s.key == source_key), None)
+        params = dict(cid=company_id, key=source_key, day=date.fromisoformat(day), token=token)
+        row = (
+            (
+                await db.execute(
+                    text("""SELECT d.*,c.query_hash,c.calendar_zone FROM ingestion_days d
+            JOIN ingestion_checkpoints c USING(company_id,source_key)
+            WHERE company_id=:cid AND source_key=:key AND day=:day AND token=:token
+            AND d.status='in_progress' AND d.retry_at>now()"""),
+                    params,
+                )
+            )
+            .mappings()
+            .first()
+        )
+        await db.commit()
+        if not source or not row or fingerprint(source, row.calendar_zone) != row.query_hash:
+            return {"status": "stale"}
+        async with redis.from_url(settings.redis_url) as client:
+            lock = f"nova:ingestion:lock:{company_id}:{source.key}"
+            limit = f"nova:archive:pause:{source.source_type}"
+            if not await client.set(lock, token, nx=True, ex=900):
+                await finish(
+                    db, row, datetime.now(timezone.utc), failure=ProviderFailure("live_poll_active", 60)
+                )
+                return {"status": "busy"}
+            try:
+                now = datetime.now(timezone.utc)
+                if not await client.set(limit, token, nx=True, ex=45):
+                    outcome = await finish(
+                        db, row, now, failure=ProviderFailure("provider_busy", await client.ttl(limit))
+                    )
+                elif source.source_type == "newsapi" and not await _budget(client, now):
+                    outcome = await finish(db, row, now, failure=ProviderFailure("daily_budget", 86400))
+                else:
+                    outcome = await recover(db, company_id, source, row)
+                    if outcome in ("retry_pending", "failed"):
+                        wait = await db.scalar(
+                            text("""SELECT extract(epoch from retry_at-now()) FROM ingestion_days
+                            WHERE company_id=:cid AND source_key=:key AND day=:day"""),
+                            params,
+                        )
+                        await client.set(limit, token, ex=max(60, int(wait or 0) + 1))
+                    await _dispatch_processing(db, company_id)
+            finally:
+                await _release_owned_lock(client, lock, token)
+    await publish_live_event("backfill_progress", company_id, {"status": outcome})
+    return {"status": outcome}
 
-        company_id = profile.company_id
-        sources = await _get_ingestion_sources(db, company_id)
-        now = datetime.now(timezone.utc)
-        threshold = max(120, 2 * settings.live_ingestion_interval_seconds)
 
-        needs_catchup = False
-        for source in sources:
-            cp = await get_or_create_checkpoint(db, company_id, source.key)
-            if cp.pending_windows:
-                needs_catchup = True
-                break
-            if cp.covered_through is None:
-                needs_catchup = True
-                break
-            if (now - ensure_utc(cp.covered_through)).total_seconds() > threshold:
-                needs_catchup = True
-                break
+async def _budget(client, now):
+    key = f"nova:archive:newsapi:{now.date()}"
+    count = await client.incr(key)
+    await client.expire(key, 172800)
+    return count <= settings.recovery_newsapi_budget
 
-        if needs_catchup:
-            celery_app.send_task("ingestion.catch_up")
-        return {"status": "ok", "needed": needs_catchup}
+
+async def _run_catch_up_check():
+    return await _run_catch_up()
 
 
 async def _run_historical_backfill(
@@ -442,9 +388,7 @@ async def _run_historical_backfill(
         )
 
     inserted_article_ids = [
-        article_id
-        for result in results
-        for article_id in result.inserted_article_ids
+        article_id for result in results for article_id in result.inserted_article_ids
     ]
 
     for article_id in inserted_article_ids:
@@ -487,8 +431,15 @@ async def _run_historical_backfill(
     retry_jitter=True,
     max_retries=3,
 )
-def live_ingestion_task(self) -> dict:
-    return asyncio.run(_run_live_ingestion())
+def live_ingestion_task(self, company_id=None) -> dict:
+    if company_id is not None:
+        return asyncio.run(_run_live_ingestion(company_id))
+    ids = asyncio.run(_companies())
+    for cid in ids:
+        celery_app.send_task(
+            "ingestion.live_poll", args=[cid], expires=settings.live_ingestion_interval_seconds
+        )
+    return {"companies": len(ids)}
 
 
 @celery_app.task(
@@ -504,8 +455,9 @@ def catch_up_task(
     self,
     days: int | None = None,
     source_keys: list[str] | None = None,
+    company_id: int | None = None,
 ) -> dict:
-    return asyncio.run(_run_catch_up(days=days, source_keys=source_keys))
+    return asyncio.run(_run_catch_up(days=days, source_keys=source_keys, company_id=company_id))
 
 
 @celery_app.task(
@@ -524,16 +476,7 @@ def process_window_task(
     since_iso: str,
     until_iso: str,
 ) -> dict:
-    is_final = self.request.retries >= (self.max_retries or 0)
-    return asyncio.run(
-        _run_catch_up_window(
-            company_id=company_id,
-            source_key=source_key,
-            since_iso=since_iso,
-            until_iso=until_iso,
-            is_final_retry=is_final,
-        )
-    )
+    return asyncio.run(_run_catch_up_window(company_id, source_key, since_iso, until_iso))
 
 
 @celery_app.task(name="ingestion.catch_up_check")
@@ -567,6 +510,10 @@ def historical_backfill_task(
 def _trigger_startup_catchup(**kwargs) -> None:
     try:
         celery_app.send_task("ingestion.catch_up")
-        celery_app.send_task("reports.catch_up_missed")
+        # A dedicated archive worker must never initiate report delivery.
+        sender = kwargs.get("sender")
+        queues = getattr(getattr(sender,"task_consumer",None),"queues",None)
+        if queues is None or any(q.name == settings.celery_task_default_queue for q in queues):
+            celery_app.send_task("reports.catch_up_missed")
     except Exception:
         logger.warning("Could not enqueue startup catch-up tasks on worker_ready", exc_info=True)

@@ -1,0 +1,228 @@
+[
+  {
+    "route": "/",
+    "width": 1440,
+    "railKeyboard": true,
+    "immersive": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 32.5
+    },
+    "reduce": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 16.7
+    }
+  },
+  {
+    "route": "/intelligence",
+    "width": 1440,
+    "immersive": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 16.6
+    },
+    "reduce": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 16.6
+    }
+  },
+  {
+    "route": "/analytics",
+    "width": 1440,
+    "immersive": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 16.5
+    },
+    "reduce": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 16.7
+    }
+  },
+  {
+    "route": "/companies",
+    "width": 1440,
+    "immersive": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 16.4
+    },
+    "reduce": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 16.6
+    }
+  },
+  {
+    "route": "/risk",
+    "width": 1440,
+    "immersive": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 17.7
+    },
+    "reduce": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 16.8
+    }
+  },
+  {
+    "route": "/search",
+    "width": 1440,
+    "immersive": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 17
+    },
+    "reduce": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 16.7
+    }
+  },
+  {
+    "route": "/reports",
+    "width": 1440,
+    "immersive": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 16.6
+    },
+    "reduce": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 16.7
+    }
+  },
+  {
+    "route": "/watchlist",
+    "width": 1440,
+    "immersive": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 16.6
+    },
+    "reduce": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 16.7
+    }
+  },
+  {
+    "route": "/",
+    "width": 360,
+    "drawerFocusRestored": true,
+    "immersive": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 16.7
+    },
+    "reduce": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 16.7
+    }
+  },
+  {
+    "route": "/intelligence",
+    "width": 360,
+    "immersive": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 16.6
+    },
+    "reduce": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 16.6
+    }
+  },
+  {
+    "route": "/analytics",
+    "width": 360,
+    "immersive": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 16.7
+    },
+    "reduce": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 16.6
+    }
+  },
+  {
+    "route": "/companies",
+    "width": 360,
+    "immersive": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 16.6
+    },
+    "reduce": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 16.6
+    }
+  },
+  {
+    "route": "/risk",
+    "width": 360,
+    "immersive": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 16.9
+    },
+    "reduce": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 16.6
+    }
+  },
+  {
+    "route": "/search",
+    "width": 360,
+    "immersive": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 16.7
+    },
+    "reduce": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 16.7
+    }
+  },
+  {
+    "route": "/reports",
+    "width": 360,
+    "immersive": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 16.7
+    },
+    "reduce": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 16.6
+    }
+  },
+  {
+    "route": "/watchlist",
+    "width": 360,
+    "immersive": {
+      "changed": true,
+      "animation": "signal-travel",
+      "frameMedianMs": 16.6
+    },
+    "reduce": {
+      "changed": false,
+      "animation": "none",
+      "frameMedianMs": 16.7
+    }
+  }
+]

@@ -112,24 +112,17 @@ else {
     Write-Host "FastAPI already running." -ForegroundColor Green
 }
 
-# Celery Worker
-$celeryWorkerPattern = "celery.*app\.core\.celery_app.*\bworker\b.*media-intelligence|celery.*app\.core\.celery_app.*media-intelligence.*\bworker\b"
-$celeryWorker = Get-ProjectProcessMatches -Pattern $celeryWorkerPattern
-
-if ($celeryWorker.Count -eq 0) {
-    Write-Host "Starting Celery worker..." -ForegroundColor Yellow
-
-    Start-Process powershell -ArgumentList @(
-        "-NoExit",
-        "-ExecutionPolicy", "Bypass",
-        "-Command",
-        "& '$activate'; cd '$backend'; celery -A app.core.celery_app:celery_app worker --loglevel=info --pool=solo -Q media-intelligence,media-intelligence-backfill"
-    )
-
-    Start-Sleep -Seconds 2
-}
-else {
-    Write-Host "Celery worker already running." -ForegroundColor Green
+# Separate solo workers keep archive extraction off the live queue.
+foreach ($queueName in @("media-intelligence", "media-intelligence-backfill")) {
+    $pattern = "^(?!.*local-audit@).*celery.*app\.core\.celery_app.*\bworker\b.*-Q\s+$queueName(?:\s|,|$)"
+    if ((Get-ProjectProcessMatches -Pattern $pattern).Count -eq 0) {
+        Write-Host "Starting worker for $queueName" -ForegroundColor Yellow
+        Start-Process powershell -WindowStyle Hidden -ArgumentList @(
+            "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command",
+            "& '$activate'; Set-Location '$backend'; celery -A app.core.celery_app:celery_app worker --loglevel=info --pool=solo -n $queueName@%h -Q $queueName"
+        )
+        Start-Sleep -Seconds 2
+    }
 }
 
 # Celery Beat
