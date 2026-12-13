@@ -209,7 +209,7 @@ export function CompaniesPageClient({
         )}
         <CosmicPageHero
   variant="companies"
-  imageSrc="/hero-globe.png"
+  imageSrc="/companies-earth-v2.webp"
   eyebrow="COMPANIES"
   title="Live Intelligence Overview"
   description={`Real-time analysis from ${company.name} across monitored sources.`}
@@ -308,7 +308,7 @@ export function CompaniesPageClient({
               <p className="mt-1.5 text-[15px] text-muted">Verified company locations and operating geographies</p>
             </div>
 
-            <div className="relative flex h-[clamp(320px,75vw,480px)] w-full items-center justify-center overflow-hidden rounded-2xl bg-[radial-gradient(ellipse_at_center,#172039,#0a1020)]">
+            <div data-reflection="dark" className="relative flex h-[clamp(320px,75vw,480px)] w-full items-center justify-center overflow-hidden rounded-2xl bg-[radial-gradient(ellipse_at_center,#172039,#0a1020)]">
               <CoverageGlobe
                 key={overview.company.id}
                 onMarkerClick={(marker) => setSelectedLocation(marker)}

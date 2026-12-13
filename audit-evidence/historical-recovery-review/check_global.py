@@ -37,8 +37,8 @@ with sync_playwright() as pw:
             p.wait_for_timeout(280)
             assert layer.evaluate(
                 """(e,[x,y])=>{let r=e.getBoundingClientRect(),s=getComputedStyle(e);
-              return s.pointerEvents==='none' && +s.opacity>=.5 && Math.abs(r.x+230-x)<1 &&
-                Math.abs(r.y+230-y)<1 && document.elementFromPoint(x,y)!==e}""",
+              return r.width===310 && r.height===310 && s.backgroundImage.includes('155px') && s.pointerEvents==='none' && +s.opacity>=.5 && Math.abs(r.x+155-x)<1 &&
+                Math.abs(r.y+155-y)<1 && document.elementFromPoint(x,y)!==e}""",
                 [x, y],
             ), (slug, name)
             clip = dict(x=x - 19, y=y - 19, width=38, height=38)
@@ -47,9 +47,9 @@ with sync_playwright() as pw:
                 return Image.open(BytesIO(p.screenshot(clip=clip))).convert("RGB")
 
             lit = capture()
-            layer.evaluate("e=>e.style.visibility='hidden'")
+            hidden = p.add_style_tag(content=".nova-cursor,.nova-spotlight::after{visibility:hidden!important}")
             plain = capture()
-            layer.evaluate("e=>e.style.removeProperty('visibility')")
+            hidden.evaluate("e=>e.remove()")
             pixels = sum(max(rgb) > 5 for rgb in ImageChops.difference(lit, plain).get_flattened_data())
             assert pixels > 550, (slug, name, pixels)
             rows.append(dict(page=slug or "overview", area=name, pixels=pixels))
@@ -66,7 +66,7 @@ with sync_playwright() as pw:
         p.mouse.wheel(0, 650)
         p.wait_for_timeout(550)
         assert layer.evaluate(
-            "e=>Math.abs(e.getBoundingClientRect().y+230-480)<1 && !!e.dataset.visible"
+            "e=>Math.abs(e.getBoundingClientRect().y+155-480)<1 && !!e.dataset.visible"
         )
         sample(630, 550, "scrolled")
         if slug == "":
@@ -92,4 +92,4 @@ with sync_playwright() as pw:
         )
         print(slug or "overview", "PASS", flush=True)
     browser.close()
-Path(__file__).with_name("global.json").write_text(json.dumps(rows, indent=2))
+Path(os.getenv("GLOBAL_RESULT", Path(__file__).with_name("global.json"))).write_text(json.dumps(rows, indent=2))

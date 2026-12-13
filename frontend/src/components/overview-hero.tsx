@@ -42,7 +42,7 @@ export function OverviewHero({
       {/* â”€â”€ Animated live background â”€â”€ */}
       <div
         aria-hidden="true"
-        className="hero-bg-anim pointer-events-none absolute inset-0 z-0"
+        className="hero-art hero-bg-anim pointer-events-none absolute inset-0 z-0"
         style={{
           backgroundImage: "url('/overview-hero.png')",
           backgroundSize: "cover",

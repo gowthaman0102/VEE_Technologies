@@ -19,9 +19,12 @@ function HeroVisual({ variant, imageSrc }: { variant: CosmicHeroVariant; imageSr
 
   return (
     <div className={`cosmic-hero-visual cosmic-hero-visual-${variant}`} aria-hidden="true">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={visualSrc} alt="" className="cosmic-hero-image" />
-      <HeroSignal kind={variant} />
+      <div className="hero-art">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={visualSrc} alt="" className="cosmic-hero-image" />
+        {variant === "companies" && <HeroSignal kind={variant} />}
+      </div>
+      {variant !== "companies" && <HeroSignal kind={variant} />}
       <div className="page-hero-split cosmic-hero-overlay" />
     </div>
   );

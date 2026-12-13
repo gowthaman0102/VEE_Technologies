@@ -606,6 +606,13 @@ button[data-generating]::after { content: ""; position: absolute; bottom: 0; lef
   }
 }
 
+/* Match the measured composite strength of the former KPI + 52% overlay. */
+@property --nova-core { syntax: "<color>"; inherits: false; initial-value: rgb(135 94 255 / .333); }
+@property --nova-middle { syntax: "<color>"; inherits: false; initial-value: rgb(147 107 255 / .166); }
+.nova-spotlight::after, .nova-cursor {
+  background: radial-gradient(155px circle at var(--pointer-x,50%) var(--pointer-y,50%),
+    var(--nova-core, rgb(135 94 255 / .333)), var(--nova-middle, rgb(147 107 255 / .166)) 52%, transparent);
+}
 .nova-spotlight {
   position: relative;
   isolation: isolate;
@@ -625,10 +632,11 @@ button[data-generating]::after { content: ""; position: absolute; bottom: 0; lef
     border-radius: inherit;
     z-index: -1;
     pointer-events: none;
-    background: radial-gradient(155px circle at var(--pointer-x,50%) var(--pointer-y,50%), rgb(126 87 255 / .26), rgb(142 107 255 / .11) 52%, transparent);
     opacity: 0;
-    transition: opacity 210ms ease-out;
   }
+  /* Opaque queue rows and topic chips otherwise conceal the card reflection. */
+  .nova-category-update .nova-spotlight::after,
+  .nova-spotlight:is(.intel-feature, .companies-topic-card)::after { z-index: 2; }
   .nova-spotlight[data-lit]:hover::after { opacity: 1; }
   html .nova-spotlight[data-lit]:hover {
     translate: 0 -3px;
@@ -645,16 +653,49 @@ button[data-generating]::after { content: ""; position: absolute; bottom: 0; lef
     display: block;
     position: fixed;
     inset: 0 auto auto 0;
-    width: 460px;
-    height: 460px;
+    width: 310px;
+    height: 310px;
     z-index: 2147483646;
     pointer-events: none;
     user-select: none;
     contain: strict;
-    background: radial-gradient(circle, rgb(157 111 255 / .19), rgb(153 106 255 / .1) 38%, transparent 70%);
     opacity: 0;
-    transition: opacity 170ms ease-out;
+    transition: opacity 150ms ease-out, --nova-core 125ms ease-out, --nova-middle 125ms ease-out;
   }
-  .nova-cursor[data-visible=global] { opacity: 1; }
-  .nova-cursor[data-visible=local] { opacity: .52; }
+  .nova-cursor[data-visible] { opacity: 1; }
+  .nova-cursor[data-tone=dark] {
+    --nova-core: rgb(255 251 255 / .35);
+    --nova-middle: rgb(222 204 255 / .12);
+  }
+}
+
+.hero-art { position: absolute; inset: 0; pointer-events: none; }
+.cosmic-hero-visual-companies .cosmic-hero-image { filter: none; animation: none; }
+.cosmic-hero-visual-companies .cosmic-hero-overlay {
+  background: linear-gradient(90deg, #1b1644 0%, rgb(26 21 67 / .86) 36%, rgb(19 15 56 / .56) 52%, transparent 71%);
+}
+.hero-signal.earth-network {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 1;
+}
+.earth-dawn, .earth-pulse { opacity: .38; }
+@media (max-width: 900px) {
+  .cosmic-hero-visual-companies .cosmic-hero-overlay {
+    background: linear-gradient(90deg, rgb(20 16 55 / .92), rgb(20 16 55 / .66) 66%, rgb(20 16 55 / .3));
+  }
+}
+@keyframes earth-breathe { to { opacity: .94; } }
+@keyframes earth-depth { to { transform: scale(1.018); } }
+@media (prefers-reduced-motion: no-preference) {
+  html .cosmic-hero-visual-companies .hero-art {
+    animation: earth-depth 14s ease-in-out infinite alternate paused;
+  }
+  html .cosmic-page-hero:hover .cosmic-hero-visual-companies .cosmic-hero-image { scale: none; }
+  html[data-motion] .earth-network .signal-trace { stroke-width: 2.5; animation-duration: 5.6s; }
+  .earth-dawn { animation: earth-breathe 3.4s ease-in-out infinite alternate paused; }
+  .earth-pulse { animation: earth-breathe 1.6s ease-in-out infinite alternate paused; }
+  html .hero-art:has(.earth-network[data-play=true]),
+  .earth-network[data-play=true] :is(.earth-dawn,.earth-pulse) { animation-play-state: running; }
 }

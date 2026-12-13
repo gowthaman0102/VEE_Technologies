@@ -66,7 +66,7 @@ with sync_playwright() as pw:
                     card.evaluate("""c=>new Promise((resolve,reject)=>{
                       const started=performance.now();
                       function ready(){
-                        if (getComputedStyle(c,'::after').opacity==='1') return resolve(true);
+                        if (getComputedStyle(c,'::after').opacity==='1' && getComputedStyle(c).translate==='0px -3px') return resolve(true);
                         if (performance.now()-started>4000) return reject(Error('card did not light'));
                         requestAnimationFrame(ready)
                       } ready()
@@ -113,5 +113,5 @@ with sync_playwright() as pw:
                 page.emulate_media(reduced_motion="no-preference")
         page.close()
     browser.close()
-Path(__file__).with_name("spotlight.json").write_text(json.dumps(rows, indent=2))
+Path(os.getenv("SPOTLIGHT_RESULT", Path(__file__).with_name("spotlight.json"))).write_text(json.dumps(rows, indent=2))
 print("PASS", len(rows))
