@@ -137,6 +137,7 @@ async def read_analytics_overview(
             for key in (
                 "average_risk_score",
                 "highest_risk_score",
+                "critical_risk_count",
                 "high_risk_count",
                 "medium_risk_count",
                 "low_risk_count",
@@ -229,6 +230,7 @@ async def read_risk_trend(
     summary = data.get("summary", {
         "average_risk_score": data.get("average_risk_score", 0.0),
         "highest_risk_score": data.get("highest_risk_score", 0.0),
+        "critical_risk_count": data.get("critical_risk_count", 0),
         "high_risk_count": data.get("high_risk_count", 0),
         "medium_risk_count": data.get("medium_risk_count", 0),
         "low_risk_count": data.get("low_risk_count", 0),
@@ -238,6 +240,7 @@ async def read_risk_trend(
         summary=summary,
         average_risk_score=summary.get("average_risk_score", 0.0),
         highest_risk_score=summary.get("highest_risk_score", 0.0),
+        critical_risk_count=summary.get("critical_risk_count", 0),
         high_risk_count=summary.get("high_risk_count", 0),
         medium_risk_count=summary.get("medium_risk_count", 0),
         low_risk_count=summary.get("low_risk_count", 0),

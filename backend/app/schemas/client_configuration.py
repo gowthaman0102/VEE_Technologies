@@ -100,6 +100,7 @@ class BrandingConfiguration(BaseModel):
 
 class ClientConfiguration(BaseModel):
     model_config = ConfigDict(from_attributes=True)
+    configuration_version: str = "initial"
 
     company_id: int
     company_name: str
@@ -126,6 +127,7 @@ class RiskPolicyWrite(RiskConfiguration):
 class ClientConfigurationUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     sources: SourceConfiguration | None = None
+    expected_version: str | None = Field(default=None, max_length=64)
     risk: RiskPolicyWrite | None = None
     alerts: AlertConfiguration | None = None
     reports: ReportConfiguration | None = None

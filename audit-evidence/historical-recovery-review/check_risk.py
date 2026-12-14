@@ -56,7 +56,7 @@ async def check():
         if policy == old:
             policy["critical_threshold"] = 85
         updated = await update_client_config(
-            db, cid, ClientConfigurationUpdate(risk=policy), actor="fixture"
+            db, cid, ClientConfigurationUpdate(risk=policy, expected_version=(await get_client_config(db, cid)).configuration_version), actor="fixture"
         )
         assert updated.risk.model_dump() == policy
         audit = (
@@ -79,7 +79,7 @@ async def check():
                 await update_client_config(
                     db,
                     cid,
-                    ClientConfigurationUpdate(risk=dict(policy, medium_threshold=41)),
+                    ClientConfigurationUpdate(risk=dict(policy, medium_threshold=41), expected_version=updated.configuration_version),
                     actor="rollback",
                 )
             except SQLAlchemyError:

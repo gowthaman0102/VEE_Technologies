@@ -40,6 +40,7 @@ from app.services.company_relevance_service import (
     score_company_article_relevance,
 )
 from app.services.client_configuration_service import (
+    ConfigurationConflict,
     get_client_config,
     update_client_config,
 )
@@ -218,6 +219,11 @@ async def update_company_configuration_endpoint(
 ) -> ClientConfiguration:
     try:
         return await update_client_config(db, company_id, data, actor=getattr(request.state, "actor", "local-development"))
+    except ConfigurationConflict as exc:
+        await db.rollback()
+        raise HTTPException(
+            status_code=409, detail="Reload the latest configuration before saving thresholds."
+        ) from exc
     except SQLAlchemyError as exc:
         await db.rollback()
         raise HTTPException(

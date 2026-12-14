@@ -22,12 +22,42 @@ export function HeroSignal({ kind }: { kind: HeroKind }) {
     const frame = node.closest(".page-hero-frame");
     const image = frame?.querySelector<HTMLElement>(".hero-art");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const fine = matchMedia("(any-hover: hover) and (any-pointer: fine)");
     let zoom: Animation | undefined;
+    let raf = 0;
+    let x = 0, y = 0;
+    function paint() {
+      raf = 0;
+      if (!frame || !image || node?.dataset.play !== "true") return;
+      const rect = frame.getBoundingClientRect();
+      const ratio = (offset: number, size: number) => Math.max(-.5, Math.min(.5, offset / size - .5));
+      image.style.setProperty("--hero-x", ratio(x - rect.left, rect.width) * 12 + "%");
+      image.style.setProperty("--hero-y", ratio(y - rect.top, rect.height) * 28 + "%");
+      image.dataset.hover = "true";
+    }
+    function move(event: Event) {
+      if (!(event instanceof PointerEvent) || event.pointerType === "touch" || reduced.matches || !fine.matches) return;
+      x = event.clientX;
+      y = event.clientY;
+      if (!raf) raf = requestAnimationFrame(paint);
+    }
+    function reset() {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      image?.removeAttribute("data-hover");
+      image?.style.removeProperty("--hero-x");
+      image?.style.removeProperty("--hero-y");
+    }
+    const events = { pointerenter: move, pointermove: move, pointerleave: reset, pointercancel: reset };
+    for (const [event, listener] of Object.entries(events)) frame?.addEventListener(event, listener);
+    window.addEventListener("blur", reset);
+    fine.addEventListener("change", reset);
     function reveal(event: Event) {
       if (reduced.matches || !image || !window.getSelection()?.isCollapsed) return;
       if (event.target instanceof Element && event.target.closest("button,a,input,select,textarea,label,[role=button],[role=menu]")) return;
       zoom?.cancel();
-      zoom = image.animate([{ scale: "1.065" }, { scale: "1" }], {
+      // The underlying CSS scale is the destination, even if hover ends mid-click.
+      zoom = image.animate([{ scale: image.dataset.hover ? "1.08" : "1.065", offset: 0 }], {
         duration: 490, easing: "cubic-bezier(.22,.65,.35,1)",
       });
     }
@@ -36,7 +66,13 @@ export function HeroSignal({ kind }: { kind: HeroKind }) {
     const sync = () => {
       const active = seen && !document.hidden && !reduced.matches;
       node.dataset.play = String(active);
-      if (!active) zoom?.cancel();
+      if (!active) {
+        reset();
+        zoom?.cancel();
+      } else if (image && fine.matches && frame?.matches(":hover")) {
+        // The pointer may already be inside on hydration or after a route change.
+        image.dataset.hover = "true";
+      }
     };
     reduced.addEventListener("change", sync);
     const observer = new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; sync(); });
@@ -44,6 +80,10 @@ export function HeroSignal({ kind }: { kind: HeroKind }) {
     document.addEventListener("visibilitychange", sync);
     return () => {
       observer.disconnect();
+      reset();
+      for (const [event, listener] of Object.entries(events)) frame?.removeEventListener(event, listener);
+      window.removeEventListener("blur", reset);
+      fine.removeEventListener("change", reset);
       zoom?.cancel();
       reduced.removeEventListener("change", sync);
       frame?.removeEventListener("click", reveal);

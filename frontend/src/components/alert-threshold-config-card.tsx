@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { ClientConfiguration, updateCompanyConfiguration } from "@/lib/api";
+import { ConfigurationConflict, getCompanyConfiguration, ClientConfiguration, updateCompanyConfiguration } from "@/lib/api";
 
 type Props = {
   config: ClientConfiguration;
@@ -12,9 +12,10 @@ export function AlertThresholdConfigCard({ config, onSaved }: Props) {
   const saved = config.risk;
   const invalid = saved.medium_threshold < 18 || saved.critical_threshold > 92 ||
     saved.medium_threshold >= saved.high_threshold || saved.high_threshold >= saved.critical_threshold;
-  const [draft, setDraft] = useState(() => invalid
+  const initial = invalid
     ? { medium_threshold: 40, high_threshold: 65, critical_threshold: 85 }
-    : saved);
+    : saved;
+  const [draft, setDraft] = useState(initial);
   const mounted = useRef(false);
   useEffect(() => {
     mounted.current = true;
@@ -24,20 +25,23 @@ export function AlertThresholdConfigCard({ config, onSaved }: Props) {
   const { critical_threshold: critical, high_threshold: high, medium_threshold: medium } = draft;
   const valid = [medium, high, critical].every(value => Number.isInteger(value) && value >= 18 && value <= 92)
     && medium < high && high < critical;
-  const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const dirty = critical !== saved.critical_threshold || high !== saved.high_threshold || medium !== saved.medium_threshold;
+  const errorId = useId();
+  const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error" | "conflict">("idle");
 
   useEffect(() => {
-    if (status !== "saved" && status !== "error") return;
+    if (status !== "saved") return;
     const timer = setTimeout(() => setStatus("idle"), 3000);
     return () => clearTimeout(timer);
   }, [status]);
 
   const handleSave = async () => {
-    if (saving.current || !valid) return;
+    if (saving.current || !valid || !dirty || status === "conflict") return;
     saving.current = true;
     setStatus("saving");
     try {
       const updated = await updateCompanyConfiguration(config.company_id, {
+        expected_version: config.configuration_version,
         risk: {
           critical_threshold: critical,
           high_threshold: high,
@@ -45,28 +49,48 @@ export function AlertThresholdConfigCard({ config, onSaved }: Props) {
         },
       });
       if (!mounted.current) return;
-      if (updated.company_id !== config.company_id) {
+      if (updated.company_id !== config.company_id || updated.risk.medium_threshold !== medium ||
+          updated.risk.high_threshold !== high || updated.risk.critical_threshold !== critical) {
         setStatus("error");
         return;
       }
       setDraft(updated.risk);
       onSaved(updated);
       setStatus("saved");
-    } catch {
-      if (mounted.current) setStatus("error");
+    } catch (error) {
+      if (mounted.current) setStatus(error instanceof ConfigurationConflict ? "conflict" : "error");
     } finally {
       saving.current = false;
     }
   };
 
   function edit(key: keyof typeof draft, value: number) {
-    if (!Number.isInteger(value)) return;
-    setStatus("idle");
-    setDraft(previous => {
-      const low = key === "critical_threshold" ? previous.high_threshold + 1 : key === "high_threshold" ? previous.medium_threshold + 1 : 18;
-      const high = key === "medium_threshold" ? previous.high_threshold - 1 : key === "high_threshold" ? previous.critical_threshold - 1 : 92;
-      return { ...previous, [key]: Math.max(low, Math.min(high, value)) };
-    });
+    if (saving.current || !Number.isInteger(value) || value < 18 || value > 92) return;
+    if (status !== "conflict") setStatus("idle");
+    setDraft(previous => ({ ...previous, [key]: value }));
+  }
+
+  async function discard() {
+    if (saving.current) return;
+    if (status !== "conflict") {
+      setDraft(initial);
+      setStatus("idle");
+      return;
+    }
+    saving.current = true;
+    setStatus("saving");
+    try {
+      const latest = await getCompanyConfiguration(config.company_id);
+      if (!mounted.current) return;
+      if (latest.company_id !== config.company_id) throw new Error();
+      onSaved(latest);
+      setDraft(latest.risk);
+      setStatus("idle");
+    } catch {
+      if (mounted.current) setStatus("conflict");
+    } finally {
+      saving.current = false;
+    }
   }
 
   return (
@@ -83,48 +107,59 @@ export function AlertThresholdConfigCard({ config, onSaved }: Props) {
           Active thresholds {saved.medium_threshold} / {saved.high_threshold} / {saved.critical_threshold} are outside the scoring range of 18 to 92.
           Thresholds above 92 cannot be reached. The sliders show an unsaved proposal. Review all three before saving.
         </p>}
-        <p role="status" className="text-xs font-medium text-muted">{critical !== config.risk.critical_threshold || high !== config.risk.high_threshold || medium !== config.risk.medium_threshold ? "Unsaved thresholds" : "Saved thresholds"}</p>
-        <fieldset disabled={status === "saving"} className="space-y-6">
-          <ThresholdSlider label="Critical alert at" value={critical} color="var(--color-critical)" limits={[high + 1, 92]} onChange={v => edit("critical_threshold", v)} />
-          <ThresholdSlider label="High alert at" value={high} color="#ea580c" limits={[medium + 1, critical - 1]} onChange={v => edit("high_threshold", v)} />
-          <ThresholdSlider label="Medium alert at" value={medium} color="#eab308" limits={[18, high - 1]} onChange={v => edit("medium_threshold", v)} />
+        <p role="status" className="text-xs font-medium text-muted">{dirty ? "Unsaved thresholds" : "Saved thresholds"}</p>
+        <p className="text-xs text-muted">Active policy &middot; Medium {saved.medium_threshold} / High {saved.high_threshold} / Critical {saved.critical_threshold}</p>
+        {!valid && <p id={errorId} role="alert" className="text-sm font-semibold text-critical">
+          Medium must be below High, and High below Critical. Each value must be 18 to 92.
+        </p>}
+        {status === "error" && <p role="alert">Could not confirm the save. Your draft is still here. Retry to confirm.</p>}
+        {status === "conflict" && <p role="alert">The saved policy changed. Reload the latest settings before editing again.</p>}
+        <fieldset aria-describedby={valid ? undefined : errorId} disabled={status === "saving"} className="space-y-6">
+          <ThresholdSlider label="Critical alert at" value={critical} color="var(--color-critical)" invalid={!valid} onChange={v => edit("critical_threshold", v)} />
+          <ThresholdSlider label="High alert at" value={high} color="#ea580c" invalid={!valid} onChange={v => edit("high_threshold", v)} />
+          <ThresholdSlider label="Medium alert at" value={medium} color="#eab308" invalid={!valid} onChange={v => edit("medium_threshold", v)} />
         </fieldset>
         
         <button
           onClick={handleSave}
-          disabled={status === "saving" || !valid}
+          disabled={status === "saving" || status === "conflict" || !valid || !dirty}
           className="w-full mt-4 flex items-center justify-center rounded-[10px] border border-primary bg-surface px-4 py-2 text-[13px] font-semibold text-primary transition-colors hover:bg-primary hover:text-white disabled:opacity-50"
         >
           {status === "saving" ? "Saving..." : status === "saved" ? "Saved!" : status === "error" ? "Save failed" : "Save thresholds"}
         </button>
+        {(dirty || status === "conflict") && <button type="button" className="mt-2 text-sm font-semibold text-primary underline"
+          disabled={status === "saving"} onClick={discard}>
+          {status === "conflict" ? "Reload latest policy" : "Discard changes"}
+        </button>}
       </div>
     </section>
   );
 }
 
-function ThresholdSlider({ limits, label, value, color, onChange }: { limits: [number, number], label: string, value: number, color: string, onChange: (v: number) => void }) {
+function ThresholdSlider({ invalid, label, value, color, onChange }: { invalid: boolean, label: string, value: number, color: string, onChange: (v: number) => void }) {
   const id = useId();
-  const percent = 100 * (value - limits[0]) / Math.max(1, limits[1] - limits[0]);
+  const percent = 100 * (value - 18) / (92 - 18);
   return (
     <div>
       <div className="flex items-center justify-between mb-2">
         <label htmlFor={id} className="text-[13px] font-medium text-text">{label}</label>
         <span className="text-[13px] font-bold text-text">{value}</span>
       </div>
-      <span className="sr-only" id={id + "-help"}>Allowed range {limits[0]} to {limits[1]}.</span>
+      <span className="sr-only" id={id + "-help"}>Allowed range 18 to 92.</span>
       <input
-        id={id} aria-describedby={id + "-help"} step={1}
+        id={id} aria-invalid={invalid} aria-describedby={id + "-help"} step={1}
         type="range"
-        min={limits[0]}
-        max={limits[1]}
+        min={18}
+        max={92}
         value={value}
         onChange={(e) => onChange(e.target.valueAsNumber)}
-        className="nova-range w-full h-1.5 bg-border rounded-lg appearance-none cursor-pointer"
+        className="nova-range focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary w-full h-1.5 bg-border rounded-lg appearance-none cursor-pointer"
         style={{
           "--severity": color,
           background: `linear-gradient(to right, ${color} ${percent}%, var(--color-border) ${percent}%)`
         } as React.CSSProperties}
       />
+      <div aria-hidden="true" className="flex justify-between text-xs text-muted"><span>18</span><span>92</span></div>
     </div>
   );
 }

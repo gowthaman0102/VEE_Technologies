@@ -101,6 +101,7 @@ export async function getActiveCompany(): Promise<ActiveCompany> {
 }
 
 export type ClientConfiguration = {
+  configuration_version: string;
   company_id: number;
   company_name: string;
   aliases: string[];
@@ -148,15 +149,18 @@ export async function getCompanyConfiguration(companyId: number): Promise<Client
   return response.json();
 }
 
+export class ConfigurationConflict extends Error {}
+
 export async function updateCompanyConfiguration(
   companyId: number,
-  update: Partial<Pick<ClientConfiguration, "sources" | "risk" | "alerts" | "reports" | "features" | "branding">>,
+  update: Partial<Pick<ClientConfiguration, "sources" | "risk" | "alerts" | "reports" | "features" | "branding">> & { expected_version?: string },
 ): Promise<ClientConfiguration> {
   const response = await apiFetch(`${API_BASE_URL}/companies/${companyId}/configuration`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(update),
   });
+  if (response.status === 409) throw new ConfigurationConflict();
   if (!response.ok) throw new Error(`Company configuration save failed with status ${response.status}`);
   return response.json();
 }

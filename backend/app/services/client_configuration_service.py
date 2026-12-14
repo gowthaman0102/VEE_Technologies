@@ -20,6 +20,14 @@ from app.schemas.client_configuration import (
 from app.schemas.client_configuration import ClientConfigurationUpdate
 
 
+class ConfigurationConflict(Exception):
+    """The editor must reload the current policy before retrying."""
+
+
+def _version(row: CompanyConfiguration | None) -> str:
+    return row.updated_at.isoformat() if row and row.updated_at else "initial"
+
+
 async def get_client_config(
     db: AsyncSession,
     company_id: int,
@@ -30,11 +38,12 @@ async def get_client_config(
 
     context = await get_company_context(db, company_id)
     row = await db.scalar(
-        select(CompanyConfiguration).where(CompanyConfiguration.company_id == company_id)
+        select(CompanyConfiguration).where(CompanyConfiguration.company_id == company_id).execution_options(populate_existing=True)
     )
 
     return ClientConfiguration(
         company_id=company.id,
+        configuration_version=_version(row),
         company_name=company.name,
         aliases=sorted({company.name, *(item.alias for item in context["aliases"])}),
         monitoring_topics=[item.topic for item in context["monitoring_topics"] if item.is_active],
@@ -66,8 +75,10 @@ async def update_client_config(
         raise ValueError(f"company {company_id} does not exist")
 
     row = await db.scalar(
-        select(CompanyConfiguration).where(CompanyConfiguration.company_id == company_id)
+        select(CompanyConfiguration).where(CompanyConfiguration.company_id == company_id).execution_options(populate_existing=True)
     )
+    if data.risk is not None and data.expected_version != _version(row):
+        raise ConfigurationConflict()
     if row is None:
         row = CompanyConfiguration(company_id=company_id)
         db.add(row)
@@ -93,5 +104,8 @@ async def update_client_config(
         if value is not None:
             setattr(row, section, value.model_dump(mode="json"))
 
+    # Read our own write while holding the company lock, including server defaults.
+    await db.flush()
+    result = await get_client_config(db, company_id)
     await db.commit()
-    return await get_client_config(db, company_id)
+    return result

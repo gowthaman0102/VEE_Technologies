@@ -124,3 +124,40 @@ def test_approved_policy_boundaries(score, level):
     from app.schemas.client_configuration import ClientConfigurationUpdate
     policy=ClientConfigurationUpdate(risk={"medium_threshold":40,"high_threshold":65,"critical_threshold":85})
     assert risk_level_from_score(score, policy.risk)==level
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("version", [None, "stale"])
+async def test_stale_policy_cannot_mutate_or_audit(version):
+    from datetime import datetime, timezone
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    from app.services.client_configuration_service import ConfigurationConflict, update_client_config
+    from app.schemas.client_configuration import ClientConfigurationUpdate
+
+    db = AsyncMock()
+    row = SimpleNamespace(updated_at=datetime.now(timezone.utc), risk=None)
+    db.scalar.side_effect = [object(), row]
+    patch = ClientConfigurationUpdate(expected_version=version, risk={
+        "medium_threshold": 45, "high_threshold": 65, "critical_threshold": 85
+    })
+    with pytest.raises(ConfigurationConflict):
+        await update_client_config(db, 3, patch, actor="fixture")
+    assert row.risk is None
+    db.execute.assert_not_awaited()
+    db.commit.assert_not_awaited()
+
+
+def test_saved_cutoffs_with_attainable_scores():
+    from app.services.risk_rule_service import calculate_risk, PRIORITY_SCORES, URGENCY_SCORES
+    policy = RiskConfiguration(medium_threshold=45, high_threshold=70, critical_threshold=90)
+    levels = {}
+    for priority in PRIORITY_SCORES:
+        for urgency in URGENCY_SCORES:
+            for step in range(101):
+                result = calculate_risk(event_type="other", topic_priority=priority, urgency=urgency,
+                                        confidence=step/100, risk_configuration=policy)
+                levels[result.risk_score] = result.risk_level
+    assert [levels[s] for s in (18,44,45,60,70,80,90,92)] == [
+        "low", "low", "medium", "medium", "high", "high", "critical", "critical"
+    ]

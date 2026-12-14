@@ -10,7 +10,7 @@ routes = ["", "intelligence", "analytics", "companies", "risk", "search", "repor
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel="chrome", args=["--enable-unsafe-swiftshader", "--use-angle=swiftshader"])
     stats = []
-    for width in [360, 390, 768, 1024, 1440, 1920]:
+    for width in [320, 360, 390, 768, 1024, 1440, 1920]:
         page = browser.new_page(viewport={"width":width,"height":900}, has_touch=width==360)
         page.route("**/live/refresh", lambda route: route.abort())
         errors = []

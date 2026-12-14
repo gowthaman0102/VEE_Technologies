@@ -639,7 +639,7 @@ export function RiskDashboardClient({ initialData }: { initialData: DashboardRis
             isUpdating={intelUpdating}
           />
           {config ? (
-            <AlertThresholdConfigCard key={config.company_id}
+            <AlertThresholdConfigCard key={config.company_id + "-" + config.configuration_version}
               config={config}
               onSaved={(newConfig) => setConfig(current => current?.company_id === newConfig.company_id ? newConfig : current)}
             />
