@@ -606,12 +606,20 @@ button[data-generating]::after { content: ""; position: absolute; bottom: 0; lef
   }
 }
 
-/* Match the measured composite strength of the former KPI + 52% overlay. */
-@property --nova-core { syntax: "<color>"; inherits: false; initial-value: rgb(135 94 255 / .333); }
-@property --nova-middle { syntax: "<color>"; inherits: false; initial-value: rgb(147 107 255 / .166); }
+/* One absolute falloff for the viewport and the part painted inside a KPI. */
+:root { --nova-radius: 45px; }
+@property --nova-strength { syntax: "<percentage>"; inherits: true; initial-value: 100%; }
+@property --nova-core { syntax: "<color>"; inherits: false; initial-value: rgb(121 41 232 / .58); }
+@property --nova-inner { syntax: "<color>"; inherits: false; initial-value: rgb(128 52 239 / .44); }
+@property --nova-middle { syntax: "<color>"; inherits: false; initial-value: rgb(137 68 239 / .23); }
+@property --nova-outer { syntax: "<color>"; inherits: false; initial-value: rgb(155 101 245 / .07); }
 .nova-spotlight::after, .nova-cursor {
-  background: radial-gradient(155px circle at var(--pointer-x,50%) var(--pointer-y,50%),
-    var(--nova-core, rgb(135 94 255 / .333)), var(--nova-middle, rgb(147 107 255 / .166)) 52%, transparent);
+  background: radial-gradient(circle var(--nova-radius) at var(--pointer-x,50%) var(--pointer-y,50%),
+    color-mix(in srgb, var(--nova-core) var(--nova-strength, 100%), transparent) 0%,
+    color-mix(in srgb, var(--nova-inner) var(--nova-strength, 100%), transparent) 15%,
+    color-mix(in srgb, var(--nova-middle) var(--nova-strength, 100%), transparent) 35%,
+    color-mix(in srgb, var(--nova-outer) var(--nova-strength, 100%), transparent) 65%, rgb(167 124 245 / 0) 100%);
+  mix-blend-mode: multiply;
 }
 .nova-spotlight {
   position: relative;
@@ -633,6 +641,7 @@ button[data-generating]::after { content: ""; position: absolute; bottom: 0; lef
     z-index: -1;
     pointer-events: none;
     opacity: 0;
+    transition: --nova-strength 75ms ease-out;
   }
   /* Opaque queue rows and topic chips otherwise conceal the card reflection. */
   .nova-category-update .nova-spotlight::after,
@@ -640,7 +649,7 @@ button[data-generating]::after { content: ""; position: absolute; bottom: 0; lef
   .nova-spotlight[data-lit]:hover::after { opacity: 1; }
   html .nova-spotlight[data-lit]:hover {
     translate: 0 -3px;
-    box-shadow: 0 9px 23px rgb(78 49 156 / .17), inset 0 0 0 1px rgb(123 92 255 / .52) !important;
+    box-shadow: 0 3px 6px rgb(28 23 52 / .10), inset 0 0 0 1px rgb(123 92 255 / .34) !important;
   }
 }
 @media (hover:none), (prefers-reduced-motion:reduce) {
@@ -653,19 +662,23 @@ button[data-generating]::after { content: ""; position: absolute; bottom: 0; lef
     display: block;
     position: fixed;
     inset: 0 auto auto 0;
-    width: 310px;
-    height: 310px;
+    width: calc(2 * var(--nova-radius));
+    aspect-ratio: 1;
     z-index: 2147483646;
     pointer-events: none;
     user-select: none;
     contain: strict;
     opacity: 0;
-    transition: opacity 150ms ease-out, --nova-core 125ms ease-out, --nova-middle 125ms ease-out;
+    transition: --nova-strength 75ms ease-out, --nova-core 95ms ease-out, --nova-inner 95ms ease-out,
+      --nova-middle 95ms ease-out, --nova-outer 95ms ease-out;
   }
   .nova-cursor[data-visible] { opacity: 1; }
   .nova-cursor[data-tone=dark] {
-    --nova-core: rgb(255 251 255 / .35);
-    --nova-middle: rgb(222 204 255 / .12);
+    mix-blend-mode: screen;
+    --nova-core: rgb(255 255 255 / .40);
+    --nova-inner: rgb(239 225 255 / .27);
+    --nova-middle: rgb(219 197 255 / .13);
+    --nova-outer: rgb(203 177 255 / .04);
   }
 }
 

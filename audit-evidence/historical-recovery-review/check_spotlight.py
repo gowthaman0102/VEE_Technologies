@@ -29,7 +29,8 @@ with sync_playwright() as pw:
             cards = page.locator(".nova-spotlight:visible")
             if route != "/risk":
                 cards.first.wait_for(timeout=30000)
-            page.wait_for_timeout(4500 if route == "/intelligence" else 1300)
+            # Let the initial live snapshot and entrance transitions settle before measuring.
+            page.wait_for_timeout(4500 if route == "/intelligence" else 4000)
             assert not page.get_by_label("Motion", exact=True).count()
             if route == "/":
                 assert cards.count() >= 5
@@ -92,7 +93,7 @@ with sync_playwright() as pw:
                 page.mouse.move(1, 1)
                 page.wait_for_timeout(350)
                 assert card.evaluate("c=>getComputedStyle(c,'::after').opacity") == "0"
-                assert all(abs(v - card.bounding_box()[k]) < 1 for k, v in box.items())
+                assert all(abs(v - card.bounding_box()[k]) < 1 for k, v in box.items()), (route, i, box, card.bounding_box())
                 card.evaluate("()=>watch.disconnect()")
                 frames.append(snap())
                 if route == "/":
