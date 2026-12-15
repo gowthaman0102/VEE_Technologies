@@ -164,7 +164,7 @@ function GlobeStage({
   }, [hq, markers, size]);
 
   return (
-    <div ref={container} className="globe-root relative h-full w-full max-w-[600px] overflow-hidden">
+    <div ref={container} className="globe-root relative h-full w-full max-w-[760px] overflow-hidden">
       {supported === false && <p className="p-6 text-center text-white">3D visualization unavailable. WebGL 2 is required.</p>}
       {supported && size.width > 0 && <Globe
         instanceRef={globeRef}
@@ -188,8 +188,8 @@ function GlobeStage({
       />}
       {ready && hq && <>
         <svg className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
-          <line key={hq.id} className={selected ? "location-tether" : undefined} pathLength="1" ref={line} style={{ visibility: "hidden" }} stroke="#b4d2ed" strokeWidth="1" />
-          {selected && <circle key={selected.id} className="location-ripple" r="7" fill="none" stroke="#fff2b3" style={{ visibility: "hidden" }} />}
+          <line key={`location-tether:${hq.id}`} className={selected ? "location-tether" : undefined} pathLength="1" ref={line} style={{ visibility: "hidden" }} stroke="#b4d2ed" strokeWidth="1" />
+          {selected && <circle key={`location-ripple:${selected.id}`} className="location-ripple" r="7" fill="none" stroke="#fff2b3" style={{ visibility: "hidden" }} />}
         </svg>
         <button ref={card} type="button" onClick={() => onMarkerClick?.(hq)}
           style={{ visibility: "hidden" }}

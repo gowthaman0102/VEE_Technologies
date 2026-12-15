@@ -338,7 +338,7 @@ export function CompaniesPageClient({
                       <X size={16} />
                     </button>
                     
-                    <div className="relative h-[200px] w-full overflow-hidden rounded-t-2xl bg-gradient-to-br from-violet-900/40 to-indigo-900/40 flex items-center justify-center">
+                    <div className={`relative w-full overflow-hidden rounded-t-2xl bg-gradient-to-br from-violet-900/40 to-indigo-900/40 flex items-center justify-center ${selectedLocation.imageUrl ? "h-[200px]" : "h-auto"}`}>
                       {selectedLocation.imageUrl ? (
                         <Image 
                           src={selectedLocation.imageUrl} 
@@ -348,18 +348,22 @@ export function CompaniesPageClient({
                           className="object-cover"
                         />
                       ) : (
-                        <div className="flex flex-col items-center justify-center text-violet-300/50">
-                          <svg className="w-16 h-16 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <div className="flex w-full items-center gap-3 px-5 py-4 text-violet-200">
+                          <svg className="h-8 w-8 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                           </svg>
-                          <span className="text-xs tracking-wider uppercase">Facility Image Unavailable</span>
+                          <div>
+                            <p className="text-xs font-semibold uppercase tracking-wider">Verified location</p>
+                            <p className="mt-1 text-xs text-violet-200/70">A facility photograph is not available for this location.</p>
+                          </div>
                         </div>
                       )}
                     </div>
                     
                     <div className="p-5 text-center">
-                      <h3 className="text-[18px] font-bold text-white tracking-wide">
-                        {overview.company.name} {selectedLocation.isHQ ? "Headquarters" : "Office"}
+                      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-violet-300">{overview.company.name}</p>
+                      <h3 className="mt-1 text-[18px] font-bold text-white tracking-wide">
+                        {selectedLocation.label}
                       </h3>
                       <p className="mt-1.5 text-[14px] font-medium text-white/80">
                         {selectedLocation.city}, {selectedLocation.country}

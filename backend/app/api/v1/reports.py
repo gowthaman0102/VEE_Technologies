@@ -3,6 +3,7 @@ from collections import defaultdict
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import Response
+from pydantic import BaseModel, Field
 from sqlalchemy import select, func
 from sqlalchemy.orm import defer
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,6 +28,11 @@ from app.services.report_service import (
 )
 
 router = APIRouter(prefix="/reports", tags=["Reports"])
+
+
+class BulkReportDeleteRequest(BaseModel):
+    company_id: int = Field(gt=0)
+    report_ids: list[int] = Field(min_length=1, max_length=100)
 
 
 @router.get("", response_model=ReportSummaryResponse)
@@ -345,6 +351,39 @@ async def download_report(
             ),
         },
     )
+
+
+@router.delete("/bulk", status_code=status.HTTP_200_OK)
+async def delete_reports_bulk(
+    payload: BulkReportDeleteRequest,
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    ids = list(dict.fromkeys(payload.report_ids))
+    if len(ids) != len(payload.report_ids):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Duplicate report identifiers are not allowed.",
+        )
+
+    result = await db.execute(
+        select(GeneratedReport).where(
+            GeneratedReport.company_id == payload.company_id,
+            GeneratedReport.id.in_(ids),
+        )
+    )
+    records = list(result.scalars().all())
+    found_ids = {record.id for record in records}
+    missing = set(ids) - found_ids
+    if missing:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="One or more reports were not found for this company.",
+        )
+
+    for record in records:
+        await db.delete(record)
+    await db.commit()
+    return {"deleted": len(records)}
 
 
 @router.delete("/{report_id}", status_code=status.HTTP_204_NO_CONTENT)

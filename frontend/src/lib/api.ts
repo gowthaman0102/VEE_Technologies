@@ -1175,6 +1175,16 @@ export async function deleteReport(id: number): Promise<void> {
   if (!response.ok) throw new Error(`Report deletion failed with status ${response.status}`);
 }
 
+export async function deleteReportsBulk(companyId: number, reportIds: number[]): Promise<{ deleted: number }> {
+  const response = await apiFetch(`${API_BASE_URL}/reports/bulk`, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ company_id: companyId, report_ids: reportIds }),
+  });
+  if (!response.ok) throw new Error(`Bulk report deletion failed with status ${response.status}`);
+  return response.json();
+}
+
 export async function createWatchlistItem(args: {
   company_id: number;
   item_type: string;

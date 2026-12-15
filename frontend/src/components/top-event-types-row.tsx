@@ -18,9 +18,11 @@ function capitalize(s: string) {
 export function TopEventTypesRow({
   categoryDistribution,
   refreshError,
+  onCategoryClick,
 }: {
   categoryDistribution: Record<string, number>;
   refreshError: boolean;
+  onCategoryClick: (category: string) => void;
 }) {
   // Sort descending and cap at 5
   const sorted = Object.entries(categoryDistribution)
@@ -38,8 +40,11 @@ export function TopEventTypesRow({
             {sorted.map(([category, count], i) => {
               const color = PILL_COLORS[i % PILL_COLORS.length];
               return (
-                <span
+                <button
                   key={category}
+                  type="button"
+                  onClick={() => onCategoryClick(category)}
+                  aria-label={`View ${capitalize(category)} articles (${count})`}
                   className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold"
                   style={{
                     backgroundColor: color.bg,
@@ -53,7 +58,7 @@ export function TopEventTypesRow({
                   />
                   {capitalize(category)}
                   <span className="ml-0.5 font-bold">{count}</span>
-                </span>
+                </button>
               );
             })}
             {refreshError && (

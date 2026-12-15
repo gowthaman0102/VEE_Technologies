@@ -23,6 +23,7 @@ import {
   getDashboardOverview,
   getArticleTrend,
   getBusinessImpact,
+  getBusinessImpactArticles,
   getSentimentTrend,
 } from "@/lib/api";
 import { formatLabel } from "@/lib/format";
@@ -34,12 +35,11 @@ import { PublisherLogo } from "./publisher-logo";
 import { KpiArticleIcon, KpiIntelligenceIcon, KpiCompanyIcon, KpiHighRiskIcon, KpiCriticalRiskIcon } from "./kpi-icons";
 import { SignalTrendsSection, SentimentSnapshot } from "./signal-trends-section";
 import { TopEventTypesRow } from "./top-event-types-row";
-import { MonitoringStatusStrip } from "./monitoring-status-strip";
 import { QuickActionsRow } from "./quick-actions-row";
 import { ScrollReveal } from "./scroll-reveal";
 
 
-type SelectedMetric = DashboardArticleMetric | "companies";
+type SelectedMetric = DashboardArticleMetric | "companies" | `event:${string}`;
 
 const ARTICLE_METRICS: Record<DashboardArticleMetric, { title: string; description: string }> = {
   total: { title: "All Articles", description: "Every article included in the Overview coverage total." },
@@ -95,7 +95,14 @@ function DetailModal({
 }) {
   const dialog = useDialogFocus<HTMLElement>(true);
   const isCompanies = selectedMetric === "companies";
-  const articleConfig = isCompanies ? null : ARTICLE_METRICS[selectedMetric];
+  const eventCategory = selectedMetric.startsWith("event:")
+    ? selectedMetric.slice("event:".length)
+    : null;
+  const articleConfig = isCompanies
+    ? null
+    : eventCategory
+      ? { title: `${formatLabel(eventCategory)} Articles`, description: `Articles classified as ${formatLabel(eventCategory)} for the selected company and weekly range.` }
+      : ARTICLE_METRICS[selectedMetric as DashboardArticleMetric];
   const title = articleConfig?.title ?? "Monitored Companies";
 
   // ── Pagination ───────────────────────────────────────────────────
@@ -363,12 +370,25 @@ export function OverviewContent({
     setCompanies([]);
     setDetailCount(0);
     try {
-      if (metric === "companies") {
+      if (metric.startsWith("event:")) {
+        const category = metric.slice("event:".length);
+        const response = await getBusinessImpactArticles({
+          company_id: companyId,
+          category,
+          start: timeWindow.start,
+          end: timeWindow.end,
+          page: 1,
+          page_size: 100,
+        });
+        setArticles(response.items);
+        setDetailCount(response.total);
+        setCategoryDistribution((current) => ({ ...current, [category]: response.total }));
+      } else if (metric === "companies") {
         const response = await getDashboardCompanies();
         setCompanies(response.items);
         setDetailCount(response.count);
       } else {
-        const response = await getDashboardArticles(metric);
+        const response = await getDashboardArticles(metric as DashboardArticleMetric);
         setArticles(response.items);
         setDetailCount(response.count);
       }
@@ -474,16 +494,7 @@ export function OverviewContent({
         <TopEventTypesRow
           categoryDistribution={categoryDistribution}
           refreshError={categoryError}
-        />
-      </ScrollReveal>
-
-      {/* ── SECTION 4: MONITORING STATUS STRIP ───────────────────────────── */}
-      <ScrollReveal threshold={0.1}>
-        <MonitoringStatusStrip
-          totalCompanies={overview.total_companies}
-          lastSyncTimestamp={lastSyncTimestamp}
-          refreshError={serverLiveStatus !== "catching_up" && ((liveStatus === "partial" || liveStatus === "failed") || serverLiveStatus === "delayed")}
-          catchupBanner={heroStatus === "catching_up" ? catchupBanner : null}
+          onCategoryClick={(category) => void openMetric(`event:${category}`)}
         />
       </ScrollReveal>
 

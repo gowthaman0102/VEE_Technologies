@@ -132,6 +132,7 @@ async def authorize(request: Request, db: AsyncSession = Depends(get_db)) -> Non
         return
     if operation in {("app.api.v1.reports", "generate_report"),
                      ("app.api.v1.reports", "export_report"),
+                     ("app.api.v1.reports", "delete_reports_bulk"),
                      ("app.api.v1.article_settings", "create_article_category"),
                      ("app.api.v1.watchlist", "create_watchlist_entry")}:
         payload = await request.json()

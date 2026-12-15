@@ -4,7 +4,8 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 from urllib.parse import urlsplit
 
-from sqlalchemy import case, func, select
+from sqlalchemy import case, cast, func, select
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.article import Article
@@ -442,7 +443,7 @@ def get_business_impact_article_query(
         .join(ArticleBusinessImpact, ArticleBusinessImpact.article_id == Article.id)
         .where(
             ArticleBusinessImpact.company_id == company_id,
-            func.lower(ArticleBusinessImpact.primary_category) == category.lower(),
+            cast(ArticleBusinessImpact.categories, JSONB).contains([category.lower()]),
             article_time >= start,
             article_time <= end,
         )

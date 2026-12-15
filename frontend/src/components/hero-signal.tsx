@@ -31,8 +31,8 @@ export function HeroSignal({ kind }: { kind: HeroKind }) {
       if (!frame || !image || node?.dataset.play !== "true") return;
       const rect = frame.getBoundingClientRect();
       const ratio = (offset: number, size: number) => Math.max(-.5, Math.min(.5, offset / size - .5));
-      image.style.setProperty("--hero-x", ratio(x - rect.left, rect.width) * 12 + "%");
-      image.style.setProperty("--hero-y", ratio(y - rect.top, rect.height) * 28 + "%");
+      image.style.setProperty("--hero-x", ratio(x - rect.left, rect.width) * 3 + "px");
+      image.style.setProperty("--hero-y", ratio(y - rect.top, rect.height) * 3 + "px");
       image.dataset.hover = "true";
     }
     function move(event: Event) {
@@ -57,7 +57,7 @@ export function HeroSignal({ kind }: { kind: HeroKind }) {
       if (event.target instanceof Element && event.target.closest("button,a,input,select,textarea,label,[role=button],[role=menu]")) return;
       zoom?.cancel();
       // The underlying CSS scale is the destination, even if hover ends mid-click.
-      zoom = image.animate([{ scale: image.dataset.hover ? "1.08" : "1.065", offset: 0 }], {
+      zoom = image.animate([{ scale: image.dataset.hover ? "1.035" : "1.035", offset: 0 }], {
         duration: 490, easing: "cubic-bezier(.22,.65,.35,1)",
       });
     }

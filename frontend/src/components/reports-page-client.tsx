@@ -5,6 +5,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import {
@@ -23,6 +24,7 @@ import {
 import {
   API_BASE_URL,
   deleteReport,
+  deleteReportsBulk,
   createReportSchedule,
   deleteReportSchedule,
   generateReport,
@@ -135,6 +137,10 @@ export function ReportsPageClient() {
   const [savingScheduleId, setSavingScheduleId] = useState<number | null>(null);
   const [deletingScheduleId, setDeletingScheduleId] = useState<number | null>(null);
   const [selectedBatchIds, setSelectedBatchIds] = useState<string[]>([]);
+  const [deleteSelection, setDeleteSelection] = useState<string[]>([]);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const selectAllRef = useRef<HTMLInputElement>(null);
   const [comparison, setComparison] = useState<{
     previousBatch: ReportBatchHistoryItem;
     currentBatch: ReportBatchHistoryItem;
@@ -150,6 +156,26 @@ export function ReportsPageClient() {
   const [refreshing, setRefreshing] = useState(false);
   const [pendingBatch, setPendingBatch] = useState<ReportBatchHistoryItem | null>(null);
   const [activeTab, setActiveTab] = useState<"all" | "standard" | "analytics" | "search" | "intelligence" | "impact">("all");
+
+  const visibleHistory = useMemo(() => {
+    if (activeTab === "all") return history;
+    if (activeTab === "standard") return history.filter((batch) => !batch.report_scope || batch.report_scope === "standard");
+    const scope = activeTab === "analytics"
+      ? "analytics_snapshot"
+      : activeTab === "intelligence"
+        ? "intelligence_export"
+        : activeTab === "impact"
+          ? "business_impact"
+          : "search_results";
+    return history.filter((batch) => batch.report_scope === scope);
+  }, [activeTab, history]);
+  const visibleSelectedCount = visibleHistory.filter((batch) => deleteSelection.includes(batch.batch_id)).length;
+  const allVisibleSelected = visibleHistory.length > 0 && visibleSelectedCount === visibleHistory.length;
+  const someVisibleSelected = visibleSelectedCount > 0 && !allVisibleSelected;
+
+  useEffect(() => {
+    if (selectAllRef.current) selectAllRef.current.indeterminate = someVisibleSelected;
+  }, [someVisibleSelected]);
 
   const loadReports = useCallback(async (resolvedCompanyId: number) => {
     const reports = await getReportHistory(resolvedCompanyId);
@@ -415,6 +441,30 @@ export function ReportsPageClient() {
       const message = cause instanceof Error ? cause.message : "Unable to delete report batch.";
       setError(message);
       toast.error(message);
+    }
+
+  }
+
+  async function confirmBulkDelete() {
+    if (companyId === null || bulkDeleting || deleteSelection.length === 0) return;
+    setBulkDeleting(true);
+    setError("");
+    const selected = history.filter((batch) => deleteSelection.includes(batch.batch_id));
+    const reportIds = selected.flatMap((batch) => Object.values(batch.formats).map((item) => item.id));
+    try {
+      await deleteReportsBulk(companyId, reportIds);
+      setHistory((current) => current.filter((batch) => !deleteSelection.includes(batch.batch_id)));
+      setDeleteSelection([]);
+      setBulkDeleteOpen(false);
+      const message = `Deleted ${selected.length} selected report ${selected.length === 1 ? "batch" : "batches"}.`;
+      setSuccessMessage(message);
+      toast.success(message);
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Unable to delete selected reports.";
+      setError(message);
+      toast.error(message);
+    } finally {
+      setBulkDeleting(false);
     }
   }
 
@@ -854,6 +904,18 @@ export function ReportsPageClient() {
                       <label className="inline-flex items-center gap-1.5 text-[11px] text-muted">
                         <input
                           type="checkbox"
+                          checked={deleteSelection.includes(batch.batch_id)}
+                          onChange={(event) => setDeleteSelection((current) => event.target.checked
+                            ? [...current, batch.batch_id]
+                            : current.filter((id) => id !== batch.batch_id))}
+                          aria-label={`Select ${titleText} for deletion`}
+                          className="h-4 w-4 accent-[var(--color-primary)]"
+                        />
+                        Delete
+                      </label>
+                      <label className="inline-flex items-center gap-1.5 text-[11px] text-muted">
+                        <input
+                          type="checkbox"
                           checked={selectedBatchIds.includes(batch.batch_id)}
                           disabled={comparing || batch.status !== "success" || batch.report_scope !== "standard" || (selectedBatchIds.length >= 2 && !selectedBatchIds.includes(batch.batch_id))}
                           onChange={(event) => {
@@ -985,6 +1047,33 @@ export function ReportsPageClient() {
 
             return (
               <div className="mt-6">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface-raised p-3">
+                  <label className="inline-flex items-center gap-2 text-sm font-medium text-text">
+                    <input
+                      ref={selectAllRef}
+                      type="checkbox"
+                      checked={allVisibleSelected}
+                      onChange={(event) => {
+                        const visibleIds = visibleHistory.map((batch) => batch.batch_id);
+                        setDeleteSelection((current) => event.target.checked
+                          ? Array.from(new Set([...current, ...visibleIds]))
+                          : current.filter((id) => !visibleIds.includes(id)));
+                      }}
+                      aria-label="Select all visible report batches"
+                      className="h-4 w-4 accent-[var(--color-primary)]"
+                    />
+                    Select all visible
+                  </label>
+                  <span className="text-xs text-muted">{deleteSelection.length} selected</span>
+                  <div className="flex items-center gap-2">
+                    <button type="button" onClick={() => setDeleteSelection([])} disabled={deleteSelection.length === 0} className={`${secondaryButton} min-h-9 px-3 text-xs`}>
+                      Clear selection
+                    </button>
+                    <button type="button" onClick={() => setBulkDeleteOpen(true)} disabled={deleteSelection.length === 0 || bulkDeleting} className={`${secondaryButton} min-h-9 px-3 text-xs text-critical`}>
+                      Delete selected
+                    </button>
+                  </div>
+                </div>
                 <div className="flex space-x-1 rounded-xl bg-surface-raised p-1">
                   {TABS.map(tab => {
                     const active = activeTab === tab.id;
@@ -992,7 +1081,10 @@ export function ReportsPageClient() {
                     return (
                       <button
                         key={tab.id}
-                        onClick={() => setActiveTab(tab.id)}
+                        onClick={() => {
+                          setDeleteSelection([]);
+                          setActiveTab(tab.id);
+                        }}
                         className={`flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-sm font-medium transition-colors ${active ? "bg-white text-text shadow-sm" : "text-muted hover:bg-white/50 hover:text-text-body"}`}
                       >
                         <div className={`flex h-5 w-5 items-center justify-center rounded-md ${active ? tab.color : "bg-transparent"}`}>
@@ -1064,6 +1156,15 @@ export function ReportsPageClient() {
         tone="danger"
         onConfirm={confirmRemoveBatch}
         onCancel={() => setPendingBatch(null)}
+      />
+      <ConfirmDialog
+        open={bulkDeleteOpen}
+        title={`Delete ${deleteSelection.length} selected report ${deleteSelection.length === 1 ? "batch" : "batches"}`}
+        description="This permanently deletes the selected generated report files. Original source articles, intelligence assessments, risk classifications, recovery records, company configurations and report schedules are not deleted."
+        confirmLabel={bulkDeleting ? "Deleting..." : "Delete selected"}
+        tone="danger"
+        onConfirm={confirmBulkDelete}
+        onCancel={() => setBulkDeleteOpen(false)}
       />
     </main>
   );

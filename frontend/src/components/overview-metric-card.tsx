@@ -78,7 +78,8 @@ export function OverviewMetricCard({
       <div className="flex items-start justify-between px-5 pt-5 pb-0">
         {/* Icon block */}
         <div
-          className={`flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-lg p-[10px] ${iconColorClass}`}
+          data-risk={label === "High Risk" ? "high" : label === "Critical Risk" ? "critical" : undefined}
+          className={`nova-kpi-icon-wrapper flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-lg p-[10px] ${iconColorClass}`}
         >
           <Icon className="nova-kpi-icon w-full h-full" />
         </div>

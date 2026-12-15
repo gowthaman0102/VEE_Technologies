@@ -12,6 +12,7 @@ import {
 } from "@/components/sidebar";
 import { AppToaster } from "@/components/ui/toast";
 import { LiveDataProvider } from "@/components/live-data-provider";
+import { RouteScrollReset } from "@/components/route-scroll-reset";
 
 import "./globals.css";
 
@@ -45,6 +46,7 @@ export default async function RootLayout({
     >
       <body className="min-h-screen bg-canvas font-sans text-body antialiased">
           <LiveDataProvider>
+            <RouteScrollReset />
             <div className="flex min-h-screen">
               <Sidebar />
 

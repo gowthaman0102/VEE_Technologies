@@ -67,7 +67,13 @@ export function AlertThresholdConfigCard({ config, onSaved }: Props) {
   function edit(key: keyof typeof draft, value: number) {
     if (saving.current || !Number.isInteger(value) || value < 18 || value > 92) return;
     if (status !== "conflict") setStatus("idle");
-    setDraft(previous => ({ ...previous, [key]: value }));
+    setDraft(previous => {
+      const next = { ...previous };
+      if (key === "medium_threshold") next.medium_threshold = Math.min(value, previous.high_threshold - 1);
+      if (key === "high_threshold") next.high_threshold = Math.max(previous.medium_threshold + 1, Math.min(value, previous.critical_threshold - 1));
+      if (key === "critical_threshold") next.critical_threshold = Math.max(value, previous.high_threshold + 1);
+      return next;
+    });
   }
 
   async function discard() {
@@ -109,15 +115,17 @@ export function AlertThresholdConfigCard({ config, onSaved }: Props) {
         </p>}
         <p role="status" className="text-xs font-medium text-muted">{dirty ? "Unsaved thresholds" : "Saved thresholds"}</p>
         <p className="text-xs text-muted">Active policy &middot; Medium {saved.medium_threshold} / High {saved.high_threshold} / Critical {saved.critical_threshold}</p>
-        {!valid && <p id={errorId} role="alert" className="text-sm font-semibold text-critical">
-          Medium must be below High, and High below Critical. Each value must be 18 to 92.
-        </p>}
+        <p id={errorId} role="status" aria-live="polite" className="min-h-10 text-sm font-semibold text-muted">
+          {valid
+            ? `Permitted ranges: Medium 18–${high - 1}, High ${medium + 1}–${critical - 1}, Critical ${high + 1}–92.`
+            : "Medium must be below High, and High below Critical. Each value must be 18 to 92."}
+        </p>
         {status === "error" && <p role="alert">Could not confirm the save. Your draft is still here. Retry to confirm.</p>}
         {status === "conflict" && <p role="alert">The saved policy changed. Reload the latest settings before editing again.</p>}
         <fieldset aria-describedby={valid ? undefined : errorId} disabled={status === "saving"} className="space-y-6">
-          <ThresholdSlider label="Critical alert at" value={critical} color="var(--color-critical)" invalid={!valid} onChange={v => edit("critical_threshold", v)} />
-          <ThresholdSlider label="High alert at" value={high} color="#ea580c" invalid={!valid} onChange={v => edit("high_threshold", v)} />
-          <ThresholdSlider label="Medium alert at" value={medium} color="#eab308" invalid={!valid} onChange={v => edit("medium_threshold", v)} />
+          <ThresholdSlider label="Critical alert at" value={critical} min={high + 1} max={92} color="var(--color-critical)" invalid={!valid} onChange={v => edit("critical_threshold", v)} />
+          <ThresholdSlider label="High alert at" value={high} min={medium + 1} max={critical - 1} color="#ea580c" invalid={!valid} onChange={v => edit("high_threshold", v)} />
+          <ThresholdSlider label="Medium alert at" value={medium} min={18} max={high - 1} color="#eab308" invalid={!valid} onChange={v => edit("medium_threshold", v)} />
         </fieldset>
         
         <button
@@ -136,7 +144,7 @@ export function AlertThresholdConfigCard({ config, onSaved }: Props) {
   );
 }
 
-function ThresholdSlider({ invalid, label, value, color, onChange }: { invalid: boolean, label: string, value: number, color: string, onChange: (v: number) => void }) {
+function ThresholdSlider({ invalid, label, value, min, max, color, onChange }: { invalid: boolean, label: string, value: number, min: number, max: number, color: string, onChange: (v: number) => void }) {
   const id = useId();
   const percent = 100 * (value - 18) / (92 - 18);
   return (
@@ -145,12 +153,12 @@ function ThresholdSlider({ invalid, label, value, color, onChange }: { invalid: 
         <label htmlFor={id} className="text-[13px] font-medium text-text">{label}</label>
         <span className="text-[13px] font-bold text-text">{value}</span>
       </div>
-      <span className="sr-only" id={id + "-help"}>Allowed range 18 to 92.</span>
+      <span className="sr-only" id={id + "-help"}>Permitted range {min} to {max}. Absolute supported range 18 to 92.</span>
       <input
         id={id} aria-invalid={invalid} aria-describedby={id + "-help"} step={1}
         type="range"
-        min={18}
-        max={92}
+        min={min}
+        max={max}
         value={value}
         onChange={(e) => onChange(e.target.valueAsNumber)}
         className="nova-range focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary w-full h-1.5 bg-border rounded-lg appearance-none cursor-pointer"

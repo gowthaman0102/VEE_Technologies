@@ -592,10 +592,10 @@ button[data-generating]::after { content: ""; position: absolute; bottom: 0; lef
 @media (prefers-reduced-motion: no-preference) {
   button[data-completed] { animation: nova-fade 180ms ease-out; --nova-start: .65; }
   .hero-art {
-    transform-origin: calc(var(--hero-origin, 50%) + var(--hero-x, 0%)) calc(50% + var(--hero-y, 0%));
-    transition: scale 620ms var(--nova-ease), transform-origin 180ms ease-out;
+    transform: translate(var(--hero-x, 0px), var(--hero-y, 0px));
+    transition: scale 620ms var(--nova-ease), transform 180ms ease-out;
   }
-  .hero-art[data-hover] { scale: 1.06; transition-duration: 490ms, 150ms; }
+  .hero-art[data-hover] { scale: 1.035; transition-duration: 490ms, 150ms; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -665,6 +665,23 @@ button[data-generating]::after { content: ""; position: absolute; bottom: 0; lef
 
   html :is(.lucide,.nova-kpi-icon) {
     transition: scale 180ms ease-out, color 180ms, background-color 180ms, box-shadow 180ms, transform 160ms;
+  }
+  .nova-kpi-icon-wrapper {
+    transition: scale 180ms ease-out, color 180ms, background-color 180ms, box-shadow 180ms;
+  }
+  .nova-spotlight[data-lit]:hover .nova-kpi-icon-wrapper {
+    scale: 1.05;
+    background-color: var(--color-primary);
+    color: #fff;
+    box-shadow: 0 5px 14px rgb(115 60 215 / .22);
+  }
+  .nova-spotlight[data-lit]:hover .nova-kpi-icon-wrapper[data-risk="high"] {
+    background-color: var(--color-critical);
+    color: #fff;
+  }
+  .nova-spotlight[data-lit]:hover .nova-kpi-icon-wrapper[data-risk="critical"] {
+    background-color: #991b1b;
+    color: #fff;
   }
   :is(.lucide,.nova-kpi-icon)[data-nova-icon] {
     scale: 1.06;

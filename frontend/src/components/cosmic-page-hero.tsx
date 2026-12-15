@@ -38,8 +38,6 @@ export function CosmicPageHero({ variant, eyebrow, title, description, action, s
         <div className="cosmic-page-hero-copy">
           <span className="cosmic-page-hero-accent" />
           <div>
-            <p className="cosmic-page-hero-context">NEAR REAL-TIME MONITORING</p>
-            <p className="cosmic-page-hero-command">Intelligence Command Center</p>
             <p className="cosmic-page-hero-eyebrow">{eyebrow}</p>
             <h1>{title}</h1>
             <p className="cosmic-page-hero-description">{description}</p>
