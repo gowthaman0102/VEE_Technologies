@@ -1,0 +1,289 @@
+{
+  "1440/immersive/": {
+    "collapsedWidth": 64,
+    "expandedWidth": 256,
+    "spotlight": true,
+    "focusTrapped": true,
+    "restored": true,
+    "crosshair": true,
+    "updating": true,
+    "updated": true,
+    "delays": [
+      "0s",
+      "0s",
+      "0.03s",
+      "0.06s",
+      "0.09s",
+      "0.09s",
+      "0s"
+    ],
+    "changed": true,
+    "cls": 0.0016,
+    "overflow": 0
+  },
+  "1440/immersive/intelligence": {
+    "icon": "1.06",
+    "zoom": "none",
+    "gradient": true,
+    "arrow": "matrix(1, 0, 0, 1, 2, 0)",
+    "elevation": "rgba(28, 23, 52, 0.1) 0px 3.1px 8px 0px, rgba(123, 92, 255, 0.12) 0px 0px 0px 1px inset",
+    "depth": true,
+    "focusTrapped": true,
+    "restored": true,
+    "insertedOnce": true,
+    "featureHeightDelta": 0.0,
+    "cls": 0.0261,
+    "overflow": 0
+  },
+  "1440/immersive/risk": {
+    "crossed": true,
+    "cls": 0.0002,
+    "overflow": 0
+  },
+  "1440/immersive/reports": {
+    "compared": true,
+    "cls": 0.0013,
+    "overflow": 0
+  },
+  "1440/immersive/watchlist": {
+    "rollback": true,
+    "press": "matrix(1, 0, 0, 1, 0, 1)",
+    "focusTrapped": true,
+    "focusRing": true,
+    "restored": true,
+    "inserted": true,
+    "removed": true,
+    "cls": 0.0013,
+    "overflow": 0
+  },
+  "1440/immersive/analytics": {
+    "impactChanged": true,
+    "segmentChanged": true,
+    "cls": 0.0017,
+    "overflow": 0
+  },
+  "1440/immersive/search": {
+    "filters": true,
+    "cls": 0.0001,
+    "overflow": 0
+  },
+  "1440/immersive/companies": {
+    "focusTrapped": true,
+    "restored": true,
+    "switched": true,
+    "cls": 0.0008,
+    "overflow": 0
+  },
+  "360/immersive/": {
+    "focusTrapped": true,
+    "drawer": true,
+    "restored": true,
+    "crosshair": true,
+    "updating": true,
+    "updated": true,
+    "delays": [
+      "0s",
+      "0s",
+      "0.03s",
+      "0.06s",
+      "0.09s",
+      "0.09s",
+      "0s",
+      "0s"
+    ],
+    "changed": true,
+    "cls": 0.0029,
+    "overflow": 0
+  },
+  "360/immersive/intelligence": {
+    "gradient": true,
+    "depth": true,
+    "focusTrapped": true,
+    "restored": true,
+    "insertedOnce": true,
+    "featureHeightDelta": 0.0,
+    "cls": 0.0001,
+    "overflow": 0
+  },
+  "360/immersive/risk": {
+    "crossed": true,
+    "cls": 0.0003,
+    "overflow": 0
+  },
+  "360/immersive/reports": {
+    "compared": true,
+    "cls": 0.3765,
+    "overflow": 0
+  },
+  "360/immersive/watchlist": {
+    "rollback": true,
+    "focusTrapped": true,
+    "focusRing": true,
+    "restored": true,
+    "inserted": true,
+    "removed": true,
+    "cls": 0.0002,
+    "overflow": 0
+  },
+  "360/immersive/analytics": {
+    "impactChanged": true,
+    "segmentChanged": true,
+    "cls": 0.0062,
+    "overflow": 0
+  },
+  "360/immersive/search": {
+    "filters": true,
+    "cls": 0.0001,
+    "overflow": 0
+  },
+  "360/immersive/companies": {
+    "focusTrapped": true,
+    "restored": true,
+    "switched": true,
+    "cls": 0.0004,
+    "overflow": 0
+  },
+  "1440/reduce/": {
+    "collapsedWidth": 64,
+    "expandedWidth": 256,
+    "spotlight": false,
+    "focusTrapped": true,
+    "restored": true,
+    "crosshair": true,
+    "updating": true,
+    "updated": true,
+    "delays": [
+      "0s",
+      "0s",
+      "0s",
+      "0s",
+      "0s",
+      "0s",
+      "0s"
+    ],
+    "changed": true,
+    "cls": 0.0003,
+    "overflow": 0
+  },
+  "1440/reduce/intelligence": {
+    "icon": "none",
+    "zoom": "none",
+    "gradient": false,
+    "arrow": "none",
+    "elevation": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(28, 23, 52, 0.06) 0px 4px 18px 0px",
+    "depth": true,
+    "focusTrapped": true,
+    "restored": true,
+    "insertedOnce": true,
+    "featureHeightDelta": 0.0,
+    "cls": 0.0011,
+    "overflow": 0
+  },
+  "1440/reduce/risk": {
+    "crossed": true,
+    "cls": 0.0015,
+    "overflow": 0
+  },
+  "1440/reduce/reports": {
+    "compared": true,
+    "cls": 0.0013,
+    "overflow": 0
+  },
+  "1440/reduce/watchlist": {
+    "rollback": true,
+    "press": "none",
+    "focusTrapped": true,
+    "focusRing": true,
+    "restored": true,
+    "inserted": true,
+    "removed": true,
+    "cls": 0.0013,
+    "overflow": 0
+  },
+  "1440/reduce/analytics": {
+    "impactChanged": true,
+    "segmentChanged": true,
+    "cls": 0.0015,
+    "overflow": 0
+  },
+  "1440/reduce/search": {
+    "filters": true,
+    "cls": 0.0013,
+    "overflow": 0
+  },
+  "1440/reduce/companies": {
+    "focusTrapped": true,
+    "restored": true,
+    "switched": true,
+    "cls": 0.0008,
+    "overflow": 0
+  },
+  "360/reduce/": {
+    "focusTrapped": true,
+    "drawer": true,
+    "restored": true,
+    "crosshair": true,
+    "updating": true,
+    "updated": true,
+    "delays": [
+      "0s",
+      "0s",
+      "0s",
+      "0s",
+      "0s",
+      "0s",
+      "0s"
+    ],
+    "changed": true,
+    "cls": 0.0009,
+    "overflow": 0
+  },
+  "360/reduce/intelligence": {
+    "gradient": false,
+    "depth": true,
+    "focusTrapped": true,
+    "restored": true,
+    "insertedOnce": true,
+    "featureHeightDelta": 0.0,
+    "cls": 0.0282,
+    "overflow": 0
+  },
+  "360/reduce/risk": {
+    "crossed": true,
+    "cls": 0.0002,
+    "overflow": 0
+  },
+  "360/reduce/reports": {
+    "compared": true,
+    "cls": 0.0001,
+    "overflow": 0
+  },
+  "360/reduce/watchlist": {
+    "rollback": true,
+    "focusTrapped": true,
+    "focusRing": true,
+    "restored": true,
+    "inserted": true,
+    "removed": true,
+    "cls": 0,
+    "overflow": 0
+  },
+  "360/reduce/analytics": {
+    "impactChanged": true,
+    "segmentChanged": true,
+    "cls": 0.0062,
+    "overflow": 0
+  },
+  "360/reduce/search": {
+    "filters": true,
+    "cls": 0.0002,
+    "overflow": 0
+  },
+  "360/reduce/companies": {
+    "focusTrapped": true,
+    "restored": true,
+    "switched": true,
+    "cls": 0.0005,
+    "overflow": 0
+  }
+}

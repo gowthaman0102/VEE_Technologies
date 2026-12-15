@@ -586,7 +586,6 @@ button[data-generating]::after { content: ""; position: absolute; bottom: 0; lef
 }
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
   html .nova-card:hover { box-shadow: 0 5px 16px rgb(50 35 95 / .10); }
-  html .nova-nav:hover svg { transform: scale(1.08); }
   html :is(a,button):hover > .lucide-arrow-right { transform: translateX(2px); }
 }
 
@@ -606,58 +605,22 @@ button[data-generating]::after { content: ""; position: absolute; bottom: 0; lef
   }
 }
 
-/* One absolute falloff for the viewport and the part painted inside a KPI. */
-:root { --nova-radius: 45px; }
-@property --nova-strength { syntax: "<percentage>"; inherits: true; initial-value: 100%; }
-@property --nova-core { syntax: "<color>"; inherits: false; initial-value: rgb(121 41 232 / .58); }
-@property --nova-inner { syntax: "<color>"; inherits: false; initial-value: rgb(128 52 239 / .44); }
-@property --nova-middle { syntax: "<color>"; inherits: false; initial-value: rgb(137 68 239 / .23); }
-@property --nova-outer { syntax: "<color>"; inherits: false; initial-value: rgb(155 101 245 / .07); }
-.nova-spotlight::after, .nova-cursor {
-  background: radial-gradient(circle var(--nova-radius) at var(--pointer-x,50%) var(--pointer-y,50%),
-    color-mix(in srgb, var(--nova-core) var(--nova-strength, 100%), transparent) 0%,
-    color-mix(in srgb, var(--nova-inner) var(--nova-strength, 100%), transparent) 15%,
-    color-mix(in srgb, var(--nova-middle) var(--nova-strength, 100%), transparent) 35%,
-    color-mix(in srgb, var(--nova-outer) var(--nova-strength, 100%), transparent) 65%, rgb(167 124 245 / 0) 100%);
-  mix-blend-mode: multiply;
-}
-.nova-spotlight {
-  position: relative;
-  isolation: isolate;
-}
+/* One viewport reflection. Interpolate only the hue so alpha never stacks. */
+:root { --nova-radius: 67px; }
+@property --nova-hue { syntax: "<color>"; inherits: false; initial-value: #733cd7; }
+@property --shadow-x { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --shadow-y { syntax: "<length>"; inherits: false; initial-value: 4px; }
+.nova-cursor { display: none; }
+.nova-spotlight { position: relative; isolation: isolate; }
 .nova-spotlight:focus-visible, .nova-spotlight:focus-within {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
-}
-@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
-  html .nova-spotlight {
-    transition: translate 200ms ease-out, box-shadow 200ms, border-color 200ms;
-  }
-  .nova-spotlight::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    z-index: -1;
-    pointer-events: none;
-    opacity: 0;
-    transition: --nova-strength 75ms ease-out;
-  }
-  /* Opaque queue rows and topic chips otherwise conceal the card reflection. */
-  .nova-category-update .nova-spotlight::after,
-  .nova-spotlight:is(.intel-feature, .companies-topic-card)::after { z-index: 2; }
-  .nova-spotlight[data-lit]:hover::after { opacity: 1; }
-  html .nova-spotlight[data-lit]:hover {
-    translate: 0 -3px;
-    box-shadow: 0 3px 6px rgb(28 23 52 / .10), inset 0 0 0 1px rgb(123 92 255 / .34) !important;
-  }
 }
 @media (hover:none), (prefers-reduced-motion:reduce) {
   .nova-spotlight:active { outline: 2px solid var(--color-primary); }
 }
 
-.nova-cursor { display: none; }
-@media (any-hover:hover) and (any-pointer:fine) and (prefers-reduced-motion:no-preference) {
+@media (any-hover:hover) and (any-pointer:fine) and (prefers-reduced-motion:no-preference) and (forced-colors:none) {
   .nova-cursor {
     display: block;
     position: fixed;
@@ -669,16 +632,55 @@ button[data-generating]::after { content: ""; position: absolute; bottom: 0; lef
     user-select: none;
     contain: strict;
     opacity: 0;
-    transition: --nova-strength 75ms ease-out, --nova-core 95ms ease-out, --nova-inner 95ms ease-out,
-      --nova-middle 95ms ease-out, --nova-outer 95ms ease-out;
+    --nova-hue: #733cd7;
+    transition: --nova-hue 150ms ease;
+    background: radial-gradient(circle var(--nova-radius) at center,
+      color-mix(in srgb, var(--nova-hue) 15%, transparent) 0%,
+      color-mix(in srgb, var(--nova-hue) 9%, transparent) 25%,
+      color-mix(in srgb, var(--nova-hue) 3.5%, transparent) 50%,
+      color-mix(in srgb, var(--nova-hue) 0%, transparent) 100%);
   }
   .nova-cursor[data-visible] { opacity: 1; }
-  .nova-cursor[data-tone=dark] {
-    mix-blend-mode: screen;
-    --nova-core: rgb(255 255 255 / .40);
-    --nova-inner: rgb(239 225 255 / .27);
-    --nova-middle: rgb(219 197 255 / .13);
-    --nova-outer: rgb(203 177 255 / .04);
+  .nova-cursor[data-tone=dark] { --nova-hue: #ebdcff; }
+
+  :where([data-nova-anchor]) { position: relative; }
+  :is(.nova-spotlight,[data-nova-edge]):not([data-generating],[data-scan])::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 1.25px;
+    border-radius: inherit;
+    z-index: 2;
+    pointer-events: none;
+    mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
+    mask-composite: exclude;
+    background: radial-gradient(circle var(--edge-span, 88px) at var(--edge-x) var(--edge-y),
+      var(--edge-color, #8355edb8), transparent);
+    opacity: 0;
+    transition: opacity 160ms ease-out;
+  }
+  [data-nova-edge=trace] { --edge-span: 36px; }
+  .nova-nav { --edge-color: #d8bdffbd; }
+  [data-nova-edge][data-lit]:hover::after { opacity: 1; }
+
+  html :is(.lucide,.nova-kpi-icon) {
+    transition: scale 180ms ease-out, color 180ms, background-color 180ms, box-shadow 180ms, transform 160ms;
+  }
+  :is(.lucide,.nova-kpi-icon)[data-nova-icon] {
+    scale: 1.06;
+    background-color: color-mix(in srgb, currentColor 9%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 9%, transparent);
+  }
+  .text-primary > .nova-kpi-icon[data-nova-icon],
+  .lucide[data-nova-icon=light]:is(.text-muted,.text-primary) { color: #6031bb; }
+  .lucide[data-nova-icon=dark]:not([class*="text-"]) { color: #f2eaff; }
+
+  html :is(.nova-spotlight,.companies-page article.border,article.bg-surface-raised) {
+    transition: translate 200ms ease-out, box-shadow 200ms, border-color 200ms;
+  }
+  html :is(.nova-spotlight,.companies-page article.border,article.bg-surface-raised)[data-lit]:hover {
+    translate: 0 -3px;
+    box-shadow: var(--shadow-x) var(--shadow-y) 8px rgb(28 23 52 / .10), inset 0 0 0 1px rgb(123 92 255 / .12) !important;
   }
 }
 

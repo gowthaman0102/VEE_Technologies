@@ -1,0 +1,247 @@
+[
+  {
+    "page": "overview",
+    "area": "rail",
+    "pixels": 1357
+  },
+  {
+    "page": "overview",
+    "area": "header",
+    "pixels": 1442
+  },
+  {
+    "page": "overview",
+    "area": "hero",
+    "pixels": 1216
+  },
+  {
+    "page": "overview",
+    "area": "gutter",
+    "pixels": 1443
+  },
+  {
+    "page": "overview",
+    "area": "body",
+    "pixels": 1434
+  },
+  {
+    "page": "overview",
+    "area": "scrolled",
+    "pixels": 1444
+  },
+  {
+    "page": "overview",
+    "area": "progress",
+    "pixels": 1444
+  },
+  {
+    "page": "analytics",
+    "area": "rail",
+    "pixels": 1357
+  },
+  {
+    "page": "analytics",
+    "area": "header",
+    "pixels": 1442
+  },
+  {
+    "page": "analytics",
+    "area": "hero",
+    "pixels": 1254
+  },
+  {
+    "page": "analytics",
+    "area": "gutter",
+    "pixels": 1444
+  },
+  {
+    "page": "analytics",
+    "area": "body",
+    "pixels": 1444
+  },
+  {
+    "page": "analytics",
+    "area": "scrolled",
+    "pixels": 1444
+  },
+  {
+    "page": "risk",
+    "area": "rail",
+    "pixels": 1357
+  },
+  {
+    "page": "risk",
+    "area": "header",
+    "pixels": 1442
+  },
+  {
+    "page": "risk",
+    "area": "hero",
+    "pixels": 950
+  },
+  {
+    "page": "risk",
+    "area": "gutter",
+    "pixels": 1444
+  },
+  {
+    "page": "risk",
+    "area": "body",
+    "pixels": 1444
+  },
+  {
+    "page": "risk",
+    "area": "scrolled",
+    "pixels": 1433
+  },
+  {
+    "page": "intelligence",
+    "area": "rail",
+    "pixels": 1357
+  },
+  {
+    "page": "intelligence",
+    "area": "header",
+    "pixels": 1442
+  },
+  {
+    "page": "intelligence",
+    "area": "hero",
+    "pixels": 1254
+  },
+  {
+    "page": "intelligence",
+    "area": "gutter",
+    "pixels": 1444
+  },
+  {
+    "page": "intelligence",
+    "area": "body",
+    "pixels": 1444
+  },
+  {
+    "page": "intelligence",
+    "area": "scrolled",
+    "pixels": 1433
+  },
+  {
+    "page": "reports",
+    "area": "rail",
+    "pixels": 1348
+  },
+  {
+    "page": "reports",
+    "area": "header",
+    "pixels": 1442
+  },
+  {
+    "page": "reports",
+    "area": "hero",
+    "pixels": 1254
+  },
+  {
+    "page": "reports",
+    "area": "gutter",
+    "pixels": 1444
+  },
+  {
+    "page": "reports",
+    "area": "body",
+    "pixels": 1444
+  },
+  {
+    "page": "reports",
+    "area": "scrolled",
+    "pixels": 1444
+  },
+  {
+    "page": "search",
+    "area": "rail",
+    "pixels": 1357
+  },
+  {
+    "page": "search",
+    "area": "header",
+    "pixels": 1442
+  },
+  {
+    "page": "search",
+    "area": "hero",
+    "pixels": 1254
+  },
+  {
+    "page": "search",
+    "area": "gutter",
+    "pixels": 1435
+  },
+  {
+    "page": "search",
+    "area": "body",
+    "pixels": 1444
+  },
+  {
+    "page": "search",
+    "area": "scrolled",
+    "pixels": 1438
+  },
+  {
+    "page": "companies",
+    "area": "rail",
+    "pixels": 1357
+  },
+  {
+    "page": "companies",
+    "area": "header",
+    "pixels": 1442
+  },
+  {
+    "page": "companies",
+    "area": "hero",
+    "pixels": 1254
+  },
+  {
+    "page": "companies",
+    "area": "gutter",
+    "pixels": 1444
+  },
+  {
+    "page": "companies",
+    "area": "body",
+    "pixels": 1393
+  },
+  {
+    "page": "companies",
+    "area": "scrolled",
+    "pixels": 1444
+  },
+  {
+    "page": "watchlist",
+    "area": "rail",
+    "pixels": 1357
+  },
+  {
+    "page": "watchlist",
+    "area": "header",
+    "pixels": 1442
+  },
+  {
+    "page": "watchlist",
+    "area": "hero",
+    "pixels": 1254
+  },
+  {
+    "page": "watchlist",
+    "area": "gutter",
+    "pixels": 1444
+  },
+  {
+    "page": "watchlist",
+    "area": "body",
+    "pixels": 1440
+  },
+  {
+    "page": "watchlist",
+    "area": "scrolled",
+    "pixels": 1438
+  }
+]

@@ -1,0 +1,22 @@
+{
+  "1440/immersive/reports": {
+    "cls": 0.0008,
+    "overflow": 0,
+    "compared": true
+  },
+  "360/immersive/reports": {
+    "cls": 0.0001,
+    "overflow": 0,
+    "compared": true
+  },
+  "1440/reduce/reports": {
+    "cls": 0.0008,
+    "overflow": 0,
+    "compared": true
+  },
+  "360/reduce/reports": {
+    "cls": 0.0001,
+    "overflow": 0,
+    "compared": true
+  }
+}

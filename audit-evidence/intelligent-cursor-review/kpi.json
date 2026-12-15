@@ -1,0 +1,314 @@
+[
+  {
+    "width": 1440,
+    "route": "/",
+    "index": 0,
+    "changed": 3512
+  },
+  {
+    "width": 1440,
+    "route": "/",
+    "index": 1,
+    "changed": 3533
+  },
+  {
+    "width": 1440,
+    "route": "/",
+    "index": 2,
+    "changed": 3665
+  },
+  {
+    "width": 1440,
+    "route": "/",
+    "index": 3,
+    "changed": 3692
+  },
+  {
+    "width": 1440,
+    "route": "/",
+    "index": 4,
+    "changed": 3660
+  },
+  {
+    "width": 1440,
+    "route": "/analytics",
+    "index": 0,
+    "changed": 2838
+  },
+  {
+    "width": 1440,
+    "route": "/analytics",
+    "index": 1,
+    "changed": 2886
+  },
+  {
+    "width": 1440,
+    "route": "/analytics",
+    "index": 2,
+    "changed": 2957
+  },
+  {
+    "width": 1440,
+    "route": "/analytics",
+    "index": 3,
+    "changed": 2950
+  },
+  {
+    "width": 1440,
+    "route": "/analytics",
+    "index": 4,
+    "changed": 4501
+  },
+  {
+    "width": 1440,
+    "route": "/intelligence",
+    "index": 0,
+    "changed": 3849
+  },
+  {
+    "width": 1440,
+    "route": "/intelligence",
+    "index": 1,
+    "changed": 6667
+  },
+  {
+    "width": 1440,
+    "route": "/risk",
+    "index": 0,
+    "changed": 2271
+  },
+  {
+    "width": 1440,
+    "route": "/risk",
+    "index": 1,
+    "changed": 2249
+  },
+  {
+    "width": 1440,
+    "route": "/risk",
+    "index": 2,
+    "changed": 2321
+  },
+  {
+    "width": 1440,
+    "route": "/risk",
+    "index": 3,
+    "changed": 1995
+  },
+  {
+    "width": 1440,
+    "route": "/companies",
+    "index": 0,
+    "changed": 6039
+  },
+  {
+    "width": 1440,
+    "route": "/companies",
+    "index": 1,
+    "changed": 12785
+  },
+  {
+    "width": 1440,
+    "route": "/companies",
+    "index": 2,
+    "changed": 7924
+  },
+  {
+    "width": 1440,
+    "route": "/companies",
+    "index": 3,
+    "changed": 2622
+  },
+  {
+    "width": 1440,
+    "route": "/companies",
+    "index": 4,
+    "changed": 2614
+  },
+  {
+    "width": 1440,
+    "route": "/companies",
+    "index": 5,
+    "changed": 2614
+  },
+  {
+    "width": 1440,
+    "route": "/companies",
+    "index": 6,
+    "changed": 2620
+  },
+  {
+    "width": 1440,
+    "route": "/watchlist",
+    "index": 0,
+    "changed": 5201
+  },
+  {
+    "width": 1440,
+    "route": "/watchlist",
+    "index": 1,
+    "changed": 4980
+  },
+  {
+    "width": 1440,
+    "route": "/watchlist",
+    "index": 2,
+    "changed": 5144
+  },
+  {
+    "width": 1920,
+    "route": "/",
+    "index": 0,
+    "changed": 3491
+  },
+  {
+    "width": 1920,
+    "route": "/",
+    "index": 1,
+    "changed": 3505
+  },
+  {
+    "width": 1920,
+    "route": "/",
+    "index": 2,
+    "changed": 3685
+  },
+  {
+    "width": 1920,
+    "route": "/",
+    "index": 3,
+    "changed": 3706
+  },
+  {
+    "width": 1920,
+    "route": "/",
+    "index": 4,
+    "changed": 3662
+  },
+  {
+    "width": 1920,
+    "route": "/analytics",
+    "index": 0,
+    "changed": 2796
+  },
+  {
+    "width": 1920,
+    "route": "/analytics",
+    "index": 1,
+    "changed": 2851
+  },
+  {
+    "width": 1920,
+    "route": "/analytics",
+    "index": 2,
+    "changed": 2937
+  },
+  {
+    "width": 1920,
+    "route": "/analytics",
+    "index": 3,
+    "changed": 2938
+  },
+  {
+    "width": 1920,
+    "route": "/analytics",
+    "index": 4,
+    "changed": 4648
+  },
+  {
+    "width": 1920,
+    "route": "/intelligence",
+    "index": 0,
+    "changed": 3730
+  },
+  {
+    "width": 1920,
+    "route": "/intelligence",
+    "index": 1,
+    "changed": 6203
+  },
+  {
+    "width": 1920,
+    "route": "/risk",
+    "index": 0,
+    "changed": 2587
+  },
+  {
+    "width": 1920,
+    "route": "/risk",
+    "index": 1,
+    "changed": 2587
+  },
+  {
+    "width": 1920,
+    "route": "/risk",
+    "index": 2,
+    "changed": 2594
+  },
+  {
+    "width": 1920,
+    "route": "/risk",
+    "index": 3,
+    "changed": 1988
+  },
+  {
+    "width": 1920,
+    "route": "/companies",
+    "index": 0,
+    "changed": 6124
+  },
+  {
+    "width": 1920,
+    "route": "/companies",
+    "index": 1,
+    "changed": 3420
+  },
+  {
+    "width": 1920,
+    "route": "/companies",
+    "index": 2,
+    "changed": 6539
+  },
+  {
+    "width": 1920,
+    "route": "/companies",
+    "index": 3,
+    "changed": 2676
+  },
+  {
+    "width": 1920,
+    "route": "/companies",
+    "index": 4,
+    "changed": 2634
+  },
+  {
+    "width": 1920,
+    "route": "/companies",
+    "index": 5,
+    "changed": 2685
+  },
+  {
+    "width": 1920,
+    "route": "/companies",
+    "index": 6,
+    "changed": 2643
+  },
+  {
+    "width": 1920,
+    "route": "/watchlist",
+    "index": 0,
+    "changed": 5301
+  },
+  {
+    "width": 1920,
+    "route": "/watchlist",
+    "index": 1,
+    "changed": 5224
+  },
+  {
+    "width": 1920,
+    "route": "/watchlist",
+    "index": 2,
+    "changed": 5243
+  }
+]

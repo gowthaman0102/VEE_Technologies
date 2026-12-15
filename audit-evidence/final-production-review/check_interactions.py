@@ -68,12 +68,17 @@ def probe(page, width, mode, slug):
             page.route("**/analytics/overview?*",seed)
         page.goto(base+"/"+slug,wait_until="domcontentloaded",timeout=60000)
         page.wait_for_function("document.documentElement.dataset.motion === 'immersive' && !localStorage.getItem('nova.motion')")
+        # Chrome can remember a top-left Next dev badge over the drawer trigger.
+        # Hide only the development badge, leaving error overlays and app UI intact.
+        page.locator("nextjs-portal #devtools-indicator").evaluate_all(
+            "nodes=>nodes.forEach(node=>node.style.display='none')"
+        )
         page.wait_for_timeout(350)
         if width==1440 and slug=="intelligence":
             nav=loc(".nova-nav")
             nav.hover()
             page.wait_for_timeout(220)
-            summary["icon"]=css(nav.locator("svg").first,"transform")
+            summary["icon"]=css(nav.locator("svg").first,"scale")
             hero=loc(".cosmic-page-hero")
             hero.hover()
             page.wait_for_timeout(250)

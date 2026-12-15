@@ -80,7 +80,7 @@ export function OverviewMetricCard({
         <div
           className={`flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-lg p-[10px] ${iconColorClass}`}
         >
-          <Icon className="w-full h-full" />
+          <Icon className="nova-kpi-icon w-full h-full" />
         </div>
 
         {/* Trend top-right */}

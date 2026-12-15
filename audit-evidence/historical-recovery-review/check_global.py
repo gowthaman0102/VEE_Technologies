@@ -37,8 +37,8 @@ with sync_playwright() as pw:
             p.wait_for_timeout(280)
             assert layer.evaluate(
                 """(e,[x,y])=>{let r=e.getBoundingClientRect(),s=getComputedStyle(e);
-              return r.width===90 && r.height===90 && s.backgroundImage.includes('45px') && s.pointerEvents==='none' && +s.opacity>=.5 && Math.abs(r.x+45-x)<1 &&
-                Math.abs(r.y+45-y)<1 && document.elementFromPoint(x,y)!==e}""",
+              return r.width===134 && r.height===134 && s.backgroundImage.includes('67px') && s.pointerEvents==='none' && +s.opacity>=.5 && Math.abs(r.x+67-x)<1 &&
+                Math.abs(r.y+67-y)<1 && document.elementFromPoint(x,y)!==e}""",
                 [x, y],
             ), (slug, name)
             clip = dict(x=x - 19, y=y - 19, width=38, height=38)
@@ -47,7 +47,7 @@ with sync_playwright() as pw:
                 return Image.open(BytesIO(p.screenshot(clip=clip))).convert("RGB")
 
             lit = capture()
-            hidden = p.add_style_tag(content=".nova-cursor,.nova-spotlight::after{visibility:hidden!important}")
+            hidden = p.add_style_tag(content=".nova-cursor{visibility:hidden!important}")
             plain = capture()
             hidden.evaluate("e=>e.remove()")
             pixels = sum(max(rgb) > 5 for rgb in ImageChops.difference(lit, plain).get_flattened_data())
@@ -66,7 +66,7 @@ with sync_playwright() as pw:
         p.mouse.wheel(0, 650)
         p.wait_for_timeout(550)
         assert layer.evaluate(
-            "e=>Math.abs(e.getBoundingClientRect().y+45-480)<1 && !!e.dataset.visible"
+            "e=>Math.abs(e.getBoundingClientRect().y+67-480)<1 && !!e.dataset.visible"
         )
         sample(630, 550, "scrolled")
         if slug == "":

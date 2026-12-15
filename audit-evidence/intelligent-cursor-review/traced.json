@@ -1,0 +1,61 @@
+{
+  "browser": "158.0.8127.108",
+  "start": {
+    "Timestamp": 1131982.323733,
+    "JSEventListeners": 841,
+    "LayoutCount": 2,
+    "RecalcStyleCount": 2,
+    "LayoutDuration": 0.000586,
+    "RecalcStyleDuration": 0.000488,
+    "TaskDuration": 0.009433,
+    "JSHeapUsedSize": 24175720
+  },
+  "sample": {
+    "fps": 138.1151880729118,
+    "median": 7,
+    "p95": 8.299999952316284,
+    "over32": 0,
+    "longTasks": [],
+    "shifts": [
+      0.0010640142746913578,
+      0.00026622460133744855,
+      0.00026622460133744855
+    ]
+  },
+  "end": {
+    "Timestamp": 1131984.528275,
+    "JSEventListeners": 674,
+    "LayoutCount": 68,
+    "RecalcStyleCount": 644,
+    "LayoutDuration": 0.020729,
+    "RecalcStyleDuration": 0.342466,
+    "TaskDuration": 1.224593,
+    "JSHeapUsedSize": 12475192
+  },
+  "realPointer": {
+    "Timestamp": 1131986.006855,
+    "JSEventListeners": 674,
+    "LayoutCount": 83,
+    "RecalcStyleCount": 986,
+    "LayoutDuration": 0.024912,
+    "RecalcStyleDuration": 0.60507,
+    "TaskDuration": 1.973559,
+    "JSHeapUsedSize": 13075020
+  },
+  "traceCounts": {
+    "Paint": 937,
+    "Layerize": 198,
+    "Commit": 250,
+    "RasterTask": 843
+  },
+  "idle": {
+    "Timestamp": 1131987.974161,
+    "JSEventListeners": 674,
+    "LayoutCount": 83,
+    "RecalcStyleCount": 1269,
+    "LayoutDuration": 0.024912,
+    "RecalcStyleDuration": 0.646968,
+    "TaskDuration": 2.288948,
+    "JSHeapUsedSize": 13076348
+  }
+}
