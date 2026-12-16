@@ -18,6 +18,10 @@ export type CoverageMarker = {
   city?: string;
   country?: string;
   imageUrl?: string;
+  imageAlt?: string;
+  imageKind?: string;
+  imageSource?: string;
+  imageLicense?: string;
   isHQ?: boolean;
 };
 

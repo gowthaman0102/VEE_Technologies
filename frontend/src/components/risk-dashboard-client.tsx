@@ -631,7 +631,7 @@ export function RiskDashboardClient({ initialData }: { initialData: DashboardRis
         />
 
         {/* ── Sections 2 & 3: Escalation History + Alert Threshold Config side-by-side */}
-        <div className="grid items-start gap-5 xl:grid-cols-2">
+        <div className="grid items-stretch gap-5 xl:grid-cols-2">
           <EscalationHistoryCard
             items={intelItems ?? []}
             onRetry={fetchIntel}

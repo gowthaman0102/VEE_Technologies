@@ -139,7 +139,19 @@ function getMarkers(overview: CompanyOverview): CoverageMarker[] {
   const markers = new Map<string, CoverageMarker>();
   const records = [...overview.headquarters, ...overview.official_locations.flatMap(group => group.locations)];
   for (const location of records) {
-    const { latitude, longitude, label, city, country, location_type: locationType } = location;
+    const {
+      latitude,
+      longitude,
+      label,
+      city,
+      country,
+      location_type: locationType,
+      image_url: imageUrl,
+      image_alt: imageAlt,
+      image_kind: imageKind,
+      image_source: imageSource,
+      image_license: imageLicense,
+    } = location;
     if (!Number.isFinite(latitude) || Math.abs(latitude) > 90 ||
         !Number.isFinite(longitude) || Math.abs(longitude) > 180) continue;
     const names = [label, city, country, locationType].map(value => value.trim().toLowerCase());
@@ -147,6 +159,11 @@ function getMarkers(overview: CompanyOverview): CoverageMarker[] {
     if (markers.has(id)) continue;
     const isHQ = overview.headquarters.includes(location) || locationType.toLowerCase() === "headquarters";
     markers.set(id, { id, latitude, longitude, label, city, country, locationType, isHQ,
+      imageUrl: imageUrl ?? undefined,
+      imageAlt: imageAlt ?? undefined,
+      imageKind: imageKind ?? undefined,
+      imageSource: imageSource ?? undefined,
+      imageLicense: imageLicense ?? undefined,
       color: isHQ ? "#ffe6a3" : "#b6d9ff", size: isHQ ? 0.85 : 0.55 });
   }
   return Array.from(markers.values());
@@ -163,6 +180,7 @@ export function CompaniesPageClient({
   const [stale, setStale] = useState(false);
   const [overview, setOverview] = useState(initialOverview);
   const [selection, setSelection] = useState<{ companyId: number; markerId: string } | null>(null);
+  const [imageFailed, setImageFailed] = useState(false);
   
   
   const company = data.items[0];
@@ -189,6 +207,7 @@ export function CompaniesPageClient({
   
   const topics = groupTopics(company);
   function setSelectedLocation(marker: CoverageMarker | null) {
+    setImageFailed(false);
     setSelection(marker ? { companyId: company.id, markerId: marker.id } : null);
   }
   const locationSummary = `${markers.length} (${new Set(markers.map(marker => marker.country).filter(Boolean)).size} countries)`;
@@ -338,14 +357,16 @@ export function CompaniesPageClient({
                       <X size={16} />
                     </button>
                     
-                    <div className={`relative w-full overflow-hidden rounded-t-2xl bg-gradient-to-br from-violet-900/40 to-indigo-900/40 flex items-center justify-center ${selectedLocation.imageUrl ? "h-[200px]" : "h-auto"}`}>
-                      {selectedLocation.imageUrl ? (
+                    <div className={`relative w-full overflow-hidden rounded-t-2xl bg-gradient-to-br from-violet-900/40 to-indigo-900/40 flex items-center justify-center ${selectedLocation.imageUrl && !imageFailed ? "h-[200px] bg-white" : "h-auto"}`}>
+                      {selectedLocation.imageUrl && !imageFailed ? (
                         <Image 
                           src={selectedLocation.imageUrl} 
-                          alt={selectedLocation.label} 
+                          alt={selectedLocation.imageAlt ?? selectedLocation.label}
                           fill 
                           sizes="360px"
-                          className="object-cover"
+                          unoptimized
+                          onError={() => setImageFailed(true)}
+                          className="object-contain p-5"
                         />
                       ) : (
                         <div className="flex w-full items-center gap-3 px-5 py-4 text-violet-200">
@@ -373,6 +394,14 @@ export function CompaniesPageClient({
                           {selectedLocation.locationType}
                         </p>
                       </div>
+                      {selectedLocation.imageKind === "brand" && (
+                        <p className="mt-3 text-[11px] leading-5 text-violet-200/75">
+                          Company brand image shown. This is not a facility photograph.
+                          {selectedLocation.imageSource && (
+                            <> <a href={selectedLocation.imageSource} target="_blank" rel="noreferrer" className="underline hover:text-white">OpenAI brand source</a>.</>
+                          )}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>

@@ -63,6 +63,7 @@ export function OverviewMetricCard({
   return (
     <Component
       {...buttonProps}
+      data-kpi-card={onOpen ? "true" : undefined}
       style={{ boxShadow: `0 2px 10px ${sparklineColor}12` }}
       className={[
         "nova-spotlight isolate relative flex h-full w-full flex-col justify-between overflow-hidden rounded-xl border text-left transition-colors duration-150",

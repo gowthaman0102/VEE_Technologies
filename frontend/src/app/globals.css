@@ -476,9 +476,9 @@ select, input, textarea { color-scheme: light; }
 .nova-confirm-backdrop::before { background: color-mix(in srgb, var(--color-text) 40%, transparent); }
 button[data-generating] { position: relative; overflow: hidden; }
 button[data-generating]::after { content: ""; position: absolute; bottom: 0; left: 0; height: 4px; width: 30%; background: currentColor; }
-.nova-range { min-height: 6px; accent-color: var(--severity); }
-.nova-range::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--severity); }
-.nova-range::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--severity); }
+.nova-range { min-height: 8px; accent-color: var(--severity); }
+.nova-range::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; border: 3px solid #fff; border-radius: 50%; background: var(--severity); box-shadow: 0 1px 5px rgb(28 23 52 / .28); }
+.nova-range::-moz-range-thumb { width: 20px; height: 20px; border: 3px solid #fff; border-radius: 50%; background: var(--severity); box-shadow: 0 1px 5px rgb(28 23 52 / .28); }
 .nova-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px color-mix(in srgb,var(--severity) 25%,transparent); }
 .nova-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px color-mix(in srgb,var(--severity) 25%,transparent); }
 @media (forced-colors: active) { .nova-range { appearance: auto; } .nova-range:focus-visible { outline: 2px solid Highlight; } }
@@ -674,6 +674,22 @@ button[data-generating]::after { content: ""; position: absolute; bottom: 0; lef
     background-color: var(--color-primary);
     color: #fff;
     box-shadow: 0 5px 14px rgb(115 60 215 / .22);
+  }
+  .nova-spotlight[data-kpi-card]:hover .nova-kpi-icon-wrapper {
+    scale: 1.05;
+    background-color: var(--color-primary) !important;
+    color: #fff !important;
+    box-shadow: 0 5px 14px rgb(115 60 215 / .22);
+  }
+  .nova-spotlight[data-kpi-card]:hover .nova-kpi-icon-wrapper .nova-kpi-icon {
+    color: #fff !important;
+    opacity: 1;
+  }
+  .nova-spotlight[data-kpi-card]:hover .nova-kpi-icon-wrapper[data-risk="high"] {
+    background-color: var(--color-critical) !important;
+  }
+  .nova-spotlight[data-kpi-card]:hover .nova-kpi-icon-wrapper[data-risk="critical"] {
+    background-color: #991b1b !important;
   }
   .nova-spotlight[data-lit]:hover .nova-kpi-icon-wrapper[data-risk="high"] {
     background-color: var(--color-critical);

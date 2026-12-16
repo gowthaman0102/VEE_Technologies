@@ -992,6 +992,14 @@ _KNOWN_OFFICES: dict[str, list[tuple[str, str, str, float, float, str]]] = {
     ],
 }
 
+_OPENAI_BRAND_IMAGE = {
+    "image_url": "/openai-blossom.svg",
+    "image_alt": "OpenAI brand mark",
+    "image_kind": "brand",
+    "image_source": "https://openai.com/brand",
+    "image_license": "OpenAI brand usage terms",
+}
+
 
 async def get_company_overview(
     db,
@@ -1094,6 +1102,7 @@ async def get_company_overview(
                 latitude=lat,
                 longitude=lng,
                 location_type="headquarters",
+                **_OPENAI_BRAND_IMAGE,
             )
         )
 
@@ -1105,6 +1114,7 @@ async def get_company_overview(
             latitude=lat,
             longitude=lng,
             location_type=loc_type,
+            **(_OPENAI_BRAND_IMAGE if name_key == "openai" else {}),
         )
         office_countries.setdefault(country, []).append(loc)
 

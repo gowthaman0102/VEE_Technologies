@@ -329,22 +329,29 @@ export function OverviewContent({
   useAutoRefresh(
     async () => {
       setLiveStatus("updating");
+      const refreshEnd = new Date();
+      const refreshStart = new Date(refreshEnd);
+      refreshStart.setUTCDate(refreshStart.getUTCDate() - 7);
+      const refreshWindow = {
+        start: refreshStart.toISOString(),
+        end: refreshEnd.toISOString(),
+      };
       // Existing KPI refresh
       const kpiRefresh = getDashboardOverview(process.env.NEXT_PUBLIC_NOVA_PROTECTED === "true" ? companyId : undefined).then(setOverview);
 
       // New widget refreshes — each fails independently
-      const trendRefresh = getArticleTrend(timeWindow.start, timeWindow.end, "day", companyId)
+      const trendRefresh = getArticleTrend(refreshWindow.start, refreshWindow.end, "day", companyId)
         .then((pts) => { setTrendPoints(pts); setTrendError(false); })
         .catch(error => { setTrendError(true); throw error; });
 
-      const sentimentRefresh = getSentimentTrend(timeWindow.start, timeWindow.end, companyId)
+      const sentimentRefresh = getSentimentTrend(refreshWindow.start, refreshWindow.end, companyId)
         .then((s) => {
           setSentiment({ positive: s.positive, neutral: s.neutral, negative: s.negative });
           setSentimentError(false);
         })
         .catch(error => { setSentimentError(true); throw error; });
 
-      const categoryRefresh = getBusinessImpact(timeWindow.start, timeWindow.end, companyId)
+      const categoryRefresh = getBusinessImpact(refreshWindow.start, refreshWindow.end, companyId)
         .then((b) => { setCategoryDistribution(b.category_distribution); setCategoryError(false); })
         .catch(error => { setCategoryError(true); throw error; });
 

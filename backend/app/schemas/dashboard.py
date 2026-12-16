@@ -153,6 +153,11 @@ class CompanyOverviewLocation(BaseModel):
     latitude: float
     longitude: float
     location_type: str  # "headquarters" | "office" | "research" | etc.
+    image_url: str | None = None
+    image_alt: str | None = None
+    image_kind: str | None = None
+    image_source: str | None = None
+    image_license: str | None = None
 
 
 class CompanyOverviewCountry(BaseModel):

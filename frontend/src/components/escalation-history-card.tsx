@@ -14,7 +14,7 @@ type Props = {
 
 export function EscalationHistoryCard({ items: escalations, onRetry, error, isUpdating }: Props) {
   return (
-    <section className="overflow-hidden rounded-[14px] border border-border bg-surface shadow-[0_4px_18px_rgba(28,23,52,0.06)] flex flex-col">
+    <section className="overflow-hidden rounded-[14px] border border-border bg-surface shadow-[0_4px_18px_rgba(28,23,52,0.06)] flex h-full flex-col">
       <div className="flex flex-wrap items-center justify-between border-b border-border px-6 py-4">
         <div className="flex items-center gap-3">
           <h2 className="text-[16px] font-semibold text-text">Escalation history</h2>
@@ -23,7 +23,7 @@ export function EscalationHistoryCard({ items: escalations, onRetry, error, isUp
         </div>
       </div>
 
-      <div tabIndex={0} role="region" aria-label="Escalation history" className="p-6 overflow-y-auto max-h-[400px]">
+      <div tabIndex={0} role="region" aria-label="Escalation history" className="p-6 flex-1 overflow-y-auto min-h-[360px]">
         {escalations.length === 0 && (error || isUpdating) ? null : escalations.length === 0 ? (
           <div className="flex flex-col items-center justify-center text-center text-muted py-10">
             <Clock size={32} className="mb-3 opacity-20" />

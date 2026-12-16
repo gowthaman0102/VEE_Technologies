@@ -14,7 +14,7 @@ const paths = {
 };
 export type HeroKind = keyof typeof paths | "companies";
 
-export function HeroSignal({ kind }: { kind: HeroKind }) {
+export function HeroSignal({ kind, disablePointerParallax = false }: { kind: HeroKind; disablePointerParallax?: boolean }) {
   const ref = useRef<SVGSVGElement>(null);
   useEffect(() => {
     const node = ref.current;
@@ -31,8 +31,10 @@ export function HeroSignal({ kind }: { kind: HeroKind }) {
       if (!frame || !image || node?.dataset.play !== "true") return;
       const rect = frame.getBoundingClientRect();
       const ratio = (offset: number, size: number) => Math.max(-.5, Math.min(.5, offset / size - .5));
-      image.style.setProperty("--hero-x", ratio(x - rect.left, rect.width) * 3 + "px");
-      image.style.setProperty("--hero-y", ratio(y - rect.top, rect.height) * 3 + "px");
+      if (!disablePointerParallax) {
+        image.style.setProperty("--hero-x", ratio(x - rect.left, rect.width) * 3 + "px");
+        image.style.setProperty("--hero-y", ratio(y - rect.top, rect.height) * 3 + "px");
+      }
       image.dataset.hover = "true";
     }
     function move(event: Event) {
@@ -89,7 +91,7 @@ export function HeroSignal({ kind }: { kind: HeroKind }) {
       frame?.removeEventListener("click", reveal);
       document.removeEventListener("visibilitychange", sync);
     };
-  }, []);
+  }, [disablePointerParallax]);
   if (kind === "companies") {
     return <svg ref={ref} className="hero-signal company-network" viewBox="0 0 1086 362"
       preserveAspectRatio="xMaxYMid slice" aria-hidden="true">

@@ -47,7 +47,7 @@ export function OverviewHero({
         }}
       />
 
-      <HeroSignal kind="overview" />
+      <HeroSignal kind="overview" disablePointerParallax />
       <div className="page-hero-split pointer-events-none absolute inset-0 z-0" />
 
       {/* â”€â”€ Main content â”€â”€ */}
