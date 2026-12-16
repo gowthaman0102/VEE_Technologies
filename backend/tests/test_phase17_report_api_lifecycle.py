@@ -21,6 +21,9 @@ class FakeDB:
     async def get(self, model, report_id):
         return self.record
 
+    async def scalar(self, statement):
+        return self.record
+
     async def rollback(self):
         return None
 
@@ -86,7 +89,7 @@ def test_delete_report_removes_record(monkeypatch):
 
     app.dependency_overrides[get_db] = override_db
     try:
-        response = client.delete("/api/v1/reports/123")
+        response = client.delete("/api/v1/reports/123", params={"company_id": 2})
     finally:
         app.dependency_overrides.clear()
 
@@ -103,7 +106,7 @@ def test_delete_report_returns_not_found():
 
     app.dependency_overrides[get_db] = override_db
     try:
-        response = client.delete("/api/v1/reports/404")
+        response = client.delete("/api/v1/reports/404", params={"company_id": 2})
     finally:
         app.dependency_overrides.clear()
 

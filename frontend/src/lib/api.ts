@@ -797,6 +797,11 @@ export type CompanyOverviewLocation = {
   latitude: number;
   longitude: number;
   location_type: string;
+  image_url?: string | null;
+  image_alt?: string | null;
+  image_kind?: string | null;
+  image_source?: string | null;
+  image_license?: string | null;
 };
 
 export type CompanyOverviewCountry = {
@@ -1168,8 +1173,8 @@ export async function downloadReport(args: {
   window.URL.revokeObjectURL(url);
 }
 
-export async function deleteReport(id: number): Promise<void> {
-  const response = await apiFetch(`${API_BASE_URL}/reports/${id}`, {
+export async function deleteReport(id: number, companyId: number): Promise<void> {
+  const response = await apiFetch(`${API_BASE_URL}/reports/${id}?company_id=${companyId}`, {
     method: "DELETE",
   });
   if (!response.ok) throw new Error(`Report deletion failed with status ${response.status}`);

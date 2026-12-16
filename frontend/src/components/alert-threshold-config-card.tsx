@@ -68,11 +68,19 @@ export function AlertThresholdConfigCard({ config, onSaved }: Props) {
     if (saving.current || !Number.isInteger(value) || value < 18 || value > 92) return;
     if (status !== "conflict") setStatus("idle");
     setDraft(previous => {
-      const next = { ...previous };
-      if (key === "medium_threshold") next.medium_threshold = Math.min(value, previous.high_threshold - 1);
-      if (key === "high_threshold") next.high_threshold = Math.max(previous.medium_threshold + 1, Math.min(value, previous.critical_threshold - 1));
-      if (key === "critical_threshold") next.critical_threshold = Math.max(value, previous.high_threshold + 1);
-      return next;
+      if (key === "medium_threshold") {
+        return { ...previous, medium_threshold: Math.min(value, previous.high_threshold - 1) };
+      }
+      if (key === "high_threshold") {
+        return {
+          ...previous,
+          high_threshold: Math.max(previous.medium_threshold + 1, Math.min(value, previous.critical_threshold - 1)),
+        };
+      }
+      return {
+        ...previous,
+        critical_threshold: Math.max(previous.high_threshold + 1, value),
+      };
     });
   }
 
@@ -117,7 +125,7 @@ export function AlertThresholdConfigCard({ config, onSaved }: Props) {
         <p className="text-xs text-muted">Active policy &middot; Medium {saved.medium_threshold} / High {saved.high_threshold} / Critical {saved.critical_threshold}</p>
         <p id={errorId} role="status" aria-live="polite" className="min-h-10 text-sm font-semibold text-muted">
           {valid
-            ? `Permitted ranges: Medium 18–${high - 1}, High ${medium + 1}–${critical - 1}, Critical ${high + 1}–92.`
+            ? "Each threshold is configured independently. Save is available when Medium < High < Critical."
             : "Medium must be below High, and High below Critical. Each value must be 18 to 92."}
         </p>
         {status === "error" && <p role="alert">Could not confirm the save. Your draft is still here. Retry to confirm.</p>}
@@ -147,13 +155,14 @@ export function AlertThresholdConfigCard({ config, onSaved }: Props) {
 function ThresholdSlider({ invalid, label, value, min, max, color, onChange }: { invalid: boolean, label: string, value: number, min: number, max: number, color: string, onChange: (v: number) => void }) {
   const id = useId();
   const percent = 100 * (value - 18) / (92 - 18);
+  const permittedFill = `color-mix(in srgb, ${color} 28%, var(--color-border))`;
   return (
-    <div>
-      <div className="flex items-center justify-between mb-2">
+    <div className="rounded-xl border border-border bg-surface-raised/60 px-4 py-3">
+      <div className="flex items-center justify-between gap-3">
         <label htmlFor={id} className="text-[13px] font-medium text-text">{label}</label>
-        <span className="text-[13px] font-bold text-text">{value}</span>
+        <span className="min-w-12 rounded-full px-2.5 py-1 text-center text-[13px] font-bold text-text" style={{ backgroundColor: permittedFill }}>{value}</span>
       </div>
-      <span className="sr-only" id={id + "-help"}>Permitted range {min} to {max}. Absolute supported range 18 to 92.</span>
+      <span className="sr-only" id={id + "-help"}>Independent supported range {min} to {max}.</span>
       <input
         id={id} aria-invalid={invalid} aria-describedby={id + "-help"} step={1}
         type="range"
@@ -161,13 +170,17 @@ function ThresholdSlider({ invalid, label, value, min, max, color, onChange }: {
         max={max}
         value={value}
         onChange={(e) => onChange(e.target.valueAsNumber)}
-        className="nova-range focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary w-full h-1.5 bg-border rounded-lg appearance-none cursor-pointer"
+        className="nova-range mt-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary w-full h-2 bg-border rounded-lg appearance-none cursor-pointer"
         style={{
           "--severity": color,
           background: `linear-gradient(to right, ${color} ${percent}%, var(--color-border) ${percent}%)`
         } as React.CSSProperties}
       />
-      <div aria-hidden="true" className="flex justify-between text-xs text-muted"><span>18</span><span>92</span></div>
+      <div aria-hidden="true" className="mt-2 flex items-center justify-between gap-2 text-[11px] text-muted">
+        <span>18</span>
+        <span className="rounded-full bg-surface px-2 py-0.5 font-semibold">Independent {min}–{max}</span>
+        <span>92</span>
+      </div>
     </div>
   );
 }

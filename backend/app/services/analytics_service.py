@@ -162,10 +162,10 @@ async def get_article_volume_over_time(
 
     article_table = Article
     date_expr = {
-        "hour": func.date_trunc("hour", article_table.published_at),
-        "day": func.date_trunc("day", article_table.published_at),
-        "week": func.date_trunc("week", article_table.published_at),
-        "month": func.date_trunc("month", article_table.published_at),
+        "hour": func.date_trunc("hour", article_table.collected_at),
+        "day": func.date_trunc("day", article_table.collected_at),
+        "week": func.date_trunc("week", article_table.collected_at),
+        "month": func.date_trunc("month", article_table.collected_at),
     }[bucket]
 
     stmt = (
@@ -179,9 +179,9 @@ async def get_article_volume_over_time(
         )
         .where(
             ArticleTriage.company_id == company_id,
-            article_table.published_at.is_not(None),
-            article_table.published_at >= start,
-            article_table.published_at <= end,
+            article_table.collected_at.is_not(None),
+            article_table.collected_at >= start,
+            article_table.collected_at <= end,
         )
         .group_by(date_expr)
         .order_by(date_expr.asc())
@@ -440,9 +440,12 @@ def get_business_impact_article_query(
     article_time = func.coalesce(Article.published_at, Article.collected_at)
     return (
         select(Article)
+        .distinct()
         .join(ArticleBusinessImpact, ArticleBusinessImpact.article_id == Article.id)
+        .join(ArticleTriage, ArticleTriage.article_id == Article.id)
         .where(
             ArticleBusinessImpact.company_id == company_id,
+            ArticleTriage.company_id == company_id,
             cast(ArticleBusinessImpact.categories, JSONB).contains([category.lower()]),
             article_time >= start,
             article_time <= end,
@@ -466,6 +469,7 @@ async def get_business_impact_distribution(
     rows = (
         await db.execute(
             select(
+                Article.id.label("article_id"),
                 ArticleBusinessImpact.primary_category,
                 ArticleBusinessImpact.categories,
                 article_time.label("article_time"),
@@ -474,8 +478,13 @@ async def get_business_impact_distribution(
                 Article,
                 Article.id == ArticleBusinessImpact.article_id,
             )
+            .join(
+                ArticleTriage,
+                ArticleTriage.article_id == Article.id,
+            )
             .where(
                 ArticleBusinessImpact.company_id == company_id,
+                ArticleTriage.company_id == company_id,
                 article_time >= start,
                 article_time <= end,
             )
@@ -502,7 +511,12 @@ async def get_business_impact_distribution(
         lambda: defaultdict(int)
     )
 
+    seen_article_ids: set[int] = set()
     for row in rows:
+        article_id = int(row.article_id)
+        if article_id in seen_article_ids:
+            continue
+        seen_article_ids.add(article_id)
         primary = row.primary_category
 
         if primary in primary_counts:

@@ -389,9 +389,15 @@ async def delete_reports_bulk(
 @router.delete("/{report_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_report(
     report_id: int,
+    company_id: int = Query(..., ge=1),
     db: AsyncSession = Depends(get_db),
 ) -> None:
-    record = await db.get(GeneratedReport, report_id)
+    record = await db.scalar(
+        select(GeneratedReport).where(
+            GeneratedReport.id == report_id,
+            GeneratedReport.company_id == company_id,
+        )
+    )
     if record is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

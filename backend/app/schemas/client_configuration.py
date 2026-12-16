@@ -52,8 +52,8 @@ class RiskConfiguration(StoredRiskConfiguration):
     """Only new writes must obey the weighted score range."""
     model_config = ConfigDict(extra="forbid", strict=True)
     medium_threshold: int = Field(default=40, ge=18, le=92)
-    high_threshold: int = Field(default=60, ge=18, le=92)
-    critical_threshold: int = Field(default=80, ge=18, le=92)
+    high_threshold: int = Field(default=65, ge=18, le=92)
+    critical_threshold: int = Field(default=85, ge=18, le=92)
 
 
 class AlertConfiguration(BaseModel):

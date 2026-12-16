@@ -422,14 +422,14 @@ export function ReportsPageClient() {
   }
 
   async function confirmRemoveBatch() {
-    if (!pendingBatch) return;
+    if (!pendingBatch || companyId === null) return;
     const batch = pendingBatch;
     setPendingBatch(null);
     setError("");
 
     try {
       await Promise.all(
-        Object.values(batch.formats).map((item) => deleteReport(item.id))
+        Object.values(batch.formats).map((item) => deleteReport(item.id, companyId))
       );
       setHistory((current) => current.filter((record) => record.batch_id !== batch.batch_id));
       setSelectedBatchIds((current) => current.filter((batchId) => batchId !== batch.batch_id));

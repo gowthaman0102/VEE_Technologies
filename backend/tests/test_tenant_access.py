@@ -34,7 +34,7 @@ def test_anonymous_and_unscoped_access(tenant):
 def test_foreign_report_is_private(tenant):
     client, headers, db = tenant
     assert client.get("/api/v1/reports/17/download", headers=headers).status_code == 404
-    assert client.delete("/api/v1/reports/17", headers=headers).status_code == 404
+    assert client.delete("/api/v1/reports/17", params={"company_id": 7}, headers=headers).status_code == 404
     assert db.scalar.await_count == 2
     db.delete.assert_not_called()
 
