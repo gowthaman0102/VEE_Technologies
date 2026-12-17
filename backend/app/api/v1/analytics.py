@@ -329,6 +329,11 @@ async def read_business_impact_articles(
             (RiskAssessment.article_id == Article.id)
             & (RiskAssessment.company_id == company_id),
         )
+        .outerjoin(
+            ArticleBusinessImpact,
+            (ArticleBusinessImpact.article_id == Article.id)
+            & (ArticleBusinessImpact.company_id == company_id),
+        )
         .add_columns(
             ArticleTriage.event_type,
             ArticleSentiment.label,

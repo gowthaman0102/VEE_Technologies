@@ -105,3 +105,24 @@ def test_risk_policy_write_boundaries_and_actor(tenant, monkeypatch):
     assert client.put(url,headers=headers,json={"risk":valid}).status_code == 409
     assert save.await_args.kwargs["actor"] == "test-editor"
     db.commit.assert_not_awaited()
+
+
+def test_bulk_report_delete_requires_editor_and_company_grant(tenant, monkeypatch):
+    client, headers, db = tenant
+    # Viewer cannot bulk delete owned company 7 reports
+    assert client.request(
+        "DELETE",
+        "/api/v1/reports/bulk",
+        headers=headers,
+        json={"company_id": 7, "report_ids": [1, 2]},
+    ).status_code == 403
+    # Editor on company 7 cannot bulk delete foreign company 8 reports
+    monkeypatch.setattr(access, "verify_access_token", lambda _: {
+        "sub": "test-editor", "company_ids": [7], "roles": ["editor"]})
+    assert client.request(
+        "DELETE",
+        "/api/v1/reports/bulk",
+        headers=headers,
+        json={"company_id": 8, "report_ids": [1, 2]},
+    ).status_code == 403
+    db.delete.assert_not_called()

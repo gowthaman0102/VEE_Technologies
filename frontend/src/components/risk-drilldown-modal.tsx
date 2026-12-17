@@ -30,6 +30,7 @@ export function RiskDrilldownModal({
   const [error, setError] = useState<string | null>(null);
   
   const [page, setPage] = useState(1);
+  const [retryTick, setRetryTick] = useState(0);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   
@@ -76,7 +77,7 @@ export function RiskDrilldownModal({
     fetchDrilldown();
 
     return () => { isMounted = false; };
-  }, [isOpen, metric, value, page, debouncedSearch]);
+  }, [isOpen, metric, value, page, debouncedSearch, retryTick]);
 
   // Handle Escape and outside click
   useEffect(() => {
@@ -143,7 +144,7 @@ export function RiskDrilldownModal({
           {error ? (
             <div className="flex h-full flex-col items-center justify-center">
               <EmptyState title="Unable to load matching articles." description={error} />
-              <button onClick={() => setPage(page)} className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover">Retry</button>
+              <button onClick={() => setRetryTick((t) => t + 1)} className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover">Retry</button>
             </div>
           ) : loading ? (
             <div className="flex h-full items-center justify-center">

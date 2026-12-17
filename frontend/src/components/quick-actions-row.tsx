@@ -19,7 +19,7 @@ const ACTIONS = [
     Icon: LayoutList,
   },
   {
-    href: "/risk-analytics",
+    href: "/risk",
     label: "Risk Analytics",
     description: "Risk signals",
     Icon: ShieldAlert,
@@ -49,7 +49,7 @@ const ACTIONS = [
     Icon: FileText,
   },
   {
-    href: "/article-settings",
+    href: "/watchlist",
     label: "Article Settings",
     description: "Manage settings",
     Icon: Settings2,

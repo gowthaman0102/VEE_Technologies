@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select, func
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import defer
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -32,7 +33,7 @@ router = APIRouter(prefix="/reports", tags=["Reports"])
 
 class BulkReportDeleteRequest(BaseModel):
     company_id: int = Field(gt=0)
-    report_ids: list[int] = Field(min_length=1, max_length=100)
+    report_ids: list[int] = Field(min_length=1, max_length=600)
 
 
 @router.get("", response_model=ReportSummaryResponse)
@@ -361,7 +362,7 @@ async def delete_reports_bulk(
     ids = list(dict.fromkeys(payload.report_ids))
     if len(ids) != len(payload.report_ids):
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=422,
             detail="Duplicate report identifiers are not allowed.",
         )
 
@@ -380,9 +381,16 @@ async def delete_reports_bulk(
             detail="One or more reports were not found for this company.",
         )
 
-    for record in records:
-        await db.delete(record)
-    await db.commit()
+    try:
+        for record in records:
+            await db.delete(record)
+        await db.commit()
+    except SQLAlchemyError as exc:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Bulk report deletion failed and was rolled back.",
+        ) from exc
     return {"deleted": len(records)}
 
 

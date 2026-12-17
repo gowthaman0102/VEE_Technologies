@@ -102,7 +102,7 @@ function PriorityTopicCard({ priority, topics, index }: { priority: "high" | "me
 
       <ul className="relative z-10 mt-3 flex-1 space-y-1.5">
         {visibleTopics.map((t, i) => (
-          <li key={t} className={`${i >= 5 ? "nova-detail" : ""} flex cursor-default items-start gap-2 text-[12px] font-medium text-text transition-colors hover:text-primary`}>
+          <li key={`${t}-${i}`} className={`${i >= 5 ? "nova-detail" : ""} flex cursor-default items-start gap-2 text-[12px] font-medium text-text transition-colors hover:text-primary`}>
             <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${styles.dot}`} aria-hidden="true" />
             {t}
           </li>
@@ -287,8 +287,8 @@ export function CompaniesPageClient({
                 </div>
               </dl>
               <div className="mt-4 flex flex-wrap gap-2 text-xs">
-                {overview.company.aliases.map((alias) => (
-                  <span key={alias} className="rounded-full bg-surface-raised px-2.5 py-1 font-medium text-muted">{alias}</span>
+                {overview.company.aliases.map((alias, i) => (
+                  <span key={`${alias}-${i}`} className="rounded-full bg-surface-raised px-2.5 py-1 font-medium text-muted">{alias}</span>
                 ))}
               </div>
               {overview.company.website && (
@@ -357,7 +357,7 @@ export function CompaniesPageClient({
                       <X size={16} />
                     </button>
                     
-                    <div className={`relative w-full overflow-hidden rounded-t-2xl bg-gradient-to-br from-violet-900/40 to-indigo-900/40 flex items-center justify-center ${selectedLocation.imageUrl && !imageFailed ? "h-[200px] bg-white" : "h-auto"}`}>
+                    <div className={`relative w-full overflow-hidden rounded-t-2xl flex items-center justify-center ${selectedLocation.imageUrl && !imageFailed ? "h-[200px] bg-white" : "h-auto bg-gradient-to-br from-violet-900/40 to-indigo-900/40"}`}>
                       {selectedLocation.imageUrl && !imageFailed ? (
                         <Image 
                           src={selectedLocation.imageUrl} 
@@ -366,7 +366,7 @@ export function CompaniesPageClient({
                           sizes="360px"
                           unoptimized
                           onError={() => setImageFailed(true)}
-                          className="object-contain p-5"
+                          className={selectedLocation.imageKind === "facility" ? "object-contain bg-slate-950" : "object-contain p-5"}
                         />
                       ) : (
                         <div className="flex w-full items-center gap-3 px-5 py-4 text-violet-200">
@@ -394,6 +394,13 @@ export function CompaniesPageClient({
                           {selectedLocation.locationType}
                         </p>
                       </div>
+                      {selectedLocation.imageKind === "facility" && selectedLocation.imageSource && !imageFailed && (
+                        <p className="mt-3 text-xs leading-5 text-violet-100">
+                          <a href={selectedLocation.imageSource} target="_blank" rel="noreferrer" className="underline">1515 Third Street</a>
+                          {" by Coolcaesar, June 2025. "}
+                          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" className="underline">CC BY 4.0</a>
+                        </p>
+                      )}
                       {selectedLocation.imageKind === "brand" && (
                         <p className="mt-3 text-[11px] leading-5 text-violet-200/75">
                           Company brand image shown. This is not a facility photograph.

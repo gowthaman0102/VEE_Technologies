@@ -307,6 +307,7 @@ export function OverviewContent({
   const [trendPoints, setTrendPoints] = useState<ArticleTrendPoint[]>(initialTrendPoints);
   const [sentiment, setSentiment] = useState<SentimentSnapshot>(initialSentiment);
   const [categoryDistribution, setCategoryDistribution] = useState<Record<string, number>>(initialCategoryDistribution);
+  const [categoryWindow, setCategoryWindow] = useState(timeWindow);
   const [lastSyncTimestamp, setLastSyncTimestamp] = useState<number | null>(null);
 
   // Per-widget error flags — keep last good data visible, show inline indicator
@@ -337,7 +338,7 @@ export function OverviewContent({
         end: refreshEnd.toISOString(),
       };
       // Existing KPI refresh
-      const kpiRefresh = getDashboardOverview(process.env.NEXT_PUBLIC_NOVA_PROTECTED === "true" ? companyId : undefined).then(setOverview);
+      const kpiRefresh = getDashboardOverview(companyId).then(setOverview);
 
       // New widget refreshes — each fails independently
       const trendRefresh = getArticleTrend(refreshWindow.start, refreshWindow.end, "day", companyId)
@@ -352,7 +353,11 @@ export function OverviewContent({
         .catch(error => { setSentimentError(true); throw error; });
 
       const categoryRefresh = getBusinessImpact(refreshWindow.start, refreshWindow.end, companyId)
-        .then((b) => { setCategoryDistribution(b.category_distribution); setCategoryError(false); })
+        .then((b) => {
+          setCategoryDistribution(b.category_distribution);
+          setCategoryWindow(refreshWindow);
+          setCategoryError(false);
+        })
         .catch(error => { setCategoryError(true); throw error; });
 
       const results = await Promise.allSettled([kpiRefresh, trendRefresh, sentimentRefresh, categoryRefresh]);
@@ -379,17 +384,34 @@ export function OverviewContent({
     try {
       if (metric.startsWith("event:")) {
         const category = metric.slice("event:".length);
-        const response = await getBusinessImpactArticles({
+        const pageSize = 100;
+        const firstPage = await getBusinessImpactArticles({
           company_id: companyId,
           category,
-          start: timeWindow.start,
-          end: timeWindow.end,
+          start: categoryWindow.start,
+          end: categoryWindow.end,
           page: 1,
-          page_size: 100,
+          page_size: pageSize,
         });
-        setArticles(response.items);
-        setDetailCount(response.total);
-        setCategoryDistribution((current) => ({ ...current, [category]: response.total }));
+        let allItems = firstPage.items;
+        if (firstPage.total > allItems.length) {
+          const totalPages = Math.ceil(firstPage.total / pageSize);
+          const remainingPages = await Promise.all(
+            Array.from({ length: totalPages - 1 }, (_, idx) =>
+              getBusinessImpactArticles({
+                company_id: companyId,
+                category,
+                start: categoryWindow.start,
+                end: categoryWindow.end,
+                page: idx + 2,
+                page_size: pageSize,
+              })
+            )
+          );
+          allItems = [...allItems, ...remainingPages.flatMap((pageData) => pageData.items)];
+        }
+        setArticles(allItems);
+        setDetailCount(firstPage.total);
       } else if (metric === "companies") {
         const response = await getDashboardCompanies();
         setCompanies(response.items);

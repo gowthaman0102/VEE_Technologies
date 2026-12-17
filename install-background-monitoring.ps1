@@ -1,12 +1,11 @@
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $backend = Join-Path $root "backend"
-$redisDirectory = Join-Path $root "redis"
-$redisExecutable = Join-Path $redisDirectory "redis-server.exe"
+$startRedisScript = Join-Path $root "start-redis.ps1"
 $celeryExecutable = Join-Path $root ".venv\Scripts\celery.exe"
 
-foreach ($path in @($redisExecutable, $celeryExecutable)) {
+foreach ($path in @($startRedisScript, $celeryExecutable)) {
     if (-not (Test-Path $path)) {
-        throw "Required executable not found: $path"
+        throw "Required file not found: $path"
     }
 }
 
@@ -23,9 +22,9 @@ $settings = New-ScheduledTaskSettingsSet `
     -AllowStartIfOnBatteries
 
 $redisAction = New-ScheduledTaskAction `
-    -Execute $redisExecutable `
-    -Argument "--bind 127.0.0.1 --port 6379" `
-    -WorkingDirectory $redisDirectory
+    -Execute "powershell.exe" `
+    -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$startRedisScript`"" `
+    -WorkingDirectory $root
 
 $waitForRedis = @"
 `$attempt = 0

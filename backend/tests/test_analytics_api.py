@@ -246,3 +246,52 @@ async def test_risk_trend_keeps_critical_count(monkeypatch):
     end = datetime.now(timezone.utc)
     result = await read_risk_trend(company_id=3, start=end-timedelta(days=1), end=end, db=AsyncMock())
     assert result.critical_risk_count == result.summary["critical_risk_count"] == 7
+
+
+@pytest.mark.asyncio
+async def test_business_impact_articles_query_has_single_outer_triage_join():
+    from sqlalchemy.dialects import postgresql
+
+    captured_statements = []
+
+    class CaptureDB:
+        async def get(self, model, pk):
+            return SimpleNamespace(id=pk)
+
+        async def scalar(self, stmt):
+            captured_statements.append(stmt)
+            return 0
+
+        async def execute(self, stmt):
+            captured_statements.append(stmt)
+            return SimpleNamespace(all=lambda: [])
+
+    async def override_get_db():
+        yield CaptureDB()
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        end = datetime.now(timezone.utc)
+        start = end - timedelta(days=7)
+        response = client.get(
+            "/api/v1/analytics/business-impact/articles",
+            params={
+                "company_id": 3,
+                "category": "reputation",
+                "start": start.isoformat(),
+                "end": end.isoformat(),
+                "page": 1,
+                "page_size": 50,
+            },
+        )
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+
+    assert response.status_code == 200
+    assert len(captured_statements) == 2
+    count_sql = str(captured_statements[0].compile(dialect=postgresql.dialect()))
+    list_sql = str(captured_statements[1].compile(dialect=postgresql.dialect()))
+    assert "EXISTS" in count_sql
+    assert "LEFT OUTER JOIN article_triages" in list_sql
+    assert "SELECT DISTINCT" not in list_sql
+    assert list_sql.count("LEFT OUTER JOIN article_triages") == 1

@@ -438,15 +438,31 @@ def get_business_impact_article_query(
     end: datetime,
 ):
     article_time = func.coalesce(Article.published_at, Article.collected_at)
+    impact_exists = (
+        select(ArticleBusinessImpact.id)
+        .where(
+            ArticleBusinessImpact.article_id == Article.id,
+            ArticleBusinessImpact.company_id == company_id,
+            cast(ArticleBusinessImpact.categories, JSONB).contains([category.lower()]),
+        )
+        .correlate(Article)
+        .exists()
+    )
+    triage_exists = (
+        select(ArticleTriage.id)
+        .where(
+            ArticleTriage.article_id == Article.id,
+            ArticleTriage.company_id == company_id,
+        )
+        .correlate(Article)
+        .exists()
+    )
     return (
         select(Article)
-        .distinct()
-        .join(ArticleBusinessImpact, ArticleBusinessImpact.article_id == Article.id)
-        .join(ArticleTriage, ArticleTriage.article_id == Article.id)
         .where(
-            ArticleBusinessImpact.company_id == company_id,
-            ArticleTriage.company_id == company_id,
-            cast(ArticleBusinessImpact.categories, JSONB).contains([category.lower()]),
+            Article.company_id == company_id,
+            impact_exists,
+            triage_exists,
             article_time >= start,
             article_time <= end,
         )
@@ -483,6 +499,7 @@ async def get_business_impact_distribution(
                 ArticleTriage.article_id == Article.id,
             )
             .where(
+                Article.company_id == company_id,
                 ArticleBusinessImpact.company_id == company_id,
                 ArticleTriage.company_id == company_id,
                 article_time >= start,

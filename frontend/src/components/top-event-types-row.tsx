@@ -44,7 +44,6 @@ export function TopEventTypesRow({
                   key={category}
                   type="button"
                   onClick={() => onCategoryClick(category)}
-                  aria-label={`View ${capitalize(category)} articles (${count})`}
                   className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold"
                   style={{
                     backgroundColor: color.bg,
@@ -56,8 +55,9 @@ export function TopEventTypesRow({
                     className="inline-block h-2 w-2 rounded-full shrink-0"
                     style={{ backgroundColor: color.dot }}
                   />
-                  {capitalize(category)}
+                  {capitalize(category)}{" "}
                   <span className="ml-0.5 font-bold">{count}</span>
+                  <span className="sr-only"> articles</span>
                 </button>
               );
             })}

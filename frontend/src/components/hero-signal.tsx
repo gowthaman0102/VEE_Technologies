@@ -59,7 +59,7 @@ export function HeroSignal({ kind, disablePointerParallax = false }: { kind: Her
       if (event.target instanceof Element && event.target.closest("button,a,input,select,textarea,label,[role=button],[role=menu]")) return;
       zoom?.cancel();
       // The underlying CSS scale is the destination, even if hover ends mid-click.
-      zoom = image.animate([{ scale: image.dataset.hover ? "1.035" : "1.035", offset: 0 }], {
+      zoom = image.animate([{ scale: image.dataset.hover ? "1.05" : "1.035", offset: 0 }], {
         duration: 490, easing: "cubic-bezier(.22,.65,.35,1)",
       });
     }

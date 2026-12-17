@@ -180,6 +180,7 @@ export function ReportsPageClient() {
   const loadReports = useCallback(async (resolvedCompanyId: number) => {
     const reports = await getReportHistory(resolvedCompanyId);
     setHistory(reports.items);
+    setDeleteSelection((current) => current.filter((batchId) => reports.items.some((item) => item.batch_id === batchId)));
   }, []);
 
   const loadSchedules = useCallback(async (resolvedCompanyId: number) => {
@@ -450,16 +451,22 @@ export function ReportsPageClient() {
     setBulkDeleting(true);
     setError("");
     const selected = history.filter((batch) => deleteSelection.includes(batch.batch_id));
+    const deletedBatchIds = new Set(selected.map((batch) => batch.batch_id));
     const reportIds = selected.flatMap((batch) => Object.values(batch.formats).map((item) => item.id));
     try {
       await deleteReportsBulk(companyId, reportIds);
-      setHistory((current) => current.filter((batch) => !deleteSelection.includes(batch.batch_id)));
-      setDeleteSelection([]);
+      setHistory((current) => current.filter((batch) => !deletedBatchIds.has(batch.batch_id)));
+      setDeleteSelection((current) => current.filter((batchId) => !deletedBatchIds.has(batchId)));
+      setSelectedBatchIds((current) => current.filter((batchId) => !deletedBatchIds.has(batchId)));
+      if (comparison && (deletedBatchIds.has(comparison.previousBatch.batch_id) || deletedBatchIds.has(comparison.currentBatch.batch_id))) {
+        setComparison(null);
+      }
       setBulkDeleteOpen(false);
       const message = `Deleted ${selected.length} selected report ${selected.length === 1 ? "batch" : "batches"}.`;
       setSuccessMessage(message);
       toast.success(message);
     } catch (cause) {
+      setBulkDeleteOpen(false);
       const message = cause instanceof Error ? cause.message : "Unable to delete selected reports.";
       setError(message);
       toast.error(message);

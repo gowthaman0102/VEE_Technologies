@@ -18,7 +18,7 @@ export default async function Home() {
   const startStr = start.toISOString();
 
   const company = await getActiveCompany();
-  const companyId = process.env.NEXT_PUBLIC_NOVA_PROTECTED === "true" ? company.id : undefined;
+  const companyId = company.id;
   const [
     overview,
     trendPoints,

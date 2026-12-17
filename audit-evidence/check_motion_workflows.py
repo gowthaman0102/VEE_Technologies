@@ -29,13 +29,14 @@ def main():
         current = dict(original)
         totals = page.locator(".nova-tint")
         expect(totals).to_have_count(5)
+        overview_url = re.compile(r"/dashboard/overview(?:\?company_id=\d+)?$")
         def refresh():
-            with page.expect_response(lambda r: r.url.endswith("/dashboard/overview")):
+            with page.expect_response(overview_url):
                 page.evaluate("""window.refreshTimer = setInterval(() =>
                     document.dispatchEvent(new Event('visibilitychange')), 150)""")
             page.evaluate("clearInterval(window.refreshTimer)")
             page.wait_for_timeout(800)
-        page.route("**/dashboard/overview", lambda r: r.fulfill(json=current))
+        page.route(overview_url, lambda r: r.fulfill(json=current))
         page.wait_for_timeout(800)
         current["total_articles"] += 7
         refresh()
@@ -50,7 +51,7 @@ def main():
         current["total_articles"] += 1
         refresh()
         assert tints() == count + 1
-        page.route("**/dashboard/overview", lambda r: r.fulfill(status=503, json={}))
+        page.route(overview_url, lambda r: r.fulfill(status=503, json={}))
         refresh()
         assert tints() == count + 1
         print("PASS mixed, unchanged, repeated and failed Overview refresh with focus retained", flush=True)

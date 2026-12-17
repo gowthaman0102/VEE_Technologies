@@ -599,8 +599,8 @@ export function IntelligencePageClient({ initialItems }: Props) {
                               {formatLabel(item.sentiment)}
                             </Badge>
                           )}
-                          {tags.map((tag) => (
-                            <span key={`${item.article_id}-${tag}`} className="inline-flex items-center rounded-full border border-border bg-surface-raised px-2 py-0.5 text-[10px] font-medium text-text-body">
+                          {tags.map((tag, tagIdx) => (
+                            <span key={`${item.article_id}-${tag}-${tagIdx}`} className="inline-flex items-center rounded-full border border-border bg-surface-raised px-2 py-0.5 text-[10px] font-medium text-text-body">
                               {formatLabel(tag ?? "Other")}
                             </span>
                           ))}
@@ -753,8 +753,8 @@ export function IntelligencePageClient({ initialItems }: Props) {
                             {formatLabel(item.sentiment)}
                           </Badge>
                         )}
-                        {tags.map((tag) => (
-                          <span key={`${item.article_id}-${tag}`} className="inline-flex items-center rounded-full border border-border bg-surface-raised px-2 py-0.5 text-[10px] font-medium text-text-body">
+                        {tags.map((tag, tagIdx) => (
+                          <span key={`${item.article_id}-${tag}-${tagIdx}`} className="inline-flex items-center rounded-full border border-border bg-surface-raised px-2 py-0.5 text-[10px] font-medium text-text-body">
                             {formatLabel(tag ?? "Other")}
                           </span>
                         ))}

@@ -58,7 +58,17 @@ function GlobeStage({
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [supported, setSupported] = useState<boolean | null>(null);
   const [ready, setReady] = useState(false);
-  const [material] = useState(() => new THREE.MeshPhongMaterial({ color: 0xffffff, specular: 0x080808, shininess: 4 }));
+  const [material] = useState(
+    () =>
+      new THREE.MeshPhongMaterial({
+        color: 0xffffff,
+        emissive: new THREE.Color(0x0b132b),
+        emissiveIntensity: 0.35,
+        specular: new THREE.Color(0x283858),
+        shininess: 14,
+        bumpScale: 0.04,
+      })
+  );
   useEffect(() => () => material.dispose(), [material]);
   const hq = selected ?? markers.find(marker => marker.isHQ);
 
@@ -151,6 +161,12 @@ function GlobeStage({
     };
   }, [ready, hq, size]);
 
+  useEffect(() => {
+    const globe = globeRef.current;
+    if (!ready || !globe || !selected) return;
+    globe.pointOfView({ lat: selected.latitude, lng: selected.longitude }, 450);
+  }, [ready, selected]);
+
   const onReady = useCallback(() => {
     const globe = globeRef.current;
     if (!globe || initialized.current === globe) return;
@@ -160,9 +176,13 @@ function GlobeStage({
     controls.maxDistance = globe.getGlobeRadius() * 5;
     const target = hq ?? markers[0];
     globe.pointOfView({ lat: target?.latitude ?? 15, lng: target?.longitude ?? 0, altitude: Math.max(2.3, 2.3 * size.height / size.width) }, 0);
-    const sun = new THREE.DirectionalLight(0xfff7e9, 2.0);
+    const sun = new THREE.DirectionalLight(0xfff7e9, 2.2);
     sun.position.copy(globe.camera().position).applyAxisAngle(new THREE.Vector3(0, 1, 0), -0.65);
-    globe.lights([new THREE.HemisphereLight(0xe1edff, 0xbec4d0, 1.45), sun]);
+    globe.lights([
+      new THREE.AmbientLight(0x8fa8ff, 0.35),
+      new THREE.HemisphereLight(0xe1edff, 0x1e2948, 1.25),
+      sun,
+    ]);
     initialized.current = globe;
     setReady(true);
   }, [hq, markers, size]);
@@ -178,6 +198,7 @@ function GlobeStage({
         animateIn={false}
         globeMaterial={material}
         globeImageUrl="/earth-blue-marble.jpg"
+        bumpImageUrl="/earth-topology.png"
         backgroundColor="rgba(0,0,0,0)"
         pointsData={markers}
         pointLat="latitude"
@@ -187,8 +208,8 @@ function GlobeStage({
         pointAltitude={0}
         pointsTransitionDuration={0}
         onPointClick={(d: object) => onMarkerClick?.(d as CoverageMarker)}
-        atmosphereColor="#b4d2ed"
-        atmosphereAltitude={0.065}
+        atmosphereColor="#94c3f5"
+        atmosphereAltitude={0.085}
       />}
       {ready && hq && <>
         <svg className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">

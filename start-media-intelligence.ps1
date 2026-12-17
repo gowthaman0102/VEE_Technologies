@@ -1,239 +1,275 @@
+param(
+    [switch]$Restart,
+    [switch]$NoBrowser,
+    [switch]$ProductionFrontend
+)
+
+$ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
 $backend = Join-Path $root "backend"
 $frontend = Join-Path $root "frontend"
 $activate = Join-Path $root ".venv\Scripts\Activate.ps1"
+$venvPython = Join-Path $root ".venv\Scripts\python.exe"
+$envFile = Join-Path $root ".env"
 
 Write-Host ""
-Write-Host "Starting AI Media Intelligence..." -ForegroundColor Cyan
-Write-Host "================================="
+Write-Host "Starting AI Media Intelligence (NOVA COPS)..." -ForegroundColor Cyan
+Write-Host "============================================="
 Write-Host ""
 
+function Get-DotEnvValue {
+    param([string]$Key, [string]$Default = "")
+    if (-not (Test-Path $envFile)) { return $Default }
+    foreach ($line in Get-Content $envFile) {
+        if ($line -match "^\s*$Key\s*=\s*(.*)$") {
+            return $Matches[1].Trim().Trim('"').Trim("'")
+        }
+    }
+    return $Default
+}
 
 function Test-Port {
-    param(
-        [int]$Port
-    )
+    param([int]$Port)
+    return [bool](Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)
+}
 
-    return [bool](
-        Get-NetTCPConnection `
-            -LocalPort $Port `
-            -State Listen `
-            -ErrorAction SilentlyContinue
-    )
+function Get-PortOwners {
+    param([int]$Port)
+    $conns = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue
+    if (-not $conns) { return @() }
+    $pids = $conns | Select-Object -ExpandProperty OwningProcess -Unique
+    return @(foreach ($procId in $pids) {
+        Get-CimInstance Win32_Process -Filter "ProcessId=$procId" -ErrorAction SilentlyContinue
+    })
+}
+
+function Test-RedisPing {
+    $memuraiCli = "C:\Program Files\Memurai\memurai-cli.exe"
+    if (Test-Path $memuraiCli) {
+        $pong = (& $memuraiCli -h 127.0.0.1 -p 6379 ping 2>$null)
+        if ($pong -eq "PONG") { return $true }
+    }
+    if (Test-Path $venvPython) {
+        $pyOut = (& $venvPython -c "import redis; c=redis.Redis(host='127.0.0.1', port=6379, socket_connect_timeout=2, socket_timeout=2); print('PONG' if c.ping() else '')" 2>$null)
+        if ($pyOut -eq "PONG") { return $true }
+    }
+    return $false
 }
 
 function Get-ProjectProcessMatches {
-    param(
-        [string]$Pattern
-    )
-
+    param([string]$Pattern)
     return @(
         Get-CimInstance Win32_Process |
         Where-Object {
-            $_.CommandLine -and
-            $_.CommandLine -match $Pattern
+            $_.Name -in @("python.exe", "pythonw.exe", "uvicorn.exe", "celery.exe", "node.exe") -and
+            $_.CommandLine -match [regex]::Escape($root) -and $_.CommandLine -match $Pattern
         }
     )
 }
 
-function Stop-ProjectProcesses {
+function Wait-UntilReady {
     param(
-        [string]$Pattern,
-        [string]$Label
+        [string]$Label,
+        [scriptblock]$Check,
+        [int]$TimeoutSeconds = 60
     )
-
-    $matches = Get-ProjectProcessMatches -Pattern $Pattern
-
-    if ($matches.Count -eq 0) {
-        return
+    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    while ((Get-Date) -lt $deadline) {
+        try {
+            if (& $Check) {
+                Write-Host "[READY] $Label" -ForegroundColor Green
+                return $true
+            }
+        }
+        catch {
+            # Continue waiting until deadline
+        }
+        Start-Sleep -Milliseconds 750
     }
+    Write-Host "[FAIL]  $Label did not become ready within ${TimeoutSeconds}s." -ForegroundColor Red
+    return $false
+}
 
-    Write-Host "Stopping stale $Label processes..." -ForegroundColor Yellow
+# Pre-flight dependency checks
+if (-not (Test-Path $venvPython)) {
+    Write-Host "[ERROR] Python virtual environment not found at $venvPython" -ForegroundColor Red
+    exit 1
+}
+if (-not (Get-Command npm -ErrorAction SilentlyContinue)) {
+    Write-Host "[ERROR] npm not found on PATH." -ForegroundColor Red
+    exit 1
+}
 
-    foreach ($process in $matches) {
-        Write-Host ("Stopping PID {0}" -f $process.ProcessId)
-        taskkill.exe /PID $process.ProcessId /T /F | Out-Null
+if ($Restart) {
+    Write-Host "Stopping existing application processes for clean restart..." -ForegroundColor Yellow
+    & (Join-Path $root "stop-media-intelligence.ps1")
+}
+
+$appEnv = Get-DotEnvValue -Key "APP_ENV" -Default "development"
+if (-not $appEnv) { $appEnv = "development" }
+
+# 1. PostgreSQL (must be running; never replace or reset existing database)
+$pgReady = Test-Port 5432
+if (-not $pgReady) {
+    $pgService = Get-Service -Name "postgresql*" -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($pgService -and $pgService.Status -ne "Running") {
+        Write-Host "Starting PostgreSQL service ($($pgService.Name))..." -ForegroundColor Yellow
+        try {
+            Start-Service -Name $pgService.Name -ErrorAction Stop
+        }
+        catch {
+            Write-Host "[ERROR] PostgreSQL is not running and could not be started automatically: $($_.Exception.Message)" -ForegroundColor Red
+            exit 1
+        }
     }
+    $pgReady = Wait-UntilReady -Label "PostgreSQL (127.0.0.1:5432)" -Check { Test-Port 5432 } -TimeoutSeconds 20
+} else {
+    Write-Host "[READY] PostgreSQL (127.0.0.1:5432)" -ForegroundColor Green
+}
+if (-not $pgReady) { exit 1 }
+
+# 2. Redis-compatible broker (Memurai service; avoid broken 2016 redis-server.exe)
+if (-not (Test-RedisPing)) {
+    & (Join-Path $root "start-redis.ps1")
+    if ($LASTEXITCODE -ne 0) { exit 1 }
+} else {
+    Write-Host "[READY] Redis broker (PONG on 127.0.0.1:6379)" -ForegroundColor Green
 }
 
-# Redis
-if (-not (Test-Port 6379)) {
-    Write-Host "Starting Redis..." -ForegroundColor Yellow
-
-    Start-Process powershell -ArgumentList @(
-        "-NoExit",
-        "-Command",
-        "cd '$root\redis'; .\redis-server.exe --bind 127.0.0.1 --port 6379"
-    )
-
-    Start-Sleep -Seconds 3
-}
-else {
-    Write-Host "Redis already running." -ForegroundColor Green
-}
-
-# Ollama
+# 3. Ollama
 if (-not (Test-Port 11434)) {
+    if (-not (Get-Command ollama -ErrorAction SilentlyContinue)) {
+        Write-Host "[ERROR] Ollama CLI not found on PATH." -ForegroundColor Red
+        exit 1
+    }
     Write-Host "Starting Ollama..." -ForegroundColor Yellow
-
-    Start-Process powershell -ArgumentList @(
-        "-NoExit",
-        "-Command",
-        "ollama serve"
+    Start-Process powershell -WindowStyle Hidden -ArgumentList @(
+        "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "ollama serve"
     )
-
-    Start-Sleep -Seconds 4
+    $ollamaReady = Wait-UntilReady -Label "Ollama (127.0.0.1:11434)" -Check {
+        $r = Invoke-RestMethod -Uri "http://127.0.0.1:11434/api/tags" -Method Get -TimeoutSec 3
+        return [bool]$r
+    } -TimeoutSeconds 30
+    if (-not $ollamaReady) { exit 1 }
+} else {
+    Write-Host "[READY] Ollama (127.0.0.1:11434)" -ForegroundColor Green
 }
-else {
-    Write-Host "Ollama already running." -ForegroundColor Green
-}
 
-# FastAPI
+# 4. FastAPI (detect non-project port conflicts)
 $fastapiProcessPattern = "uvicorn.*app\.main:app"
 $fastapiMatches = Get-ProjectProcessMatches -Pattern $fastapiProcessPattern
-
-if (-not (Test-Port 8000)) {
-    if ($fastapiMatches.Count -gt 0) {
-        Stop-ProjectProcesses -Pattern $fastapiProcessPattern -Label "FastAPI"
+if (Test-Port 8000) {
+    $owners = Get-PortOwners 8000
+    $isOwnApi = @($owners | Where-Object { $_.CommandLine -match "uvicorn.*app\.main:app" -or $_.ProcessId -in $fastapiMatches.ProcessId }).Count -gt 0 -or $fastapiMatches.Count -gt 0
+    if (-not $isOwnApi) {
+        $ownerInfo = ($owners | ForEach-Object { "$($_.Name) (PID $($_.ProcessId))" }) -join ", "
+        Write-Host "[ERROR] Port 8000 conflict: already in use by $ownerInfo" -ForegroundColor Red
+        exit 1
     }
-
+    Write-Host "[READY] FastAPI already running on 127.0.0.1:8000" -ForegroundColor Green
+} else {
+    # An existing process can be warming up. Never terminate it automatically.
+    if ($fastapiMatches.Count -gt 0) {
+        throw "An existing project process has not opened its port yet. Check its status before restarting."
+    }
     Write-Host "Starting FastAPI..." -ForegroundColor Yellow
-
-    Start-Process powershell -ArgumentList @(
-        "-NoExit",
-        "-ExecutionPolicy", "Bypass",
-        "-Command",
-        "& '$activate'; cd '$backend'; uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload"
+    Start-Process powershell -WindowStyle Hidden -ArgumentList @(
+        "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command",
+        "`$env:APP_ENV='$appEnv'; & '$activate'; Set-Location '$backend'; uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload"
     )
-
-    Start-Sleep -Seconds 2
+    $apiReady = Wait-UntilReady -Label "FastAPI readiness (/api/v1/health/ready)" -Check {
+        $r = Invoke-WebRequest -Uri "http://127.0.0.1:8000/api/v1/health/ready" -UseBasicParsing -TimeoutSec 3
+        return $r.StatusCode -eq 200
+    } -TimeoutSeconds 60
+    if (-not $apiReady) { exit 1 }
 }
-else {
-    Write-Host "FastAPI already running." -ForegroundColor Green
-}
 
-# Separate solo workers keep archive extraction off the live queue.
+# 5. Separate solo Celery workers (prevent duplicate queue workers)
 foreach ($queueName in @("media-intelligence", "media-intelligence-backfill", "media-intelligence-recovery")) {
     $pattern = "celery.*app\.core\.celery_app.*\bworker\b.*-Q\s+$queueName(?:\s|,|$)"
     if ((Get-ProjectProcessMatches -Pattern $pattern).Count -eq 0) {
-        Write-Host "Starting worker for $queueName" -ForegroundColor Yellow
+        Write-Host "Starting Celery worker for $queueName..." -ForegroundColor Yellow
         Start-Process powershell -WindowStyle Hidden -ArgumentList @(
             "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command",
-            "& '$activate'; Set-Location '$backend'; celery -A app.core.celery_app:celery_app worker --loglevel=info --pool=solo -n $queueName@%h -Q $queueName"
+            "`$env:APP_ENV='$appEnv'; & '$activate'; Set-Location '$backend'; celery -A app.core.celery_app:celery_app worker --loglevel=info --pool=solo -n $queueName@%h -Q $queueName"
         )
-        Start-Sleep -Seconds 2
+    } else {
+        Write-Host "[READY] Celery worker ($queueName) already running" -ForegroundColor Green
     }
 }
 
-# Celery Beat
+# 6. Single Celery Beat scheduler (guard strictly against duplicates)
 $celeryBeatPattern = "celery.*app\.core\.celery_app.*\bbeat\b"
-$celeryBeat = Get-ProjectProcessMatches -Pattern $celeryBeatPattern
-
+$beatTree = @(Get-ProjectProcessMatches -Pattern $celeryBeatPattern)
+$celeryBeat = @($beatTree | Where-Object { $_.ParentProcessId -notin $beatTree.ProcessId })
 if ($celeryBeat.Count -eq 0) {
     Write-Host "Starting Celery Beat..." -ForegroundColor Yellow
-
-    Start-Process powershell -ArgumentList @(
-        "-NoExit",
-        "-ExecutionPolicy", "Bypass",
-        "-Command",
-        "& '$activate'; cd '$backend'; celery -A app.core.celery_app:celery_app beat --loglevel=info"
+    Start-Process powershell -WindowStyle Hidden -ArgumentList @(
+        "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command",
+        "`$env:APP_ENV='$appEnv'; & '$activate'; Set-Location '$backend'; celery -A app.core.celery_app:celery_app beat --loglevel=info"
     )
-
-    Start-Sleep -Seconds 2
+} elseif ($celeryBeat.Count -gt 1) {
+    throw "Multiple independent Beat schedulers detected. Check the process owners before restarting."
+} else {
+    Write-Host "[READY] Celery Beat already running" -ForegroundColor Green
 }
-else {
-    Write-Host "Celery Beat already running." -ForegroundColor Green
-}
 
-# Frontend
-$frontendProcessPattern = "next.*(VEE_Technologies|\bfrontend\b)|npm.*run.*dev"
+# 7. Next.js Frontend (detect port 3000 conflicts and pass APP_ENV)
+$frontendProcessPattern = "next.*(VEE_Technologies|\bfrontend\b)|npm.*run.*(dev|start)"
 $frontendMatches = Get-ProjectProcessMatches -Pattern $frontendProcessPattern
-
-if (-not (Test-Port 3000)) {
+if (Test-Port 3000) {
+    $owners = Get-PortOwners 3000
+    $isOwnWeb = @($owners | Where-Object { $_.CommandLine -match "next|VEE_Technologies" }).Count -gt 0 -or $frontendMatches.Count -gt 0
+    if (-not $isOwnWeb) {
+        $ownerInfo = ($owners | ForEach-Object { "$($_.Name) (PID $($_.ProcessId))" }) -join ", "
+        Write-Host "[ERROR] Port 3000 conflict: already in use by $ownerInfo" -ForegroundColor Red
+        exit 1
+    }
+    Write-Host "[READY] Dashboard already running on http://127.0.0.1:3000" -ForegroundColor Green
+} else {
+    # An existing process can be warming up. Never terminate it automatically.
     if ($frontendMatches.Count -gt 0) {
-        Stop-ProjectProcesses -Pattern $frontendProcessPattern -Label "dashboard"
+        throw "An existing project process has not opened its port yet. Check its status before restarting."
     }
-
+    $nextCmd = if ($ProductionFrontend) {
+        "`$env:APP_ENV='$appEnv'; Set-Location '$frontend'; npm run start -- --hostname 127.0.0.1 --port 3000"
+    } else {
+        "`$env:APP_ENV='$appEnv'; Set-Location '$frontend'; npm run dev -- --hostname 127.0.0.1"
+    }
     Write-Host "Starting dashboard..." -ForegroundColor Yellow
-
-
-    Start-Process powershell -ArgumentList @(
-        "-NoExit",
-        "-ExecutionPolicy", "Bypass",
-        "-Command",
-        "cd '$frontend'; npm run dev -- --hostname 127.0.0.1"
+    Start-Process powershell -WindowStyle Hidden -ArgumentList @(
+        "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", $nextCmd
     )
-
-    Start-Sleep -Seconds 4
-}
-else {
-    Write-Host "Dashboard already running." -ForegroundColor Green
 }
 
 Write-Host ""
-Write-Host "Waiting for FastAPI and dashboard to become ready..." -ForegroundColor Cyan
+Write-Host "Waiting for full application readiness..." -ForegroundColor Cyan
+
+$apiReady = Wait-UntilReady -Label "FastAPI (/api/v1/health/ready)" -Check {
+    $r = Invoke-WebRequest -Uri "http://127.0.0.1:8000/api/v1/health/ready" -UseBasicParsing -TimeoutSec 3
+    return $r.StatusCode -eq 200
+} -TimeoutSeconds 60
+
+$dashboardReady = Wait-UntilReady -Label "Dashboard (http://127.0.0.1:3000)" -Check {
+    $r = Invoke-WebRequest -Uri "http://127.0.0.1:3000" -UseBasicParsing -TimeoutSec 5
+    return $r.StatusCode -eq 200
+} -TimeoutSeconds 90
+
 Write-Host ""
-
-$readinessDeadline = (Get-Date).AddSeconds(90)
-$apiReady = $false
-$dashboardReady = $false
-
-while (
-    (Get-Date) -lt $readinessDeadline -and
-    (-not $apiReady -or -not $dashboardReady)
-) {
-    if (-not $apiReady) {
-        try {
-            $apiResponse = Invoke-WebRequest `
-                -Uri "http://127.0.0.1:8000/api/v1/live/status" `
-                -UseBasicParsing `
-                -TimeoutSec 3
-            $apiReady = $apiResponse.StatusCode -eq 200
-        }
-        catch {
-            $apiReady = $false
-        }
-    }
-
-    if (-not $dashboardReady) {
-        try {
-            $dashboardResponse = Invoke-WebRequest `
-                -Uri "http://127.0.0.1:3000" `
-                -UseBasicParsing `
-                -TimeoutSec 3
-            $dashboardReady = $dashboardResponse.StatusCode -eq 200
-        }
-        catch {
-            $dashboardReady = $false
-        }
-    }
-
-    if (-not $apiReady -or -not $dashboardReady) {
-        Start-Sleep -Seconds 2
-    }
-}
-
 Write-Host "Running readiness check..." -ForegroundColor Cyan
-Write-Host ""
-
 & "$root\check-media-intelligence.ps1"
 
 if ($LASTEXITCODE -eq 0) {
     Write-Host ""
-    Write-Host "Triggering ingestion gap catch-up..." -ForegroundColor Cyan
-    try {
-        Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8000/api/v1/ingestion/catch-up" -ContentType "application/json" -Body "{}" -TimeoutSec 5 | Out-Null
+    # FastAPI lifespan and the scheduled catch-up check already enqueue recovery.
+    if (-not $NoBrowser) {
+        Write-Host ""
+        Write-Host "Opening dashboard..." -ForegroundColor Green
+        Start-Process "http://localhost:3000"
     }
-    catch {
-        Write-Host "Catch-up trigger skipped (backend startup will enqueue automatically): $($_.Exception.Message)" -ForegroundColor DarkYellow
-    }
-
+    exit 0
+} else {
     Write-Host ""
-    Write-Host "Opening dashboard..." -ForegroundColor Green
-
-    Start-Process "http://localhost:3000"
-}
-else {
-    Write-Host ""
-    Write-Host "Dashboard was not opened because the system is not fully ready." -ForegroundColor Red
+    Write-Host "Dashboard not opened because the system is not fully ready." -ForegroundColor Red
+    exit 1
 }
