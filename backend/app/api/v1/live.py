@@ -137,14 +137,10 @@ async def get_live_status(db: AsyncSession = Depends(get_db), company_id: int | 
         default=datetime.fromtimestamp(0, timezone.utc),
     )
 
-    processed = total = 0
+    processed = pending = 0
     latest = None
     if isinstance(db, AsyncSession):
-        total, latest = (await db.execute(
-            select(func.count(), func.max(Article.published_at)).where(Article.company_id == company_id)
-        )).one()
-        processed = await db.scalar(select(func.count(func.distinct(ArticleTriage.article_id)))
-                                    .where(ArticleTriage.company_id == company_id))
+        processed, pending, latest = (await db.execute(_processing_summary(company_id))).one()
 
     return {
         "server_time": now.isoformat(),
@@ -165,11 +161,26 @@ async def get_live_status(db: AsyncSession = Depends(get_db), company_id: int | 
         },
         "processing": {
             "processed_total": processed,
-            "pending": max(0, total - processed),
+            "pending": pending,
         },
         "risk_version": risk_update.isoformat() if risk_update else None,
         "data_version": int(max_ts.timestamp())
     }
+
+
+def _processing_summary(company_id: int):
+    # Legacy articles can have a company-specific triage but no owner. Count
+    # these as processed without subtracting them from owned pending articles.
+    triaged = select(ArticleTriage.id).where(
+        ArticleTriage.article_id == Article.id,
+        ArticleTriage.company_id == company_id,
+    ).exists()
+    owned = Article.company_id == company_id
+    return select(
+        func.count().filter(triaged),
+        func.count().filter(owned & ~triaged),
+        func.max(Article.published_at).filter(owned),
+    ).select_from(Article).where(owned | Article.company_id.is_(None))
 
 @router.get("/stream")
 async def live_stream():
