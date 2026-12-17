@@ -3,7 +3,7 @@
 import type { GlobeMethods } from "react-globe.gl";
 import dynamic from "next/dynamic";
 import { Building2, Globe2, MapPin } from "lucide-react";
-import { Component, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Component, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 
 const Globe = dynamic(() => import("./coverage-globe-renderer"), { ssr: false });
@@ -26,12 +26,29 @@ export type CoverageMarker = {
   isHQ?: boolean;
 };
 
-type NetworkArc = {
-  startLat: number;
-  startLng: number;
-  endLat: number;
-  endLng: number;
-};
+const GLOBE_ROTATE_SPEED = 1.35;
+
+function getFixedAltitude(width: number, height: number) {
+  const safeWidth = Math.max(width, 320);
+  const safeHeight = Math.max(height, 320);
+  return Math.max(2.15, (2.15 * safeHeight) / safeWidth);
+}
+
+function getMarkerAltitude(marker: CoverageMarker) {
+  return marker.isHQ ? 0.022 : 0.014;
+}
+
+function lockFixedCameraSize(globe: GlobeMethods, width: number, height: number) {
+  const altitude = getFixedAltitude(width, height);
+  const distance = globe.getGlobeRadius() * (1 + altitude);
+  const controls = globe.controls();
+  controls.enableZoom = false;
+  controls.zoomToCursor = false;
+  controls.enablePan = false;
+  controls.minDistance = distance;
+  controls.maxDistance = distance;
+  return altitude;
+}
 
 class GlobeBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -120,12 +137,12 @@ function GlobeStage({ selected, markers, onMarkerClick }: GlobeProps) {
   const [material] = useState(
     () =>
       new THREE.MeshPhongMaterial({
-        color: new THREE.Color("#8b72ff"),
-        emissive: new THREE.Color("#1c134c"),
-        emissiveIntensity: 0.72,
-        specular: new THREE.Color("#dfd4ff"),
-        shininess: 22,
-        bumpScale: 0.065,
+        color: new THREE.Color(0xffffff),
+        emissive: new THREE.Color(0x0a1428),
+        emissiveIntensity: 0.3,
+        specular: new THREE.Color(0x284066),
+        shininess: 10,
+        bumpScale: 0.045,
       }),
   );
   useEffect(() => () => material.dispose(), [material]);
@@ -133,18 +150,19 @@ function GlobeStage({ selected, markers, onMarkerClick }: GlobeProps) {
   const hqMarker = markers.find((marker) => marker.isHQ) ?? markers[0];
   const activeMarker = selected ?? hqMarker;
 
-  // Orbital arcs connecting every branch/office back to HQ
-  const arcsData = useMemo<NetworkArc[]>(() => {
-    if (!hqMarker || markers.length < 2) return [];
-    return markers
-      .filter((marker) => marker.id !== hqMarker.id)
-      .map((marker) => ({
-        startLat: hqMarker.latitude,
-        startLng: hqMarker.longitude,
-        endLat: marker.latitude,
-        endLng: marker.longitude,
-      }));
-  }, [hqMarker, markers]);
+  const sizeRef = useRef(size);
+  const targetRef = useRef(activeMarker ?? markers[0]);
+  const onMarkerClickRef = useRef(onMarkerClick);
+  const selectedRef = useRef(selected);
+  const hoveredRef = useRef(false);
+  const syncAnimationRef = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    sizeRef.current = size;
+    targetRef.current = activeMarker ?? markers[0];
+    onMarkerClickRef.current = onMarkerClick;
+    selectedRef.current = selected;
+  }, [size, activeMarker, markers, onMarkerClick, selected]);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -170,6 +188,7 @@ function GlobeStage({ selected, markers, onMarkerClick }: GlobeProps) {
     const root = container.current;
     if (!ready || !globe || !root) return;
     const canvas = globe.renderer().domElement;
+    const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     const onContextLost = () => {
       setSupported(false);
       setReady(false);
@@ -180,13 +199,15 @@ function GlobeStage({ selected, markers, onMarkerClick }: GlobeProps) {
     const update = () => {
       const controls = globe.controls();
       if (visible && !document.hidden) {
-        controls.autoRotate = true;
-        controls.autoRotateSpeed = 0.65;
+        controls.autoRotate =
+          !reducedMotionQuery.matches && !hoveredRef.current && !selectedRef.current;
+        controls.autoRotateSpeed = GLOBE_ROTATE_SPEED;
         globe.resumeAnimation();
       } else {
         globe.pauseAnimation();
       }
     };
+    syncAnimationRef.current = update;
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       update();
@@ -194,12 +215,27 @@ function GlobeStage({ selected, markers, onMarkerClick }: GlobeProps) {
     observer.observe(root);
     update();
     document.addEventListener("visibilitychange", update);
+    reducedMotionQuery.addEventListener("change", update);
     return () => {
+      syncAnimationRef.current = () => {};
       observer.disconnect();
       document.removeEventListener("visibilitychange", update);
+      reducedMotionQuery.removeEventListener("change", update);
       canvas.removeEventListener("webglcontextlost", onContextLost);
     };
   }, [ready]);
+
+  useEffect(() => {
+    hoveredRef.current = false;
+    syncAnimationRef.current();
+  }, [selected]);
+
+  useEffect(() => {
+    const globe = globeRef.current;
+    if (!ready || !globe || size.width <= 0 || size.height <= 0) return;
+    const altitude = lockFixedCameraSize(globe, size.width, size.height);
+    globe.pointOfView({ altitude }, 0);
+  }, [ready, size.width, size.height]);
 
   useEffect(() => {
     const globe = globeRef.current;
@@ -211,7 +247,7 @@ function GlobeStage({ selected, markers, onMarkerClick }: GlobeProps) {
       globe.getCoords(
         activeMarker.latitude,
         activeMarker.longitude,
-        activeMarker.isHQ ? 0.04 : 0.015,
+        getMarkerAltitude(activeMarker),
       ),
     );
     const projected = new THREE.Vector3();
@@ -257,7 +293,7 @@ function GlobeStage({ selected, markers, onMarkerClick }: GlobeProps) {
       observer.disconnect();
       controls.removeEventListener("change", draw);
     };
-  }, [ready, activeMarker, size]);
+  }, [ready, activeMarker, selected, size]);
 
   useEffect(() => {
     const globe = globeRef.current;
@@ -269,41 +305,91 @@ function GlobeStage({ selected, markers, onMarkerClick }: GlobeProps) {
     const globe = globeRef.current;
     if (!globe || initialized.current === globe) return;
     const controls = globe.controls();
-    controls.autoRotate = true;
-    controls.autoRotateSpeed = 0.65;
+    controls.autoRotate = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    controls.autoRotateSpeed = GLOBE_ROTATE_SPEED;
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
-    controls.minDistance = globe.getGlobeRadius() * 1.55;
-    controls.maxDistance = globe.getGlobeRadius() * 4.5;
+    globe.renderer().domElement.style.touchAction = "pan-y";
 
-    const target = activeMarker ?? markers[0];
-    const safeWidth = Math.max(size.width, 360);
+    const currentSize = sizeRef.current;
+    const altitude = lockFixedCameraSize(globe, currentSize.width, currentSize.height);
+    const target = targetRef.current;
     globe.pointOfView(
       {
         lat: target?.latitude ?? 22,
         lng: target?.longitude ?? -35,
-        altitude: Math.max(2.15, (2.15 * size.height) / safeWidth),
+        altitude,
       },
       0,
     );
 
-    const keyLight = new THREE.DirectionalLight(0xf6f0ff, 2.3);
-    keyLight.position.copy(globe.camera().position).applyAxisAngle(new THREE.Vector3(0, 1, 0), -0.6);
-    const rimLight = new THREE.DirectionalLight(0x9b7bff, 1.35);
-    rimLight.position.copy(globe.camera().position).applyAxisAngle(new THREE.Vector3(0, 1, 0), 2.1);
+    const sun = new THREE.DirectionalLight(0xfff7ea, 2.05);
+    sun.position
+      .copy(globe.camera().position)
+      .applyAxisAngle(new THREE.Vector3(0, 1, 0), -0.65);
+    sun.position.y += globe.getGlobeRadius() * 0.85;
+
+    const fillLight = new THREE.DirectionalLight(0x8db6ff, 0.72);
+    fillLight.position
+      .copy(globe.camera().position)
+      .applyAxisAngle(new THREE.Vector3(0, 1, 0), 2.35);
 
     globe.lights([
-      new THREE.AmbientLight(0xb8a6ff, 0.55),
-      new THREE.HemisphereLight(0xf1ebff, 0x261a5e, 1.45),
-      keyLight,
-      rimLight,
+      new THREE.AmbientLight(0x9fb8eb, 0.48),
+      new THREE.HemisphereLight(0xdcebff, 0x2e4166, 1.1),
+      sun,
+      fillLight,
     ]);
     initialized.current = globe;
     setReady(true);
-  }, [activeMarker, markers, size]);
+  }, []);
+
+  const createHtmlMarker = useCallback((d: object) => {
+    const marker = d as CoverageMarker;
+    const el = document.createElement("div");
+    const place = [marker.city, marker.country].filter(Boolean).join(", ");
+    el.title = `${marker.label}${marker.isHQ ? " (HQ)" : ""}${place ? ` — ${place}` : ""}`;
+    el.style.width = "24px";
+    el.style.height = "24px";
+    el.style.borderRadius = "9999px";
+    el.style.cursor = "pointer";
+    el.style.pointerEvents = "auto";
+    el.style.display = "flex";
+    el.style.alignItems = "center";
+    el.style.justifyContent = "center";
+    el.style.transition = "box-shadow 150ms ease, background-color 150ms ease";
+
+    const hoverColor = marker.isHQ ? "rgba(255, 209, 102, 0.28)" : "rgba(125, 211, 252, 0.25)";
+    const hoverRing = marker.isHQ ? "0 0 0 2px rgba(255, 209, 102, 0.75)" : "0 0 0 2px rgba(125, 211, 252, 0.75)";
+    el.addEventListener("mouseenter", () => {
+      el.style.backgroundColor = hoverColor;
+      el.style.boxShadow = hoverRing;
+      hoveredRef.current = true;
+      syncAnimationRef.current();
+    });
+    el.addEventListener("mouseleave", () => {
+      el.style.backgroundColor = "transparent";
+      el.style.boxShadow = "none";
+      hoveredRef.current = false;
+      syncAnimationRef.current();
+    });
+    el.addEventListener("click", (event) => {
+      event.stopPropagation();
+      onMarkerClickRef.current?.(marker);
+    });
+    return el;
+  }, []);
+
+  const updateHtmlVisibility = useCallback((el: HTMLElement, isVisible: boolean) => {
+    el.style.opacity = isVisible ? "1" : "0";
+    el.style.pointerEvents = isVisible ? "auto" : "none";
+  }, []);
 
   return (
-    <div ref={container} className="globe-root relative h-full w-full max-w-[920px] overflow-hidden">
+    <div
+      ref={container}
+      className="globe-root relative h-full w-full max-w-[920px] overflow-hidden"
+    >
       {supported === false && (
         <GlobeFallbackMap
           markers={markers}
@@ -320,41 +406,38 @@ function GlobeStage({ selected, markers, onMarkerClick }: GlobeProps) {
           onMounted={onReady}
           animateIn={false}
           globeMaterial={material}
-          globeImageUrl="/earth-topology.png"
+          globeImageUrl="/earth-blue-marble.jpg"
           bumpImageUrl="/earth-topology.png"
           backgroundColor="rgba(0,0,0,0)"
           pointsData={markers}
           pointLat="latitude"
           pointLng="longitude"
-          pointColor="color"
-          pointRadius={(d: object) => ((d as CoverageMarker).isHQ ? 1.05 : 0.55)}
-          pointAltitude={(d: object) => ((d as CoverageMarker).isHQ ? 0.04 : 0.015)}
+          pointColor={(d: object) => ((d as CoverageMarker).isHQ ? "#ffd166" : "#7dd3fc")}
+          pointRadius={(d: object) => ((d as CoverageMarker).isHQ ? 1.1 : 0.78)}
+          pointAltitude={(d: object) => getMarkerAltitude(d as CoverageMarker)}
           pointsTransitionDuration={0}
           onPointClick={(d: object) => onMarkerClick?.(d as CoverageMarker)}
-          arcsData={arcsData}
-          arcStartLat="startLat"
-          arcStartLng="startLng"
-          arcEndLat="endLat"
-          arcEndLng="endLng"
-          arcColor={() => ["#ffe6a3", "#c7b8ff"]}
-          arcDashLength={0.45}
-          arcDashGap={0.25}
-          arcDashAnimateTime={2400}
-          arcStroke={0.55}
-          arcAltitudeAutoScale={0.35}
+          htmlElementsData={markers}
+          htmlLat="latitude"
+          htmlLng="longitude"
+          htmlAltitude={(d: object) => getMarkerAltitude(d as CoverageMarker)}
+          htmlElement={createHtmlMarker}
+          htmlElementVisibilityModifier={updateHtmlVisibility}
+          htmlTransitionDuration={0}
           ringsData={markers}
           ringLat="latitude"
           ringLng="longitude"
+          ringAltitude={0.004}
           ringColor={(d: object) =>
             (d as CoverageMarker).isHQ
-              ? (t: number) => `rgba(255, 230, 163, ${1 - t})`
-              : (t: number) => `rgba(199, 184, 255, ${0.85 * (1 - t)})`
+              ? (t: number) => `rgba(255, 209, 102, ${1 - t})`
+              : (t: number) => `rgba(125, 211, 252, ${0.8 * (1 - t)})`
           }
-          ringMaxRadius={(d: object) => ((d as CoverageMarker).isHQ ? 4.2 : 2.6)}
-          ringPropagationSpeed={1.6}
-          ringRepeatPeriod={1800}
-          atmosphereColor="#9b7bff"
-          atmosphereAltitude={0.14}
+          ringMaxRadius={(d: object) => ((d as CoverageMarker).isHQ ? 3.5 : 2.3)}
+          ringPropagationSpeed={1.3}
+          ringRepeatPeriod={2000}
+          atmosphereColor="#8cc4ff"
+          atmosphereAltitude={0.095}
         />
       )}
 
@@ -367,30 +450,40 @@ function GlobeStage({ selected, markers, onMarkerClick }: GlobeProps) {
               pathLength="1"
               ref={line}
               style={{ visibility: "hidden" }}
-              stroke="#c7b8ff"
+              stroke="#93c5fd"
               strokeOpacity="0.85"
               strokeWidth="1.25"
               strokeDasharray="3 3"
             />
-            <circle
-              key={`location-ripple:${activeMarker.id}`}
-              className={selected ? "location-ripple" : undefined}
-              r="7"
-              fill="none"
-              stroke="#ffe6a3"
-              strokeWidth="1.5"
-              style={{ visibility: "hidden" }}
-            />
+            {selected && (
+              <circle
+                key={`location-ripple:${activeMarker.id}`}
+                className="location-ripple"
+                r="7"
+                fill="none"
+                stroke="#ffd166"
+                strokeWidth="1.5"
+                style={{ visibility: "hidden" }}
+              />
+            )}
           </svg>
 
           <button
             ref={card}
             type="button"
             onClick={() => onMarkerClick?.(activeMarker)}
+            onMouseEnter={() => {
+              hoveredRef.current = true;
+              syncAnimationRef.current();
+            }}
+            onMouseLeave={() => {
+              hoveredRef.current = false;
+              syncAnimationRef.current();
+            }}
             style={{ visibility: "hidden" }}
-            className="absolute left-3 top-3 max-w-[calc(100%_-_1.5rem)] flex items-start gap-2.5 rounded-xl border border-violet-300/35 bg-[#120d38]/85 px-3.5 py-2.5 text-left text-white backdrop-blur-md shadow-[0_10px_28px_rgba(12,8,38,0.65)] transition-colors hover:border-violet-200/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
+            className="absolute left-3 top-3 max-w-[calc(100%_-_1.5rem)] flex items-start gap-2.5 rounded-xl border border-sky-300/30 bg-[#0b132b]/88 px-3.5 py-2.5 text-left text-white backdrop-blur-md shadow-[0_10px_28px_rgba(6,10,24,0.65)] transition-colors hover:border-sky-200/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
           >
-            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-violet-500/25 text-amber-200">
+            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sky-500/20 text-amber-200">
               <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
             </span>
             <span className="flex flex-col min-w-0">
@@ -398,46 +491,15 @@ function GlobeStage({ selected, markers, onMarkerClick }: GlobeProps) {
                 {activeMarker.label}
                 {activeMarker.isHQ ? " (HQ)" : ""}
               </strong>
-              <span className="truncate text-[11px] text-violet-200">
+              <span className="truncate text-[11px] text-sky-100/85">
                 {[activeMarker.city, activeMarker.country].filter(Boolean).join(", ")}
               </span>
-              <span className="mt-0.5 text-[10px] font-medium text-violet-300/80">
+              <span className="mt-0.5 text-[10px] font-medium text-sky-200/75">
                 Click for location details
               </span>
             </span>
           </button>
         </>
-      )}
-
-      {/* Interactive Location Strip for continuous rotation */}
-      {markers.length > 0 && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-3 z-10 flex justify-center px-3">
-          <div className="pointer-events-auto flex max-w-full items-center gap-1.5 overflow-x-auto rounded-full border border-violet-300/25 bg-[#120d38]/80 px-2 py-1.5 backdrop-blur-md shadow-[0_8px_24px_rgba(8,6,28,0.55)]">
-            {markers.map((marker) => {
-              const isSelected = activeMarker?.id === marker.id;
-              return (
-                <button
-                  key={marker.id}
-                  type="button"
-                  onClick={() => onMarkerClick?.(marker)}
-                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                    isSelected
-                      ? "bg-violet-500/85 text-white shadow-xs"
-                      : "text-violet-200 hover:bg-white/10 hover:text-white"
-                  }`}
-                >
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      marker.isHQ ? "bg-amber-300" : "bg-violet-300"
-                    }`}
-                    aria-hidden="true"
-                  />
-                  <span>{marker.isHQ ? `${marker.city || marker.label} (HQ)` : marker.city || marker.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
       )}
     </div>
   );

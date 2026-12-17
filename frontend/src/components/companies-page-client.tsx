@@ -266,7 +266,10 @@ function groupTopics(company: DashboardCompanyItem) {
 
 function getMarkers(overview: CompanyOverview): CoverageMarker[] {
   const markers = new Map<string, CoverageMarker>();
-  const records = [...overview.headquarters, ...overview.official_locations.flatMap(group => group.locations)];
+  const records =
+    overview.headquarters.length > 0
+      ? overview.headquarters
+      : overview.official_locations.flatMap(group => group.locations);
   for (const location of records) {
     const {
       latitude,
@@ -468,9 +471,8 @@ export function CompaniesPageClient({
                 <p className="mt-1.5 text-[15px] text-muted">Verified company locations and operating geographies</p>
               </div>
 
-              <div data-reflection="dark" className="relative flex h-[clamp(360px,75vw,500px)] w-full items-center justify-center overflow-hidden rounded-2xl border border-primary-border/35 bg-[radial-gradient(circle_at_52%_48%,rgba(123,92,255,0.28),rgba(27,20,85,0.92)_48%,#080725_100%)] shadow-[0_18px_48px_rgba(28,23,52,0.22)]">
-                <div className="cosmic-hero-stars pointer-events-none" aria-hidden="true" />
-                <div className="cosmic-hero-grid pointer-events-none" aria-hidden="true" />
+              <div data-reflection="dark" className="relative flex h-[clamp(360px,75vw,500px)] w-full items-center justify-center overflow-hidden rounded-2xl border border-slate-800/70 bg-[radial-gradient(circle_at_50%_50%,#142142_0%,#0b132b_55%,#060a17_100%)] shadow-[0_18px_48px_rgba(12,18,38,0.28)]">
+                <div className="cosmic-hero-stars pointer-events-none opacity-45" aria-hidden="true" />
                 <CoverageGlobe
                   key={overview.company.id}
                   onMarkerClick={(marker) => setSelectedLocation(marker)}
