@@ -4,7 +4,7 @@ from typing import AsyncGenerator
 
 from fastapi import APIRouter, Depends, status
 from fastapi.responses import StreamingResponse
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.celery_app import celery_app
@@ -12,6 +12,7 @@ from app.core.config import settings
 from app.db.session import get_db
 from app.models.ingestion_run import IngestionRun
 from app.models.article import Article
+from app.models.risk_assessment import RiskAssessment
 from app.models.article_triage import ArticleTriage
 from app.services.active_company_profile_service import get_active_company_profile
 from app.services.ingestion_catchup_service import get_coverage_summary
@@ -34,9 +35,9 @@ async def request_live_refresh() -> dict[str, str]:
 
 
 @router.get("/status")
-async def get_live_status(db: AsyncSession = Depends(get_db)):
+async def get_live_status(db: AsyncSession = Depends(get_db), company_id: int | None = None):
     now = datetime.now(timezone.utc)
-    profile = await get_active_company_profile(db)
+    profile = await get_active_company_profile(db, company_id) if company_id is not None else await get_active_company_profile(db)
     if not profile:
         return {
             "server_time": now.isoformat(),
@@ -90,14 +91,18 @@ async def get_live_status(db: AsyncSession = Depends(get_db)):
         .limit(1)
     )
 
+    risk_update = None
     coverage = None
     if isinstance(db, AsyncSession):
+        risk_update = await db.scalar(select(func.max(RiskAssessment.updated_at)).where(RiskAssessment.company_id == company_id))
         coverage = await get_coverage_summary(db, company_id=company_id, now=now)
 
     status = "offline"
 
     if coverage and coverage.get("is_catching_up"):
         status = "catching_up"
+    elif coverage and coverage.get("processing_backlog"):
+        status = "processing"
     elif last_run:
         if (
             last_run.status == "completed"
@@ -127,27 +132,22 @@ async def get_live_status(db: AsyncSession = Depends(get_db)):
             last_article,
             last_processed,
             last_run.completed_at if last_run else None,
-            covered_dt,
+            covered_dt, risk_update,
         ]),
         default=datetime.fromtimestamp(0, timezone.utc),
     )
 
-    coverage_payload = (
-        {
-            "covered_through": coverage["covered_through"],
-            "gap_seconds": coverage["gap_seconds"],
-            "oldest_covered": coverage["oldest_covered"],
-            "windows_total": coverage["windows_total"],
-            "windows_done": coverage["windows_done"],
-        }
-        if coverage is not None
-        else None
-    )
+    processed = pending = 0
+    latest = None
+    if isinstance(db, AsyncSession):
+        processed, pending, latest = (await db.execute(_processing_summary(company_id))).one()
 
     return {
         "server_time": now.isoformat(),
         "status": status,
-        "coverage": coverage_payload,
+        "coverage": coverage,
+        "company_id": company_id,
+        "latest_publication": latest,
         "last_poll_started_at": last_run.started_at.isoformat() if last_run else None,
         "last_poll_completed_at": last_run.completed_at.isoformat() if last_run and last_run.completed_at else None,
         "last_successful_poll_at": last_successful.completed_at.isoformat() if last_successful and last_successful.completed_at else None,
@@ -160,11 +160,27 @@ async def get_live_status(db: AsyncSession = Depends(get_db)):
             "failures": last_run.failure_count if last_run else 0,
         },
         "processing": {
-            "processed_total": 0,  # We can calculate this, but status is lightweight
-            "pending": 0,
+            "processed_total": processed,
+            "pending": pending,
         },
+        "risk_version": risk_update.isoformat() if risk_update else None,
         "data_version": int(max_ts.timestamp())
     }
+
+
+def _processing_summary(company_id: int):
+    # Legacy articles can have a company-specific triage but no owner. Count
+    # these as processed without subtracting them from owned pending articles.
+    triaged = select(ArticleTriage.id).where(
+        ArticleTriage.article_id == Article.id,
+        ArticleTriage.company_id == company_id,
+    ).exists()
+    owned = Article.company_id == company_id
+    return select(
+        func.count().filter(triaged),
+        func.count().filter(owned & ~triaged),
+        func.max(Article.published_at).filter(owned),
+    ).select_from(Article).where(owned | Article.company_id.is_(None))
 
 @router.get("/stream")
 async def live_stream():

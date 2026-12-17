@@ -1,4 +1,4 @@
-﻿from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING
 
 from sqlalchemy import select
 
@@ -40,6 +40,7 @@ async def save_risk_assessment(
         ),
         "urgency": assessment.urgency,
         "confidence": assessment.confidence,
+        "policy_snapshot": getattr(assessment, "policy_snapshot", None),
         "risk_score": assessment.risk.risk_score,
         "risk_level": assessment.risk.risk_level,
         "escalation_action": (

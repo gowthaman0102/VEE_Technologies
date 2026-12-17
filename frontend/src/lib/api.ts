@@ -1,3 +1,5 @@
+import { apiFetch } from "#api-fetch";
+
 export type DashboardOverview = {
   total_articles: number;
   processed_articles: number;
@@ -80,7 +82,7 @@ export type DashboardIntelligenceResponse = {
 };
 
 export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL ??
+  process.env.NEXT_PUBLIC_NOVA_PROTECTED === "true" ? "/api/backend" : process.env.NEXT_PUBLIC_API_BASE_URL ??
   "http://127.0.0.1:8000/api/v1";
 
 export type ActiveCompany = {
@@ -89,7 +91,7 @@ export type ActiveCompany = {
 };
 
 export async function getActiveCompany(): Promise<ActiveCompany> {
-  const response = await fetch(`${API_BASE_URL}/companies/active`, {
+  const response = await apiFetch(`${API_BASE_URL}/companies/active`, {
     cache: "no-store",
   });
   if (!response.ok) {
@@ -99,6 +101,7 @@ export async function getActiveCompany(): Promise<ActiveCompany> {
 }
 
 export type ClientConfiguration = {
+  configuration_version: string;
   company_id: number;
   company_name: string;
   aliases: string[];
@@ -141,20 +144,23 @@ export type ClientConfiguration = {
 };
 
 export async function getCompanyConfiguration(companyId: number): Promise<ClientConfiguration> {
-  const response = await fetch(`${API_BASE_URL}/companies/${companyId}/configuration`, { cache: "no-store" });
+  const response = await apiFetch(`${API_BASE_URL}/companies/${companyId}/configuration`, { cache: "no-store" });
   if (!response.ok) throw new Error(`Company configuration API failed with status ${response.status}`);
   return response.json();
 }
 
+export class ConfigurationConflict extends Error {}
+
 export async function updateCompanyConfiguration(
   companyId: number,
-  update: Partial<Pick<ClientConfiguration, "sources" | "risk" | "alerts" | "reports" | "features" | "branding">>,
+  update: Partial<Pick<ClientConfiguration, "sources" | "risk" | "alerts" | "reports" | "features" | "branding">> & { expected_version?: string },
 ): Promise<ClientConfiguration> {
-  const response = await fetch(`${API_BASE_URL}/companies/${companyId}/configuration`, {
+  const response = await apiFetch(`${API_BASE_URL}/companies/${companyId}/configuration`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(update),
   });
+  if (response.status === 409) throw new ConfigurationConflict();
   if (!response.ok) throw new Error(`Company configuration save failed with status ${response.status}`);
   return response.json();
 }
@@ -162,15 +168,20 @@ export async function updateCompanyConfiguration(
 export type EscalationHistoryItem = Pick<DashboardIntelligenceItem,
   "article_id" | "title" | "risk_level" | "escalation_action" | "updated_at">;
 
+async function activeCompanyQuery(separator: "?" | "&") {
+  if (process.env.NEXT_PUBLIC_NOVA_PROTECTED !== "true") return "";
+  return separator + "company_id=" + (await getActiveCompany()).id;
+}
+
 export async function getEscalationHistory(): Promise<EscalationHistoryItem[]> {
-  const response = await fetch(`${API_BASE_URL}/dashboard/escalations`, { cache: "no-store" });
+  const response = await apiFetch(`${API_BASE_URL}/dashboard/escalations${await activeCompanyQuery("?")}`, { cache: "no-store" });
   if (!response.ok) throw new Error(`Escalation history request failed (${response.status})`);
   return response.json();
 }
 
-export async function getDashboardOverview(): Promise<DashboardOverview> {
-  const response = await fetch(
-    `${API_BASE_URL}/dashboard/overview`,
+export async function getDashboardOverview(companyId?: number): Promise<DashboardOverview> {
+  const response = await apiFetch(
+    `${API_BASE_URL}/dashboard/overview${companyId ? `?company_id=${companyId}` : ""}`,
     {
       cache: "no-store",
     },
@@ -209,7 +220,7 @@ export async function getAnalyticsOverview(
   if (start) params.set("start", start);
   if (end) params.set("end", end);
 
-  const response = await fetch(
+  const response = await apiFetch(
     `${API_BASE_URL}/analytics/overview?${params}`,
     { cache: "no-store" },
   );
@@ -237,7 +248,7 @@ export async function getBusinessImpactArticles(args: {
     page: String(args.page ?? 1),
     page_size: String(args.page_size ?? 50),
   });
-  const response = await fetch(
+  const response = await apiFetch(
     `${API_BASE_URL}/analytics/business-impact/articles?${params}`,
     { cache: "no-store" },
   );
@@ -263,7 +274,7 @@ export async function getEventAnalytics(
   params.set("start", start);
   params.set("end", end);
 
-  const response = await fetch(
+  const response = await apiFetch(
     `${API_BASE_URL}/analytics/events?${params}`,
     { cache: "no-store" },
   );
@@ -301,7 +312,7 @@ export async function getSourceAnalytics(
   params.set("start", start);
   params.set("end", end);
 
-  const response = await fetch(
+  const response = await apiFetch(
     `${API_BASE_URL}/analytics/sources?${params}`,
     { cache: "no-store" },
   );
@@ -336,7 +347,7 @@ export async function getCompetitorAnalytics(
   params.set("start", start);
   params.set("end", end);
 
-  const response = await fetch(
+  const response = await apiFetch(
     `${API_BASE_URL}/analytics/competitors?${params}`,
     { cache: "no-store" },
   );
@@ -380,8 +391,11 @@ export async function getRiskTrend(
 ): Promise<RiskTrendResponse> {
   const params = new URLSearchParams({ start, end });
   if (companyId !== undefined) params.append("company_id", companyId.toString());
+  else if (process.env.NEXT_PUBLIC_NOVA_PROTECTED === "true") {
+    params.set("company_id", String((await getActiveCompany()).id));
+  }
 
-  const response = await fetch(`${API_BASE_URL}/analytics/risk/trend?${params.toString()}`, {
+  const response = await apiFetch(`${API_BASE_URL}/analytics/risk/trend?${params.toString()}`, {
     cache: "no-store",
   });
 
@@ -405,7 +419,7 @@ export async function getArticleTrend(
   });
   if (companyId) params.set("company_id", String(companyId));
 
-  const response = await fetch(
+  const response = await apiFetch(
     `${API_BASE_URL}/analytics/articles/trend?${params}`,
     { cache: "no-store" },
   );
@@ -433,7 +447,7 @@ export async function getSentimentTrend(
 ): Promise<SentimentTrendResponse> {
   const params = new URLSearchParams({ start, end });
   if (companyId) params.set("company_id", String(companyId));
-  const response = await fetch(
+  const response = await apiFetch(
     `${API_BASE_URL}/analytics/sentiment/trend?${params}`,
     { cache: "no-store" },
   );
@@ -455,7 +469,7 @@ export async function getBusinessImpact(
 ): Promise<BusinessImpactResponse> {
   const params = new URLSearchParams({ start, end });
   if (companyId) params.set("company_id", String(companyId));
-  const response = await fetch(
+  const response = await apiFetch(
     `${API_BASE_URL}/analytics/business-impact?${params}`,
     { cache: "no-store" },
   );
@@ -470,11 +484,12 @@ export async function getDashboardIntelligence(
   companyId?: number,
   riskLevels?: Array<"critical" | "high">,
 ): Promise<DashboardIntelligenceResponse> {
+  if (process.env.NEXT_PUBLIC_NOVA_PROTECTED === "true" && companyId === undefined) companyId = (await getActiveCompany()).id;
   const params = new URLSearchParams({ limit: String(limit) });
   if (companyId !== undefined) params.set("company_id", String(companyId));
   riskLevels?.forEach((riskLevel) => params.append("risk_levels", riskLevel));
 
-  const response = await fetch(
+  const response = await apiFetch(
     `${API_BASE_URL}/dashboard/intelligence?${params}`,
     {
       cache: "no-store",
@@ -493,8 +508,8 @@ export async function getDashboardIntelligence(
 export async function getDashboardArticles(
   metric: DashboardArticleMetric,
 ): Promise<DashboardArticleResponse> {
-  const response = await fetch(
-    `${API_BASE_URL}/dashboard/articles?metric=${metric}`,
+  const response = await apiFetch(
+    `${API_BASE_URL}/dashboard/articles?metric=${metric}${await activeCompanyQuery("&")}`,
     { cache: "no-store" },
   );
 
@@ -523,8 +538,8 @@ export type DashboardRiskAnalytics = {
 };
 
 export async function getDashboardRiskAnalytics(): Promise<DashboardRiskAnalytics> {
-  const response = await fetch(
-    `${API_BASE_URL}/dashboard/risk-analytics`,
+  const response = await apiFetch(
+    `${API_BASE_URL}/dashboard/risk-analytics${await activeCompanyQuery("?")}`,
     {
       cache: "no-store",
     },
@@ -554,8 +569,8 @@ export async function getRiskDrilldown(
   if (value) params.append("value", value);
   if (search) params.append("search", search);
 
-  const response = await fetch(
-    `${API_BASE_URL}/dashboard/risk-analytics/drilldown?${params}`,
+  const response = await apiFetch(
+    `${API_BASE_URL}/dashboard/risk-analytics/drilldown?${params}${await activeCompanyQuery("&")}`,
     { cache: "no-store" }
   );
   if (!response.ok) {
@@ -757,7 +772,7 @@ export type SemanticSearchResponse = {
 };
 
 export async function getDashboardCompanies(): Promise<DashboardCompaniesResponse> {
-  const response = await fetch(
+  const response = await apiFetch(
     `${API_BASE_URL}/dashboard/companies`,
     {
       cache: "no-store",
@@ -782,6 +797,11 @@ export type CompanyOverviewLocation = {
   latitude: number;
   longitude: number;
   location_type: string;
+  image_url?: string | null;
+  image_alt?: string | null;
+  image_kind?: string | null;
+  image_source?: string | null;
+  image_license?: string | null;
 };
 
 export type CompanyOverviewCountry = {
@@ -814,7 +834,7 @@ export type CompanyOverview = {
 };
 
 export async function getCompanyOverview(companyId: number): Promise<CompanyOverview> {
-  const response = await fetch(
+  const response = await apiFetch(
     `${API_BASE_URL}/dashboard/companies/${companyId}/overview`,
     { cache: "no-store" },
   );
@@ -828,7 +848,7 @@ export async function getCompanyOverview(companyId: number): Promise<CompanyOver
 export async function getArticleCategories(
   companyId: number,
 ): Promise<ArticleCategoryResponse> {
-  const response = await fetch(
+  const response = await apiFetch(
     `${API_BASE_URL}/article-settings/categories?company_id=${companyId}`,
     {
       cache: "no-store",
@@ -849,7 +869,7 @@ export async function createArticleCategory(args: {
   name: string;
   priority?: string;
 }): Promise<ArticleCategory> {
-  const response = await fetch(`${API_BASE_URL}/article-settings/categories`, {
+  const response = await apiFetch(`${API_BASE_URL}/article-settings/categories`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -867,7 +887,7 @@ export async function createArticleCategory(args: {
 }
 
 export async function updateArticleCategory(id: number, values: Partial<ArticleCategory>): Promise<ArticleCategory> {
-  const response = await fetch(`${API_BASE_URL}/article-settings/categories/${id}`, {
+  const response = await apiFetch(`${API_BASE_URL}/article-settings/categories/${id}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(values),
@@ -881,7 +901,7 @@ export async function updateArticleCategory(id: number, values: Partial<ArticleC
 }
 
 export async function deleteArticleCategory(id: number): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/article-settings/categories/${id}`, { method: "DELETE" });
+  const response = await apiFetch(`${API_BASE_URL}/article-settings/categories/${id}`, { method: "DELETE" });
   if (!response.ok) {
     throw new Error(`Article settings delete failed with status ${response.status}`);
   }
@@ -890,7 +910,7 @@ export async function deleteArticleCategory(id: number): Promise<void> {
 export async function getWatchlist(
   companyId: number,
 ): Promise<WatchlistResponse> {
-  const response = await fetch(
+  const response = await apiFetch(
     `${API_BASE_URL}/watchlist?company_id=${companyId}`,
     {
       cache: "no-store",
@@ -919,7 +939,7 @@ export async function getWatchlistMatches(
     limit: String(limit),
   });
 
-  const response = await fetch(
+  const response = await apiFetch(
     `${API_BASE_URL}/watchlist/matches?${params}`,
     {
       cache: "no-store",
@@ -946,7 +966,7 @@ export async function getReportSummary(args: {
     end_date: args.end_date,
   });
 
-  const response = await fetch(
+  const response = await apiFetch(
     `${API_BASE_URL}/reports?${params.toString()}`,
     {
       cache: "no-store",
@@ -963,7 +983,7 @@ export async function getReportSummary(args: {
 }
 
 export async function getReportHistory(companyId: number): Promise<{ count: number; items: ReportBatchHistoryItem[] }> {
-  const response = await fetch(`${API_BASE_URL}/reports/history?company_id=${companyId}`, { cache: "no-store" });
+  const response = await apiFetch(`${API_BASE_URL}/reports/history?company_id=${companyId}`, { cache: "no-store" });
   if (!response.ok) throw new Error(`Report history API failed with status ${response.status}`);
   return response.json();
 }
@@ -1002,13 +1022,13 @@ export type ReportRecipientState = {
 };
 
 export async function getReportSchedules(companyId: number): Promise<{ count: number; items: ReportSchedule[] }> {
-  const response = await fetch(`${API_BASE_URL}/companies/${companyId}/report-schedules`, { cache: "no-store" });
+  const response = await apiFetch(`${API_BASE_URL}/companies/${companyId}/report-schedules`, { cache: "no-store" });
   if (!response.ok) throw new Error(`Report schedules API failed with status ${response.status}`);
   return response.json();
 }
 
 export async function createReportSchedule(companyId: number, payload: ReportSchedulePayload): Promise<ReportSchedule> {
-  const response = await fetch(`${API_BASE_URL}/companies/${companyId}/report-schedules`, {
+  const response = await apiFetch(`${API_BASE_URL}/companies/${companyId}/report-schedules`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -1018,7 +1038,7 @@ export async function createReportSchedule(companyId: number, payload: ReportSch
 }
 
 export async function updateReportSchedule(scheduleId: number, payload: ReportSchedulePayload): Promise<ReportSchedule> {
-  const response = await fetch(`${API_BASE_URL}/report-schedules/${scheduleId}`, {
+  const response = await apiFetch(`${API_BASE_URL}/report-schedules/${scheduleId}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -1028,18 +1048,18 @@ export async function updateReportSchedule(scheduleId: number, payload: ReportSc
 }
 
 export async function deleteReportSchedule(scheduleId: number): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/report-schedules/${scheduleId}`, { method: "DELETE" });
+  const response = await apiFetch(`${API_BASE_URL}/report-schedules/${scheduleId}`, { method: "DELETE" });
   if (!response.ok) throw new Error(`Delete report schedule failed with status ${response.status}`);
 }
 
 export async function getReportRecipients(companyId: number): Promise<ReportRecipientState> {
-  const response = await fetch(`${API_BASE_URL}/companies/${companyId}/report-recipients`, { cache: "no-store" });
+  const response = await apiFetch(`${API_BASE_URL}/companies/${companyId}/report-recipients`, { cache: "no-store" });
   if (!response.ok) throw new Error(`Report recipients API failed with status ${response.status}`);
   return response.json();
 }
 
 export async function saveReportRecipients(companyId: number, emails: string[]): Promise<ReportRecipientState> {
-  const response = await fetch(`${API_BASE_URL}/companies/${companyId}/report-recipients`, {
+  const response = await apiFetch(`${API_BASE_URL}/companies/${companyId}/report-recipients`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ emails }),
@@ -1074,7 +1094,7 @@ export async function generateReport(args: {
   minimum_similarity?: number;
   scope_metadata?: Record<string, unknown>;
 }): Promise<GenerateReportResponse> {
-  const response = await fetch(`${API_BASE_URL}/reports/generate`, {
+  const response = await apiFetch(`${API_BASE_URL}/reports/generate`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(args),
@@ -1109,7 +1129,7 @@ export async function exportAnalyticsSnapshot(args: {
   
   formData.append("snapshot", blob, "snapshot.png");
 
-  const response = await fetch(`${API_BASE_URL}/reports/analytics-snapshot`, {
+  const response = await apiFetch(`${API_BASE_URL}/reports/analytics-snapshot`, {
     method: "POST",
     body: formData,
   });
@@ -1130,7 +1150,7 @@ export async function downloadReport(args: {
   start_date?: string;
   end_date?: string;
 }, format: "pdf" | "xlsx" | "csv" = "pdf"): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/reports/export?file_format=${format}`, {
+  const response = await apiFetch(`${API_BASE_URL}/reports/export?file_format=${format}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(args),
@@ -1153,11 +1173,21 @@ export async function downloadReport(args: {
   window.URL.revokeObjectURL(url);
 }
 
-export async function deleteReport(id: number): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/reports/${id}`, {
+export async function deleteReport(id: number, companyId: number): Promise<void> {
+  const response = await apiFetch(`${API_BASE_URL}/reports/${id}?company_id=${companyId}`, {
     method: "DELETE",
   });
   if (!response.ok) throw new Error(`Report deletion failed with status ${response.status}`);
+}
+
+export async function deleteReportsBulk(companyId: number, reportIds: number[]): Promise<{ deleted: number }> {
+  const response = await apiFetch(`${API_BASE_URL}/reports/bulk`, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ company_id: companyId, report_ids: reportIds }),
+  });
+  if (!response.ok) throw new Error(`Bulk report deletion failed with status ${response.status}`);
+  return response.json();
 }
 
 export async function createWatchlistItem(args: {
@@ -1166,7 +1196,7 @@ export async function createWatchlistItem(args: {
   item_name: string;
   value: string;
 }): Promise<WatchlistItem> {
-  const response = await fetch(`${API_BASE_URL}/watchlist`, {
+  const response = await apiFetch(`${API_BASE_URL}/watchlist`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(args),
@@ -1176,7 +1206,7 @@ export async function createWatchlistItem(args: {
 }
 
 export async function updateWatchlistItem(id: number, values: Partial<WatchlistItem>): Promise<WatchlistItem> {
-  const response = await fetch(`${API_BASE_URL}/watchlist/${id}`, {
+  const response = await apiFetch(`${API_BASE_URL}/watchlist/${id}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(values),
@@ -1186,7 +1216,7 @@ export async function updateWatchlistItem(id: number, values: Partial<WatchlistI
 }
 
 export async function deleteWatchlistItem(id: number): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/watchlist/${id}`, { method: "DELETE" });
+  const response = await apiFetch(`${API_BASE_URL}/watchlist/${id}`, { method: "DELETE" });
   if (!response.ok) throw new Error(`Watchlist delete failed with status ${response.status}`);
 }
 
@@ -1228,7 +1258,7 @@ export async function searchKeyword(
 
   appendSearchFilters(params, filters);
 
-  const response = await fetch(
+  const response = await apiFetch(
     `${API_BASE_URL}/search/keyword?${params}`,
     {
       cache: "no-store",
@@ -1270,7 +1300,7 @@ export async function searchSemantic(
     body.minimum_similarity = minimumSimilarity;
   }
 
-  const response = await fetch(
+  const response = await apiFetch(
     `${API_BASE_URL}/semantic-search?${params}`,
     {
       method: "POST",
@@ -1329,8 +1359,8 @@ export type ArticleDetail = {
 };
 
 export async function getArticleDetail(articleId: number): Promise<ArticleDetail> {
-  const response = await fetch(
-    `${API_BASE_URL}/articles/${articleId}`,
+  const response = await apiFetch(
+    `${API_BASE_URL}/articles/${articleId}${await activeCompanyQuery("?")}`,
     { cache: "no-store" },
   );
 
@@ -1344,6 +1374,36 @@ export async function getArticleDetail(articleId: number): Promise<ArticleDetail
 }
 
 export type LiveCoverageSummary = {
+  company_id: number;
+  attempted: number;
+  attempted_retrying: number;
+  outcomes: number;
+  discovered: number;
+  duplicates: number;
+  rejected: number;
+  processed: number;
+  eligible: number;
+  current_day: string;
+  last_attempt: string | null;
+  prior_total: number;
+  prior_pending: number;
+  processing_failed: number;
+  processing_retry: number;
+  processing_active: number;
+  skipped_processing: number;
+  last_processed_at: string | null;
+  last_recovery_at: string | null;
+  activity: string;
+  percent: number;
+  recovering_date: string | null;
+  contiguous_date: string | null;
+  pending: number;
+  partial: number;
+  failed: number;
+  unavailable: number;
+  retrying: number;
+  inserted: number;
+  processing_backlog: number;
   covered_through: string | null;
   gap_seconds: number | null;
   oldest_covered: string | null;
@@ -1389,7 +1449,7 @@ export async function triggerIngestionCatchUp(days?: number): Promise<{
   task_id?: string | null;
   message: string;
 }> {
-  const response = await fetch(`${API_BASE_URL}/ingestion/catch-up`, {
+  const response = await apiFetch(`${API_BASE_URL}/ingestion/catch-up`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(days ? { days } : {}),
@@ -1401,7 +1461,7 @@ export async function triggerIngestionCatchUp(days?: number): Promise<{
 }
 
 export async function getIngestionCoverage(days = 90): Promise<IngestionCoverageResponse> {
-  const response = await fetch(`${API_BASE_URL}/ingestion/coverage?days=${days}`, {
+  const response = await apiFetch(`${API_BASE_URL}/ingestion/coverage?days=${days}`, {
     cache: "no-store",
   });
   if (!response.ok) {

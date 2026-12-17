@@ -4,7 +4,8 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 from urllib.parse import urlsplit
 
-from sqlalchemy import case, func, select
+from sqlalchemy import case, cast, func, select
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.article import Article
@@ -161,10 +162,10 @@ async def get_article_volume_over_time(
 
     article_table = Article
     date_expr = {
-        "hour": func.date_trunc("hour", article_table.published_at),
-        "day": func.date_trunc("day", article_table.published_at),
-        "week": func.date_trunc("week", article_table.published_at),
-        "month": func.date_trunc("month", article_table.published_at),
+        "hour": func.date_trunc("hour", article_table.collected_at),
+        "day": func.date_trunc("day", article_table.collected_at),
+        "week": func.date_trunc("week", article_table.collected_at),
+        "month": func.date_trunc("month", article_table.collected_at),
     }[bucket]
 
     stmt = (
@@ -178,9 +179,9 @@ async def get_article_volume_over_time(
         )
         .where(
             ArticleTriage.company_id == company_id,
-            article_table.published_at.is_not(None),
-            article_table.published_at >= start,
-            article_table.published_at <= end,
+            article_table.collected_at.is_not(None),
+            article_table.collected_at >= start,
+            article_table.collected_at <= end,
         )
         .group_by(date_expr)
         .order_by(date_expr.asc())
@@ -437,12 +438,31 @@ def get_business_impact_article_query(
     end: datetime,
 ):
     article_time = func.coalesce(Article.published_at, Article.collected_at)
+    impact_exists = (
+        select(ArticleBusinessImpact.id)
+        .where(
+            ArticleBusinessImpact.article_id == Article.id,
+            ArticleBusinessImpact.company_id == company_id,
+            cast(ArticleBusinessImpact.categories, JSONB).contains([category.lower()]),
+        )
+        .correlate(Article)
+        .exists()
+    )
+    triage_exists = (
+        select(ArticleTriage.id)
+        .where(
+            ArticleTriage.article_id == Article.id,
+            ArticleTriage.company_id == company_id,
+        )
+        .correlate(Article)
+        .exists()
+    )
     return (
         select(Article)
-        .join(ArticleBusinessImpact, ArticleBusinessImpact.article_id == Article.id)
         .where(
-            ArticleBusinessImpact.company_id == company_id,
-            func.lower(ArticleBusinessImpact.primary_category) == category.lower(),
+            Article.company_id == company_id,
+            impact_exists,
+            triage_exists,
             article_time >= start,
             article_time <= end,
         )
@@ -465,6 +485,7 @@ async def get_business_impact_distribution(
     rows = (
         await db.execute(
             select(
+                Article.id.label("article_id"),
                 ArticleBusinessImpact.primary_category,
                 ArticleBusinessImpact.categories,
                 article_time.label("article_time"),
@@ -473,8 +494,14 @@ async def get_business_impact_distribution(
                 Article,
                 Article.id == ArticleBusinessImpact.article_id,
             )
+            .join(
+                ArticleTriage,
+                ArticleTriage.article_id == Article.id,
+            )
             .where(
+                Article.company_id == company_id,
                 ArticleBusinessImpact.company_id == company_id,
+                ArticleTriage.company_id == company_id,
                 article_time >= start,
                 article_time <= end,
             )
@@ -501,7 +528,12 @@ async def get_business_impact_distribution(
         lambda: defaultdict(int)
     )
 
+    seen_article_ids: set[int] = set()
     for row in rows:
+        article_id = int(row.article_id)
+        if article_id in seen_article_ids:
+            continue
+        seen_article_ids.add(article_id)
         primary = row.primary_category
 
         if primary in primary_counts:

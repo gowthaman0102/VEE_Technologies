@@ -1,12 +1,11 @@
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $backend = Join-Path $root "backend"
-$redisDirectory = Join-Path $root "redis"
-$redisExecutable = Join-Path $redisDirectory "redis-server.exe"
+$startRedisScript = Join-Path $root "start-redis.ps1"
 $celeryExecutable = Join-Path $root ".venv\Scripts\celery.exe"
 
-foreach ($path in @($redisExecutable, $celeryExecutable)) {
+foreach ($path in @($startRedisScript, $celeryExecutable)) {
     if (-not (Test-Path $path)) {
-        throw "Required executable not found: $path"
+        throw "Required file not found: $path"
     }
 }
 
@@ -23,9 +22,9 @@ $settings = New-ScheduledTaskSettingsSet `
     -AllowStartIfOnBatteries
 
 $redisAction = New-ScheduledTaskAction `
-    -Execute $redisExecutable `
-    -Argument "--bind 127.0.0.1 --port 6379" `
-    -WorkingDirectory $redisDirectory
+    -Execute "powershell.exe" `
+    -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$startRedisScript`"" `
+    -WorkingDirectory $root
 
 $waitForRedis = @"
 `$attempt = 0
@@ -37,11 +36,19 @@ if (`$attempt -ge 60) { throw 'Redis did not start on 127.0.0.1:6379' }
 Set-Location '$backend'
 "@
 
-$workerCommand = "$waitForRedis; & '$celeryExecutable' -A app.core.celery_app:celery_app worker --loglevel=info --pool=solo -Q media-intelligence,media-intelligence-backfill"
+$workerCommand = "$waitForRedis; & '$celeryExecutable' -A app.core.celery_app:celery_app worker --loglevel=info --pool=solo -n live@%h -Q media-intelligence"
+$archiveCommand = "$waitForRedis; & '$celeryExecutable' -A app.core.celery_app:celery_app worker --loglevel=info --pool=solo -n archive@%h -Q media-intelligence-backfill"
+$recoveryCommand = "$waitForRedis; & '$celeryExecutable' -A app.core.celery_app:celery_app worker --loglevel=info --pool=solo -n recovery@%h -Q media-intelligence-recovery"
 $beatCommand = "$waitForRedis; & '$celeryExecutable' -A app.core.celery_app:celery_app beat --loglevel=info"
 $workerAction = New-ScheduledTaskAction `
     -Execute "powershell.exe" `
     -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command `"$workerCommand`""
+$archiveAction = New-ScheduledTaskAction `
+    -Execute "powershell.exe" `
+    -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command `"$archiveCommand`""
+$recoveryAction = New-ScheduledTaskAction `
+    -Execute "powershell.exe" `
+    -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command `"$recoveryCommand`""
 $beatAction = New-ScheduledTaskAction `
     -Execute "powershell.exe" `
     -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command `"$beatCommand`""
@@ -62,6 +69,24 @@ Register-ScheduledTask `
     -Principal $principal `
     -Settings $settings `
     -Description "Nova Cops Celery Worker" `
+    -Force | Out-Null
+
+Register-ScheduledTask `
+    -TaskName "NovaCops_ArchiveWorker" `
+    -Action $archiveAction `
+    -Trigger $trigger `
+    -Principal $principal `
+    -Settings $settings `
+    -Description "Nova Cops Archive Worker" `
+    -Force | Out-Null
+
+Register-ScheduledTask `
+    -TaskName "NovaCops_RecoveryWorker" `
+    -Action $recoveryAction `
+    -Trigger $trigger `
+    -Principal $principal `
+    -Settings $settings `
+    -Description "Nova Cops Recovery Worker" `
     -Force | Out-Null
 
 Register-ScheduledTask `

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useDialogFocus } from "../use-dialog-focus";
 import { primaryButton, secondaryButton, dangerButton } from "./button-styles";
 
 export function ConfirmDialog({
@@ -20,6 +21,7 @@ export function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const dialog = useDialogFocus<HTMLDivElement>(open);
   const confirmRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -40,7 +42,7 @@ export function ConfirmDialog({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center nova-confirm-backdrop p-4"
-      role="dialog"
+      ref={dialog} tabIndex={-1} role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
       onClick={onCancel}

@@ -3,10 +3,15 @@ from collections import defaultdict
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import Response
+from pydantic import BaseModel, Field
 from sqlalchemy import select, func
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import defer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
+from app.core.config import settings
+from app.models.article_triage import ArticleTriage
 from app.models.article import Article
 from app.models.company import Company
 from app.models.generated_report import GeneratedReport
@@ -24,6 +29,11 @@ from app.services.report_service import (
 )
 
 router = APIRouter(prefix="/reports", tags=["Reports"])
+
+
+class BulkReportDeleteRequest(BaseModel):
+    company_id: int = Field(gt=0)
+    report_ids: list[int] = Field(min_length=1, max_length=600)
 
 
 @router.get("", response_model=ReportSummaryResponse)
@@ -141,6 +151,8 @@ async def _resolve_period_for_request(
     )
     result = await db.execute(
         select(func.min(article_time), func.max(article_time))
+        .select_from(Article).join(ArticleTriage, ArticleTriage.article_id == Article.id)
+        .where(ArticleTriage.company_id == payload.company_id)
     )
     oldest, newest = result.one()
     reference = _as_utc(
@@ -169,6 +181,8 @@ async def generate_report_record(
         # We don't fetch or re-run the search here; we strictly use payload.article_ids
         # Validation of these IDs will happen downstream.
 
+    if payload.report_scope == "analytics_snapshot":
+        raise ValueError("Use the snapshot upload operation for analytics images.")
     records = await generate_report_batch(
         db,
         company_id=payload.company_id,
@@ -186,6 +200,7 @@ async def generate_report_record(
         search_filters=payload.search_filters,
         minimum_similarity=payload.minimum_similarity,
         scope_metadata=payload.scope_metadata,
+        send_email=not settings.requires_identity,
     )
 
     record = next((r for r in records if r.file_format == file_format), None)
@@ -215,7 +230,7 @@ async def generate_report(
         "status": record.status,
         "filename": record.filename,
         "content_type": record.content_type,
-        "error": record.error,
+        "error": ("Report generation failed." if settings.requires_identity and record.error else record.error),
         "batch_id": getattr(record, "batch_id", None),
     }
 
@@ -228,6 +243,7 @@ async def report_history(
 ) -> ReportHistoryResponse:
     stmt = (
         select(GeneratedReport)
+        .options(defer(GeneratedReport.content))
         .order_by(GeneratedReport.created_at.desc())
         .limit(limit * 3)
     )
@@ -258,6 +274,11 @@ async def report_history(
             for br in batch_records
         }
 
+        if settings.requires_identity:
+            for item in formats_map.values():
+                if item.error:
+                    item.error = "Report generation failed."
+
         overall_status = (
             "success"
             if all(br.status == "success" for br in batch_records)
@@ -279,7 +300,7 @@ async def report_history(
                 period_end=primary.period_end,
                 status=overall_status,
                 generated_at=primary.generated_at,
-                error=primary.error,
+                error=("Report generation failed." if settings.requires_identity and primary.error else primary.error),
                 formats=formats_map,
             )
         )
@@ -333,12 +354,58 @@ async def download_report(
     )
 
 
+@router.delete("/bulk", status_code=status.HTTP_200_OK)
+async def delete_reports_bulk(
+    payload: BulkReportDeleteRequest,
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    ids = list(dict.fromkeys(payload.report_ids))
+    if len(ids) != len(payload.report_ids):
+        raise HTTPException(
+            status_code=422,
+            detail="Duplicate report identifiers are not allowed.",
+        )
+
+    result = await db.execute(
+        select(GeneratedReport).where(
+            GeneratedReport.company_id == payload.company_id,
+            GeneratedReport.id.in_(ids),
+        )
+    )
+    records = list(result.scalars().all())
+    found_ids = {record.id for record in records}
+    missing = set(ids) - found_ids
+    if missing:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="One or more reports were not found for this company.",
+        )
+
+    try:
+        for record in records:
+            await db.delete(record)
+        await db.commit()
+    except SQLAlchemyError as exc:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Bulk report deletion failed and was rolled back.",
+        ) from exc
+    return {"deleted": len(records)}
+
+
 @router.delete("/{report_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_report(
     report_id: int,
+    company_id: int = Query(..., ge=1),
     db: AsyncSession = Depends(get_db),
 ) -> None:
-    record = await db.get(GeneratedReport, report_id)
+    record = await db.scalar(
+        select(GeneratedReport).where(
+            GeneratedReport.id == report_id,
+            GeneratedReport.company_id == company_id,
+        )
+    )
     if record is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

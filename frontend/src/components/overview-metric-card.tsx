@@ -1,5 +1,6 @@
 "use client";
 
+import { useLayoutEffect, useRef } from "react";
 import { useArrival } from "./use-arrival";
 
 export function OverviewMetricCard({
@@ -31,19 +32,41 @@ export function OverviewMetricCard({
   trendColorClass?: string;
   onOpen?: () => void;
 }) {
+  const number = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const node = number.current;
+    if (!node || typeof value !== "number") return;
+    const previous = Number(node.dataset.displayed ?? value);
+    node.dataset.displayed = String(value);
+    if (previous === value || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    node.textContent = String(previous);
+    node.dataset.displayed = String(previous);
+    const start = performance.now();
+    let frame = 0;
+    const step = (time: number) => {
+      const t = Math.max(0, Math.min(1, (time-start)/340));
+      const next = Math.round(previous + (value-previous)*(1-(1-t)**3));
+      node.textContent = String(next);
+      node.dataset.displayed = String(next);
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
   const tint = useArrival<HTMLSpanElement>(value);
   const resolvedTrendColor = trendColorClass ?? "text-low";
   const Component = onOpen ? "button" : "div";
   const buttonProps = onOpen
-    ? { onClick: onOpen, type: "button" as const, "aria-label": `View details for ${label}` }
+    ? { onClick: onOpen, type: "button" as const }
     : {};
 
   return (
     <Component
       {...buttonProps}
+      data-kpi-card={onOpen ? "true" : undefined}
       style={{ boxShadow: `0 2px 10px ${sparklineColor}12` }}
       className={[
-        "isolate relative flex h-full w-full flex-col justify-between overflow-hidden rounded-xl border text-left transition-colors duration-150",
+        "nova-spotlight isolate relative flex h-full w-full flex-col justify-between overflow-hidden rounded-xl border text-left transition-colors duration-150",
         bgClass || "bg-surface",
         borderClass || "border-border",
         onOpen
@@ -56,9 +79,10 @@ export function OverviewMetricCard({
       <div className="flex items-start justify-between px-5 pt-5 pb-0">
         {/* Icon block */}
         <div
-          className={`flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-lg p-[10px] ${iconColorClass}`}
+          data-risk={label === "High Risk" ? "high" : label === "Critical Risk" ? "critical" : undefined}
+          className={`nova-kpi-icon-wrapper flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-lg p-[10px] ${iconColorClass}`}
         >
-          <Icon className="w-full h-full" />
+          <Icon className="nova-kpi-icon w-full h-full" />
         </div>
 
         {/* Trend top-right */}
@@ -99,7 +123,7 @@ export function OverviewMetricCard({
           valueColorClass || "text-text",
         ].join(" ")}
       >
-        {value}
+        <span ref={number} className="metric-digit tabular-nums">{value}</span>
       </p>
 
     </Component>

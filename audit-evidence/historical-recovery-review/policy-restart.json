@@ -1,0 +1,1273 @@
+{
+  "distribution": [
+    {
+      "risk_level": "critical",
+      "risk_score": 80.0,
+      "n": 123,
+      "first_date": "2026-09-18",
+      "last_date": "2026-09-25"
+    },
+    {
+      "risk_level": "critical",
+      "risk_score": 81.0,
+      "n": 6,
+      "first_date": "2026-09-18",
+      "last_date": "2026-09-21"
+    },
+    {
+      "risk_level": "high",
+      "risk_score": 66.0,
+      "n": 7,
+      "first_date": "2026-09-19",
+      "last_date": "2026-09-25"
+    },
+    {
+      "risk_level": "high",
+      "risk_score": 67.0,
+      "n": 2,
+      "first_date": "2026-09-18",
+      "last_date": "2026-09-25"
+    },
+    {
+      "risk_level": "high",
+      "risk_score": 68.0,
+      "n": 268,
+      "first_date": "2026-09-18",
+      "last_date": "2026-12-13"
+    },
+    {
+      "risk_level": "high",
+      "risk_score": 69.0,
+      "n": 36,
+      "first_date": "2026-09-18",
+      "last_date": "2026-09-25"
+    },
+    {
+      "risk_level": "high",
+      "risk_score": 70.0,
+      "n": 28,
+      "first_date": "2026-09-18",
+      "last_date": "2026-09-21"
+    },
+    {
+      "risk_level": "high",
+      "risk_score": 78.0,
+      "n": 33,
+      "first_date": "2026-09-18",
+      "last_date": "2026-09-24"
+    },
+    {
+      "risk_level": "high",
+      "risk_score": 79.0,
+      "n": 38,
+      "first_date": "2026-09-18",
+      "last_date": "2026-09-25"
+    },
+    {
+      "risk_level": "low",
+      "risk_score": 56.0,
+      "n": 127,
+      "first_date": "2026-10-01",
+      "last_date": "2026-12-13"
+    },
+    {
+      "risk_level": "low",
+      "risk_score": 57.0,
+      "n": 5,
+      "first_date": "2026-12-04",
+      "last_date": "2026-12-12"
+    },
+    {
+      "risk_level": "low",
+      "risk_score": 58.0,
+      "n": 7,
+      "first_date": "2026-12-06",
+      "last_date": "2026-12-13"
+    },
+    {
+      "risk_level": "low",
+      "risk_score": 68.0,
+      "n": 45,
+      "first_date": "2026-12-04",
+      "last_date": "2026-12-13"
+    },
+    {
+      "risk_level": "low",
+      "risk_score": 78.0,
+      "n": 12,
+      "first_date": "2026-12-13",
+      "last_date": "2026-12-13"
+    },
+    {
+      "risk_level": "low",
+      "risk_score": 80.0,
+      "n": 5,
+      "first_date": "2026-12-13",
+      "last_date": "2026-12-13"
+    },
+    {
+      "risk_level": "medium",
+      "risk_score": 46.0,
+      "n": 1,
+      "first_date": "2026-09-21",
+      "last_date": "2026-09-21"
+    },
+    {
+      "risk_level": "medium",
+      "risk_score": 52.0,
+      "n": 1,
+      "first_date": "2026-09-20",
+      "last_date": "2026-09-20"
+    },
+    {
+      "risk_level": "medium",
+      "risk_score": 56.0,
+      "n": 57,
+      "first_date": "2026-09-18",
+      "last_date": "2026-09-25"
+    },
+    {
+      "risk_level": "medium",
+      "risk_score": 57.0,
+      "n": 31,
+      "first_date": "2026-09-18",
+      "last_date": "2026-12-06"
+    },
+    {
+      "risk_level": "medium",
+      "risk_score": 58.0,
+      "n": 64,
+      "first_date": "2026-09-18",
+      "last_date": "2026-12-04"
+    },
+    {
+      "risk_level": "medium",
+      "risk_score": 60.0,
+      "n": 1,
+      "first_date": "2026-12-04",
+      "last_date": "2026-12-04"
+    },
+    {
+      "risk_level": "medium",
+      "risk_score": 66.0,
+      "n": 1,
+      "first_date": "2026-12-04",
+      "last_date": "2026-12-04"
+    },
+    {
+      "risk_level": "medium",
+      "risk_score": 67.0,
+      "n": 5,
+      "first_date": "2026-12-04",
+      "last_date": "2026-12-06"
+    },
+    {
+      "risk_level": "medium",
+      "risk_score": 68.0,
+      "n": 96,
+      "first_date": "2026-10-01",
+      "last_date": "2026-12-06"
+    },
+    {
+      "risk_level": "medium",
+      "risk_score": 69.0,
+      "n": 10,
+      "first_date": "2026-10-01",
+      "last_date": "2026-12-06"
+    },
+    {
+      "risk_level": "medium",
+      "risk_score": 70.0,
+      "n": 3,
+      "first_date": "2026-10-01",
+      "last_date": "2026-12-04"
+    },
+    {
+      "risk_level": "medium",
+      "risk_score": 78.0,
+      "n": 5,
+      "first_date": "2026-10-01",
+      "last_date": "2026-12-04"
+    },
+    {
+      "risk_level": "medium",
+      "risk_score": 79.0,
+      "n": 4,
+      "first_date": "2026-10-14",
+      "last_date": "2026-12-05"
+    },
+    {
+      "risk_level": "medium",
+      "risk_score": 80.0,
+      "n": 45,
+      "first_date": "2026-10-01",
+      "last_date": "2026-12-06"
+    }
+  ],
+  "policy": [
+    {
+      "risk": {
+        "medium_threshold": 40,
+        "high_threshold": 65,
+        "critical_threshold": 85
+      },
+      "updated_at": "2026-12-13 10:36:58.001434+00:00"
+    }
+  ],
+  "stages": [
+    {
+      "archive": false,
+      "stage": "pending",
+      "failure": null,
+      "extraction_status": "failed",
+      "embedded": false,
+      "triaged": false,
+      "assessed": false,
+      "insight": false,
+      "n": 3
+    },
+    {
+      "archive": false,
+      "stage": "pending",
+      "failure": null,
+      "extraction_status": "pending",
+      "embedded": false,
+      "triaged": false,
+      "assessed": false,
+      "insight": false,
+      "n": 390
+    },
+    {
+      "archive": false,
+      "stage": "pending",
+      "failure": null,
+      "extraction_status": "success",
+      "embedded": true,
+      "triaged": false,
+      "assessed": false,
+      "insight": false,
+      "n": 770
+    },
+    {
+      "archive": false,
+      "stage": "pending",
+      "failure": null,
+      "extraction_status": "success",
+      "embedded": true,
+      "triaged": true,
+      "assessed": true,
+      "insight": false,
+      "n": 2
+    },
+    {
+      "archive": false,
+      "stage": "queued",
+      "failure": null,
+      "extraction_status": "success",
+      "embedded": true,
+      "triaged": false,
+      "assessed": false,
+      "insight": false,
+      "n": 5
+    },
+    {
+      "archive": true,
+      "stage": "complete",
+      "failure": null,
+      "extraction_status": "success",
+      "embedded": true,
+      "triaged": true,
+      "assessed": true,
+      "insight": true,
+      "n": 73
+    },
+    {
+      "archive": true,
+      "stage": "intelligence",
+      "failure": null,
+      "extraction_status": "success",
+      "embedded": true,
+      "triaged": false,
+      "assessed": false,
+      "insight": false,
+      "n": 2
+    },
+    {
+      "archive": true,
+      "stage": "pending",
+      "failure": null,
+      "extraction_status": "pending",
+      "embedded": false,
+      "triaged": false,
+      "assessed": false,
+      "insight": false,
+      "n": 753
+    },
+    {
+      "archive": true,
+      "stage": "pending",
+      "failure": null,
+      "extraction_status": "success",
+      "embedded": true,
+      "triaged": false,
+      "assessed": false,
+      "insight": false,
+      "n": 10
+    },
+    {
+      "archive": true,
+      "stage": "queued",
+      "failure": null,
+      "extraction_status": "pending",
+      "embedded": false,
+      "triaged": false,
+      "assessed": false,
+      "insight": false,
+      "n": 4
+    }
+  ],
+  "versioned": [
+    {
+      "risk_level": "high",
+      "n": 2,
+      "minimum": 68.0,
+      "maximum": 68.0
+    }
+  ],
+  "since_restart": [
+    {
+      "n": 0,
+      "mean_seconds": null,
+      "mean_queue_seconds": null
+    }
+  ],
+  "execution": [
+    {
+      "snapshot": "2026-12-13 18:04:01.995153+00:00",
+      "completed": 65,
+      "queue_seconds": 170,
+      "compute_seconds": 26
+    }
+  ],
+  "calendar": [
+    {
+      "day": "2026-09-18",
+      "status": "retry_pending",
+      "reason": "live_poll_active",
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-09-19",
+      "status": "partial",
+      "reason": "unverified_archive_or_cap",
+      "requested_count": 1,
+      "pages": 1,
+      "discovered": 7,
+      "inserted": 0,
+      "attempted": true
+    },
+    {
+      "day": "2026-09-20",
+      "status": "partial",
+      "reason": "unverified_archive_or_cap",
+      "requested_count": 1,
+      "pages": 1,
+      "discovered": 7,
+      "inserted": 1,
+      "attempted": true
+    },
+    {
+      "day": "2026-09-21",
+      "status": "partial",
+      "reason": "unverified_archive_or_cap",
+      "requested_count": 1,
+      "pages": 1,
+      "discovered": 29,
+      "inserted": 6,
+      "attempted": true
+    },
+    {
+      "day": "2026-09-22",
+      "status": "retry_pending",
+      "reason": "live_poll_active",
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-09-23",
+      "status": "retry_pending",
+      "reason": "live_poll_active",
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-09-24",
+      "status": "partial",
+      "reason": "more_pages",
+      "requested_count": 4,
+      "pages": 4,
+      "discovered": 115,
+      "inserted": 38,
+      "attempted": true
+    },
+    {
+      "day": "2026-09-25",
+      "status": "retry_pending",
+      "reason": "network_error",
+      "requested_count": 1,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": true
+    },
+    {
+      "day": "2026-09-26",
+      "status": "partial",
+      "reason": "unverified_archive_or_cap",
+      "requested_count": 1,
+      "pages": 1,
+      "discovered": 21,
+      "inserted": 18,
+      "attempted": true
+    },
+    {
+      "day": "2026-09-27",
+      "status": "partial",
+      "reason": "unverified_archive_or_cap",
+      "requested_count": 1,
+      "pages": 1,
+      "discovered": 12,
+      "inserted": 12,
+      "attempted": true
+    },
+    {
+      "day": "2026-09-28",
+      "status": "partial",
+      "reason": "more_pages",
+      "requested_count": 1,
+      "pages": 1,
+      "discovered": 34,
+      "inserted": 27,
+      "attempted": true
+    },
+    {
+      "day": "2026-09-29",
+      "status": "partial",
+      "reason": "more_pages",
+      "requested_count": 1,
+      "pages": 1,
+      "discovered": 45,
+      "inserted": 40,
+      "attempted": true
+    },
+    {
+      "day": "2026-09-30",
+      "status": "partial",
+      "reason": "more_pages",
+      "requested_count": 1,
+      "pages": 1,
+      "discovered": 30,
+      "inserted": 28,
+      "attempted": true
+    },
+    {
+      "day": "2026-10-01",
+      "status": "partial",
+      "reason": "unverified_archive_or_cap",
+      "requested_count": 1,
+      "pages": 1,
+      "discovered": 27,
+      "inserted": 25,
+      "attempted": true
+    },
+    {
+      "day": "2026-10-02",
+      "status": "partial",
+      "reason": "unverified_archive_or_cap",
+      "requested_count": 1,
+      "pages": 1,
+      "discovered": 27,
+      "inserted": 22,
+      "attempted": true
+    },
+    {
+      "day": "2026-10-03",
+      "status": "partial",
+      "reason": "unverified_archive_or_cap",
+      "requested_count": 1,
+      "pages": 1,
+      "discovered": 11,
+      "inserted": 10,
+      "attempted": true
+    },
+    {
+      "day": "2026-10-04",
+      "status": "retry_pending",
+      "reason": "live_poll_active",
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-10-05",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-10-06",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-10-07",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-10-08",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-10-09",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-10-10",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-10-11",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-10-12",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-10-13",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-10-14",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-10-15",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-10-16",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-10-17",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-10-18",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-10-19",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-10-20",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-10-21",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-10-22",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-10-23",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-10-24",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-10-25",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-10-26",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-10-27",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-10-28",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-10-29",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-10-30",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-10-31",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-11-01",
+      "status": "partial",
+      "reason": "unverified_archive_or_cap",
+      "requested_count": 1,
+      "pages": 1,
+      "discovered": 15,
+      "inserted": 14,
+      "attempted": true
+    },
+    {
+      "day": "2026-11-02",
+      "status": "partial",
+      "reason": "unverified_archive_or_cap",
+      "requested_count": 1,
+      "pages": 1,
+      "discovered": 43,
+      "inserted": 36,
+      "attempted": true
+    },
+    {
+      "day": "2026-11-03",
+      "status": "partial",
+      "reason": "unverified_archive_or_cap",
+      "requested_count": 1,
+      "pages": 1,
+      "discovered": 42,
+      "inserted": 36,
+      "attempted": true
+    },
+    {
+      "day": "2026-11-04",
+      "status": "partial",
+      "reason": "unverified_archive_or_cap",
+      "requested_count": 1,
+      "pages": 1,
+      "discovered": 18,
+      "inserted": 14,
+      "attempted": true
+    },
+    {
+      "day": "2026-11-05",
+      "status": "partial",
+      "reason": "unverified_archive_or_cap",
+      "requested_count": 1,
+      "pages": 1,
+      "discovered": 51,
+      "inserted": 38,
+      "attempted": true
+    },
+    {
+      "day": "2026-11-06",
+      "status": "partial",
+      "reason": "unverified_archive_or_cap",
+      "requested_count": 1,
+      "pages": 1,
+      "discovered": 40,
+      "inserted": 35,
+      "attempted": true
+    },
+    {
+      "day": "2026-11-07",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-11-08",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-11-09",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-11-10",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-11-11",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-11-12",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-11-13",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-11-14",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-11-15",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-11-16",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-11-17",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-11-18",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-11-19",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-11-20",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-11-21",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-11-22",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-11-23",
+      "status": "partial",
+      "reason": "more_pages",
+      "requested_count": 1,
+      "pages": 1,
+      "discovered": 25,
+      "inserted": 19,
+      "attempted": true
+    },
+    {
+      "day": "2026-11-24",
+      "status": "partial",
+      "reason": "more_pages",
+      "requested_count": 1,
+      "pages": 1,
+      "discovered": 47,
+      "inserted": 40,
+      "attempted": true
+    },
+    {
+      "day": "2026-11-25",
+      "status": "partial",
+      "reason": "more_pages",
+      "requested_count": 1,
+      "pages": 1,
+      "discovered": 32,
+      "inserted": 22,
+      "attempted": true
+    },
+    {
+      "day": "2026-11-26",
+      "status": "partial",
+      "reason": "more_pages",
+      "requested_count": 1,
+      "pages": 1,
+      "discovered": 36,
+      "inserted": 24,
+      "attempted": true
+    },
+    {
+      "day": "2026-11-27",
+      "status": "partial",
+      "reason": "more_pages",
+      "requested_count": 1,
+      "pages": 1,
+      "discovered": 51,
+      "inserted": 36,
+      "attempted": true
+    },
+    {
+      "day": "2026-11-28",
+      "status": "partial",
+      "reason": "more_pages",
+      "requested_count": 1,
+      "pages": 1,
+      "discovered": 55,
+      "inserted": 39,
+      "attempted": true
+    },
+    {
+      "day": "2026-11-29",
+      "status": "retry_pending",
+      "reason": "live_poll_active",
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-11-30",
+      "status": "retry_pending",
+      "reason": "live_poll_active",
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-12-01",
+      "status": "partial",
+      "reason": "more_pages",
+      "requested_count": 1,
+      "pages": 1,
+      "discovered": 43,
+      "inserted": 22,
+      "attempted": true
+    },
+    {
+      "day": "2026-12-02",
+      "status": "partial",
+      "reason": "more_pages",
+      "requested_count": 1,
+      "pages": 1,
+      "discovered": 43,
+      "inserted": 29,
+      "attempted": true
+    },
+    {
+      "day": "2026-12-03",
+      "status": "retry_pending",
+      "reason": "live_poll_active",
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-12-04",
+      "status": "retry_pending",
+      "reason": "live_poll_active",
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-12-05",
+      "status": "partial",
+      "reason": "more_pages",
+      "requested_count": 1,
+      "pages": 1,
+      "discovered": 36,
+      "inserted": 8,
+      "attempted": true
+    },
+    {
+      "day": "2026-12-06",
+      "status": "retry_pending",
+      "reason": "live_poll_active",
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-12-07",
+      "status": "partial",
+      "reason": "unverified_archive_or_cap",
+      "requested_count": 1,
+      "pages": 1,
+      "discovered": 62,
+      "inserted": 50,
+      "attempted": true
+    },
+    {
+      "day": "2026-12-08",
+      "status": "partial",
+      "reason": "unverified_archive_or_cap",
+      "requested_count": 1,
+      "pages": 1,
+      "discovered": 46,
+      "inserted": 33,
+      "attempted": true
+    },
+    {
+      "day": "2026-12-09",
+      "status": "partial",
+      "reason": "unverified_archive_or_cap",
+      "requested_count": 1,
+      "pages": 1,
+      "discovered": 62,
+      "inserted": 38,
+      "attempted": true
+    },
+    {
+      "day": "2026-12-10",
+      "status": "pending",
+      "reason": null,
+      "requested_count": 1,
+      "pages": 1,
+      "discovered": 61,
+      "inserted": 40,
+      "attempted": true
+    },
+    {
+      "day": "2026-12-11",
+      "status": "retry_pending",
+      "reason": "live_poll_active",
+      "requested_count": 0,
+      "pages": 0,
+      "discovered": 0,
+      "inserted": 0,
+      "attempted": false
+    },
+    {
+      "day": "2026-12-12",
+      "status": "partial",
+      "reason": "unverified_archive_or_cap",
+      "requested_count": 6,
+      "pages": 6,
+      "discovered": 185,
+      "inserted": 40,
+      "attempted": true
+    },
+    {
+      "day": "2026-12-13",
+      "status": "retry_pending",
+      "reason": "live_poll_active",
+      "requested_count": 1,
+      "pages": 1,
+      "discovered": 3,
+      "inserted": 2,
+      "attempted": true
+    }
+  ],
+  "dashboard/overview": {
+    "total_articles": 3397,
+    "processed_articles": 1066,
+    "total_companies": 1,
+    "high_risk_items": 412,
+    "critical_risk_items": 129,
+    "last_hour_articles": 3,
+    "last_hour_processed": 0
+  },
+  "live/status": {
+    "windows_total": 86,
+    "windows_done": 0,
+    "percent": 0,
+    "pending": 44,
+    "failed": 0,
+    "retrying": 11,
+    "partial": 31,
+    "unavailable": 0,
+    "contiguous_date": null,
+    "eligible": 2012,
+    "prior_total": 1170,
+    "prior_pending": 1170,
+    "processed": 73,
+    "skipped_processing": 0,
+    "processing_backlog": 1939,
+    "processing_failed": 0,
+    "processing_retry": 0,
+    "processing_active": 1,
+    "last_processed_at": "2026-12-13T10:38:06.332163+00:00",
+    "attempted": 33,
+    "attempted_retrying": 1,
+    "outcomes": 33,
+    "is_catching_up": true,
+    "activity": "processing",
+    "company_id": 3,
+    "covered_through": null,
+    "gap_seconds": null,
+    "oldest_covered": "2026-09-18T00:00:00+00:00",
+    "timezone": "UTC",
+    "target": "2026-12-13T01:09:50.184349+00:00",
+    "recovering_date": null,
+    "last_recovery_at": "2026-12-13T10:37:27.996447+00:00",
+    "current_day": "retry_pending",
+    "last_attempt": "2026-12-13T10:37:20.271410+00:00",
+    "discovered": 1361,
+    "inserted": 842,
+    "duplicates": 197,
+    "rejected": 322
+  }
+}

@@ -1,6 +1,8 @@
 "use client";
+import { useDialogFocus } from "@/components/use-dialog-focus";
 
-import { useEffect, useMemo, useState } from "react";
+import { useAutoRefresh } from "@/lib/use-auto-refresh";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   ChevronDown,
@@ -98,33 +100,45 @@ export function IntelligencePageClient({ initialItems }: Props) {
   const [page, setPage] = useState(1);
   
   
+  const [refreshed, setRefreshed] = useState<Date | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [featuredArticleId, setFeaturedArticleId] = useState<number | null>(null);
   const [readerArticleId, setReaderArticleId] = useState<number | null>(null);
   const [viewAllOpen, setViewAllOpen] = useState(false);
 
+  const dialog = useDialogFocus<HTMLElement>(viewAllOpen);
+  const knownIds = useRef(new Set(initialItems.map(item => item.article_id)));
+  const [arrived, setArrived] = useState<Set<number>>(new Set());
+  useEffect(() => {
+    if (!arrived.size) return;
+    const timer = window.setTimeout(() => setArrived(new Set()), 8000);
+    return () => window.clearTimeout(timer);
+  }, [arrived]);
+  const refreshBusy = useRef(false);
   const fetchItems = async () => {
+    if (document.hidden || refreshBusy.current) return;
+    refreshBusy.current = true;
     try {
       
       const data = await getDashboardIntelligence(10000);
-      setItems(data.items);
+      const unique = new Map(data.items.map(item => [item.article_id, item]));
+      const additions = [...unique.keys()].filter(id => !knownIds.current.has(id));
+      if (additions.length) setArrived(new Set(additions));
+      knownIds.current = new Set(unique.keys());
+      setItems([...unique.values()]);
       
       
+      setRefreshed(new Date());
       setError(null);
     } catch (caughtError) {
       console.error("Failed to refresh intelligence feed", caughtError);
       setError("Unable to load Intelligence Feed.");
-      
+    } finally {
+      refreshBusy.current = false;
     }
   };
 
-  useEffect(() => {
-    const interval = window.setInterval(() => {
-      void fetchItems();
-    }, 5000);
-
-    return () => window.clearInterval(interval);
-  }, []);
+  useAutoRefresh(fetchItems, { intervalMs: 15000 });
 
   const filteredItems = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -264,7 +278,7 @@ export function IntelligencePageClient({ initialItems }: Props) {
           description="Latest processed media intelligence with AI triage, semantic sentiment, deterministic risk scoring, and business-impact analysis."
           status={
             <span className="page-live-chip" aria-live="polite">
-              <span className="page-live-label">LIVE</span>
+              <span className="page-live-label">{error ? "Refresh failed" : refreshed ? `Updated ${refreshed.toLocaleTimeString()}` : "Initial snapshot"}</span>
             </span>
           }
           imageSrc="/intelligence-hero.png"
@@ -401,7 +415,7 @@ export function IntelligencePageClient({ initialItems }: Props) {
         </div>
 
         <div className="mt-6 grid gap-5 xl:grid-cols-[1.1fr_1.6fr]">
-          <section className="overflow-hidden rounded-[14px] border border-border bg-surface shadow-[0_4px_18px_rgba(28,23,52,0.06)]">
+          <section className="nova-card intel-feature nova-spotlight relative isolate overflow-hidden rounded-[14px] border border-border bg-surface shadow-[0_4px_18px_rgba(28,23,52,0.06)]">
             <div className="border-b border-border px-4 py-3">
               <h2 className="text-[15px] font-semibold text-text">Featured Intelligence</h2>
             </div>
@@ -499,10 +513,10 @@ export function IntelligencePageClient({ initialItems }: Props) {
                 </div>
 
                 <div className="border-t border-border pt-4 space-y-4">
-                  <div>
-                    <h4 className="text-[12px] font-bold text-text">Why it matters</h4>
+                  <details open>
+                    <summary className="cursor-pointer text-[12px] font-bold text-text">Why it matters</summary>
                     <p className="mt-1 text-[13px] leading-5 text-muted">{featuredItem.why_it_matters || "No context provided."}</p>
-                  </div>
+                  </details>
                   <div>
                     <h4 className="text-[12px] font-bold text-text">Recommended action</h4>
                     <p className="mt-1 text-[13px] leading-5 text-muted">{featuredItem.recommended_action || "No recommendation provided."}</p>
@@ -512,7 +526,11 @@ export function IntelligencePageClient({ initialItems }: Props) {
                 <div className="flex items-center gap-3 pt-2">
                   <button
                     type="button"
-                    onClick={() => openArticleReader(featuredItem.article_id)}
+                    onClick={() => {
+                      // Keep the article under review in place across live arrivals.
+                      setFeaturedArticleId(featuredItem.article_id);
+                      openArticleReader(featuredItem.article_id);
+                    }}
                     className="inline-flex flex-1 items-center justify-center gap-2 rounded-[10px] border border-border bg-surface px-3 py-2 text-[13px] font-semibold text-text transition-colors hover:bg-surface-raised"
                   >
                     View Article <ArrowRight className="h-4 w-4" />
@@ -529,7 +547,7 @@ export function IntelligencePageClient({ initialItems }: Props) {
             )}
           </section>
 
-          <section className="overflow-hidden rounded-[14px] border border-border bg-surface shadow-[0_4px_18px_rgba(28,23,52,0.06)]">
+          <section className="nova-card intel-feature nova-spotlight relative isolate overflow-hidden rounded-[14px] border border-border bg-surface shadow-[0_4px_18px_rgba(28,23,52,0.06)]">
             <div className="border-b border-border px-4 py-3">
               <h2 className="text-[15px] font-semibold text-text">Live Intelligence Queue</h2>
             </div>
@@ -546,7 +564,7 @@ export function IntelligencePageClient({ initialItems }: Props) {
                 {paginatedItems.map((item, index) => {
                   const tags = [item.monitoring_topic, item.event_type].filter(Boolean).slice(0, 2);
                   return (
-                    <div key={item.article_id} className="nova-article hover:border-border-strong focus-within:border-border-strong focus-within:bg-surface-raised flex items-start gap-3 border-b border-border px-2 py-3 last:border-b-0 hover:bg-surface-raised">
+                    <div key={item.article_id} data-new={arrived.has(item.article_id) || undefined} className="nova-article hover:border-border-strong focus-within:border-border-strong focus-within:bg-surface-raised flex items-start gap-3 border-b border-border px-2 py-3 last:border-b-0 hover:bg-surface-raised">
                       <div className="w-5 pt-2 text-right text-[12px] font-medium text-muted">{(page - 1) * pageSize + index + 1}</div>
                       <div className="flex shrink-0 pt-1"><PublisherLogo publisherName={item.publisher_name || item.source_name || "Nova Cops"} size={42} className="rounded-[10px]" /></div>
 
@@ -581,8 +599,8 @@ export function IntelligencePageClient({ initialItems }: Props) {
                               {formatLabel(item.sentiment)}
                             </Badge>
                           )}
-                          {tags.map((tag) => (
-                            <span key={`${item.article_id}-${tag}`} className="inline-flex items-center rounded-full border border-border bg-surface-raised px-2 py-0.5 text-[10px] font-medium text-text-body">
+                          {tags.map((tag, tagIdx) => (
+                            <span key={`${item.article_id}-${tag}-${tagIdx}`} className="inline-flex items-center rounded-full border border-border bg-surface-raised px-2 py-0.5 text-[10px] font-medium text-text-body">
                               {formatLabel(tag ?? "Other")}
                             </span>
                           ))}
@@ -676,7 +694,7 @@ export function IntelligencePageClient({ initialItems }: Props) {
         onMouseDown={(e) => { if (e.target === e.currentTarget) setViewAllOpen(false); }}
       >
         <section
-          role="dialog"
+          ref={dialog} onKeyDown={event => { if (event.key === "Escape") setViewAllOpen(false); }} role="dialog"
           aria-modal="true"
           aria-labelledby="view-all-title"
           className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl"
@@ -735,8 +753,8 @@ export function IntelligencePageClient({ initialItems }: Props) {
                             {formatLabel(item.sentiment)}
                           </Badge>
                         )}
-                        {tags.map((tag) => (
-                          <span key={`${item.article_id}-${tag}`} className="inline-flex items-center rounded-full border border-border bg-surface-raised px-2 py-0.5 text-[10px] font-medium text-text-body">
+                        {tags.map((tag, tagIdx) => (
+                          <span key={`${item.article_id}-${tag}-${tagIdx}`} className="inline-flex items-center rounded-full border border-border bg-surface-raised px-2 py-0.5 text-[10px] font-medium text-text-body">
                             {formatLabel(tag ?? "Other")}
                           </span>
                         ))}

@@ -1,7 +1,9 @@
 "use client";
+import { useDialogFocus } from "@/components/use-dialog-focus";
 
 import {
   useCallback,
+  useRef,
   useEffect,
   useState,
 } from "react";
@@ -101,7 +103,7 @@ function AnalyticsMetricCard({
 }) {
   const animatedValue = useCountUp(value, 650);
   return (
-    <article className={`analytics-metric-enter relative overflow-hidden rounded-2xl border border-[rgba(90,72,160,0.12)] bg-gradient-to-br ${tintClass} px-5 py-4 shadow-[0_8px_20px_rgba(65,50,120,0.06)] transition-shadow hover:shadow-[0_10px_24px_rgba(65,50,120,0.1)]`}>
+    <article className={`nova-spotlight analytics-metric-enter relative overflow-hidden rounded-2xl border border-[rgba(90,72,160,0.12)] bg-gradient-to-br ${tintClass} px-5 py-4 shadow-[0_8px_20px_rgba(65,50,120,0.06)] transition-shadow hover:shadow-[0_10px_24px_rgba(65,50,120,0.1)]`}>
       <div className="relative z-10 flex items-start gap-4">
         <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${iconClass}`}>
           <Icon size={21} strokeWidth={2.1} aria-hidden="true" />
@@ -158,7 +160,7 @@ function ImpactCategoryRow({
         <span className="text-[13px] font-bold tabular-nums text-text">{value.toLocaleString()}</span>
         <button type="button" onClick={onViewArticles} disabled={value === 0} aria-label={`View ${value} ${formatLabel(label)} articles`} className="rounded-full p-1 text-muted transition-colors hover:bg-primary-soft hover:text-primary disabled:cursor-not-allowed disabled:opacity-35"><ChevronRight size={15} aria-hidden="true" /></button>
       </div>
-      <div className="ml-11 mt-2 flex items-center gap-3"><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#ECEAF5]"><div className="analytics-impact-bar h-full rounded-full bg-gradient-to-r from-[#9A7AE8] to-[#6B4DE6]" style={{ width: `${percentage}%`, animationDelay: `${Math.min(index * 60, 120)}ms` }} /></div><span className="w-10 text-right text-[11px] font-semibold text-muted">{percentage.toFixed(1)}%</span></div>
+      <div className="ml-11 mt-2 flex items-center gap-3"><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#ECEAF5]"><div className="analytics-impact-bar h-full rounded-full bg-gradient-to-r from-[#9A7AE8] to-[#6B4DE6]" style={{ width: `${percentage}%`, animationDelay: `${Math.min(index * 60, 120)}ms` }} /></div><span className="w-10 text-right text-[11px] font-semibold text-text">{percentage.toFixed(1)}%</span></div>
     </div>
   );
 }
@@ -172,6 +174,7 @@ function ImpactCategoriesModal({
   onClose: () => void;
   onSelect: (category: string) => void;
 }) {
+  const dialog = useDialogFocus<HTMLElement>(true);
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -184,7 +187,7 @@ function ImpactCategoriesModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-text/40 p-4 sm:p-6" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <section role="dialog" aria-modal="true" aria-labelledby="impact-categories-title" className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_20px_60px_rgba(65,50,120,0.2)]">
+      <section ref={dialog} role="dialog" aria-modal="true" aria-labelledby="impact-categories-title" className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_20px_60px_rgba(65,50,120,0.2)]">
         <header className="flex items-start justify-between gap-4 border-b border-border px-5 py-4 sm:px-6">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">Business Impact</p>
@@ -245,6 +248,7 @@ function ImpactArticlesModal({
   const [reportStatus, setReportStatus] = useState<"idle" | "generating" | "done" | "error">("idle");
   const [reportError, setReportError] = useState("");
 
+  const dialog = useDialogFocus<HTMLElement>(true);
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -275,7 +279,7 @@ function ImpactArticlesModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-text/40 p-4 sm:p-6" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <section role="dialog" aria-modal="true" aria-labelledby="impact-articles-title" className="flex h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_20px_60px_rgba(65,50,120,0.2)]">
+      <section ref={dialog} role="dialog" aria-modal="true" aria-labelledby="impact-articles-title" className="flex h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_20px_60px_rgba(65,50,120,0.2)]">
         <header className="flex items-start justify-between gap-4 border-b border-border px-5 py-4 sm:px-6">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">Business Impact</p>
@@ -387,8 +391,11 @@ export default function AnalyticsPage() {
     void loadCompany();
   }, []);
 
+  const requestVersion = useRef(0);
+  const invalidateRequest = useCallback(() => { requestVersion.current++; }, []);
   const loadAnalytics = useCallback(
     async (showLoading = true) => {
+      const version = ++requestVersion.current;
       if (companyId === null) {
         return;
       }
@@ -424,16 +431,18 @@ export default function AnalyticsPage() {
           withRetries(() => getSourceAnalytics(range.start, range.end, companyId))
         ]);
 
+        if (requestVersion.current !== version) return;
         setData(overview);
         setSources(srcRes.sources);
       } catch (cause) {
+        if (requestVersion.current !== version) return;
         setError(
           cause instanceof Error
             ? cause.message
             : "Unable to load analytics.",
         );
       } finally {
-        if (showLoading) {
+        if (requestVersion.current === version) {
           setLoading(false);
         }
       }
@@ -456,8 +465,9 @@ export default function AnalyticsPage() {
 
     return () => {
       window.clearTimeout(timer);
+      invalidateRequest();
     };
-  }, [loadAnalytics]);
+  }, [loadAnalytics, invalidateRequest]);
 
   const autoRefreshEnabled =
     companyId !== null
@@ -573,6 +583,7 @@ export default function AnalyticsPage() {
           </button>
         </div>
 
+        {loading && data && <p role="status" className="text-sm text-muted">Updating analytics?</p>}
         {error && (
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-critical-border bg-critical-bg p-4 text-sm text-critical">
             <span>{error}</span>
@@ -583,7 +594,7 @@ export default function AnalyticsPage() {
         {preset === "custom" &&
         (!customStart || !customEnd) ? (
           <EmptyState title="Select a custom time range" description="Choose both a start and end date to load analytics." />
-        ) : loading ? (
+        ) : loading && !data ? (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {[1, 2, 3, 4].map((item) => <div key={item} className="h-[126px] animate-pulse rounded-2xl border border-border bg-white/70" />)}
           </div>

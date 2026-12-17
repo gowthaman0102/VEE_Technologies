@@ -13,10 +13,20 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0"
     app_env: str = "development"
     debug: bool = False
+    oidc_issuer: str = ""
+    oidc_audience: str = ""
+    oidc_jwks_url: str = ""
+    oidc_companies_claim: str = "company_ids"
+    oidc_roles_claim: str = "roles"
+
+    @property
+    def requires_identity(self) -> bool:
+        return bool(self.oidc_issuer) or self.app_env.lower() not in {"test", "development", "local"}
+
     cors_origins: str = ""
 
     database_url: str = (
-        "postgresql+asyncpg://media_user:change_me@localhost:5432/media_intelligence"
+        "postgresql+asyncpg://media_user@localhost:5432/media_intelligence"
     )
 
     newsapi_api_key: str | None = None
@@ -53,6 +63,15 @@ class Settings(BaseSettings):
 
     live_ingestion_interval_seconds: int = 60
     backfill_max_days: int = 90
+    monitoring_timezone: str = "UTC"
+    monitoring_starts: dict[int, str] = {}
+    monitoring_zones: dict[int, str] = {}
+    recovery_queue_name: str = "media-intelligence-recovery"
+    recovery_interval_seconds: int = 30
+    recovery_dispatch_limit: int = 6
+    recovery_overlap_days: int = 3
+    recovery_retry_limit: int = 5
+    recovery_newsapi_budget: int = 0
     live_per_source_limit: int = 100
     live_max_age_days: int | None = None
     live_overlap_minutes: int = 120

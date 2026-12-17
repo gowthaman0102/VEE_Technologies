@@ -114,6 +114,8 @@ async def search_articles(
                 source_name=item.source_name,
                 url=item.url,
                 published_at=item.published_at,
+                collected_at=item.collected_at,
+                publisher_name=item.publisher_name,
                 distance=item.distance,
                 similarity=item.similarity,
                 event_type=item.event_type,

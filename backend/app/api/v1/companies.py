@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import Request, APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
+from app.models.company import Company
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -38,6 +40,7 @@ from app.services.company_relevance_service import (
     score_company_article_relevance,
 )
 from app.services.client_configuration_service import (
+    ConfigurationConflict,
     get_client_config,
     update_client_config,
 )
@@ -48,8 +51,19 @@ router = APIRouter(prefix="/companies", tags=["Companies"])
 
 @router.get("/active", response_model=ActiveCompanyResponse)
 async def get_active_company_endpoint(
+    request: Request,
     db: AsyncSession = Depends(get_db),
 ) -> ActiveCompanyResponse:
+    company_ids = getattr(request.state, "company_ids", None)
+    if company_ids is not None:
+        stmt = select(Company).where(Company.id.in_(company_ids), Company.is_active.is_(True))
+        selected = getattr(request.state, "selected_company", None)
+        if selected is not None:
+            stmt = stmt.where(Company.id == selected)
+        company = await db.scalar(stmt.order_by(Company.id).limit(1))
+        if company is None:
+            raise HTTPException(404, "No authorized company available.")
+        return ActiveCompanyResponse(id=company.id, name=company.name)
     profile = await get_active_company_profile(db)
     if profile is None:
         raise HTTPException(
@@ -94,8 +108,12 @@ async def create_company_endpoint(
     response_model=list[CompanyResponse],
 )
 async def list_companies_endpoint(
+    request: Request,
     db: AsyncSession = Depends(get_db),
 ) -> list[CompanyResponse]:
+    company_ids = getattr(request.state, "company_ids", None)
+    if company_ids is not None:
+        return list((await db.scalars(select(Company).where(Company.id.in_(company_ids)).order_by(Company.id))).all())
     return await list_companies(db)
 
 
@@ -194,12 +212,18 @@ async def get_company_configuration_endpoint(
     response_model=ClientConfiguration,
 )
 async def update_company_configuration_endpoint(
+    request: Request,
     company_id: int,
     data: ClientConfigurationUpdate,
     db: AsyncSession = Depends(get_db),
 ) -> ClientConfiguration:
     try:
-        return await update_client_config(db, company_id, data)
+        return await update_client_config(db, company_id, data, actor=getattr(request.state, "actor", "local-development"))
+    except ConfigurationConflict as exc:
+        await db.rollback()
+        raise HTTPException(
+            status_code=409, detail="Reload the latest configuration before saving thresholds."
+        ) from exc
     except SQLAlchemyError as exc:
         await db.rollback()
         raise HTTPException(

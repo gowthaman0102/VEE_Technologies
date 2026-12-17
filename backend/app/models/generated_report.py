@@ -135,3 +135,13 @@ class GeneratedReport(Base):
         server_default=func.now(),
         index=True,
     )
+
+
+class ReportDelivery(Base):
+    __tablename__ = "report_deliveries"
+
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id", ondelete="CASCADE"), primary_key=True)
+    batch_id: Mapped[str] = mapped_column(String(50), primary_key=True)
+    status: Mapped[str] = mapped_column(String(20))
+    attempts: Mapped[int] = mapped_column(Integer)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

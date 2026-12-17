@@ -1,3 +1,4 @@
+import { isPublisherUrl } from "@/lib/publisher-url";
 import { formatLabel } from "@/lib/format";
 import type { DashboardIntelligenceItem } from "@/lib/api";
 import { PublisherLogo } from "./publisher-logo";
@@ -44,9 +45,9 @@ export function LatestArticleCard({ article }: { article: DashboardIntelligenceI
         </div>
 
         <div className="flex items-center justify-between border-t border-border pt-4">
-          <a href={article.url} className="inline-flex items-center justify-center rounded-[8px] border border-border bg-white px-3.5 py-1.5 text-[13px] font-bold text-text transition-colors duration-150 hover:border-primary hover:bg-surface-raised">
+          {isPublisherUrl(article.url) && <a href={article.url} className="inline-flex items-center justify-center rounded-[8px] border border-border bg-white px-3.5 py-1.5 text-[13px] font-bold text-text transition-colors duration-150 hover:border-primary hover:bg-surface-raised">
             View <span aria-hidden="true" className="ml-1.5">→</span>
-          </a>
+          </a>}
         </div>
       </div>
     </article>

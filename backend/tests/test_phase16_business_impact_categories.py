@@ -27,6 +27,7 @@ async def test_business_impact_counts_all_categories():
 
     rows = [
         SimpleNamespace(
+            article_id=101,
             primary_category="financial",
             categories=[
                 "financial",
@@ -35,6 +36,7 @@ async def test_business_impact_counts_all_categories():
             article_time=timestamp,
         ),
         SimpleNamespace(
+            article_id=102,
             primary_category="financial",
             categories=[
                 "financial",
@@ -74,9 +76,19 @@ async def test_business_impact_deduplicates_category_per_article():
 
     rows = [
         SimpleNamespace(
+            article_id=201,
             primary_category="reputation",
             categories=[
                 "reputation",
+                "reputation",
+                "customer",
+            ],
+            article_time=timestamp,
+        ),
+        SimpleNamespace(
+            article_id=201,
+            primary_category="reputation",
+            categories=[
                 "reputation",
                 "customer",
             ],

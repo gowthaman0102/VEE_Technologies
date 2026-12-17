@@ -1,6 +1,19 @@
 from urllib.parse import urlsplit
 
-from googlenewsdecoder import new_decoderv1
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+
+def new_decoderv1(url: str) -> dict:
+    # The decoder uses synchronous requests without deadlines. Bound the entire
+    # operation, including DNS, and isolate its transport from the host process.
+    result = subprocess.run(
+        [sys.executable, "-I", str(Path(__file__).with_name("decode_news.py"))],
+        input=url, capture_output=True, text=True, encoding="utf-8", timeout=10, check=True,
+    )
+    return json.loads(result.stdout)
 
 
 def is_google_news_url(

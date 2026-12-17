@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import { X, Search, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 
 import { DashboardArticleItem, getRiskDrilldown } from "@/lib/api";
+import { useDialogFocus } from "./use-dialog-focus";
 import { ArticleRow } from "@/components/article-row";
 import { EmptyState } from "@/components/ui/empty-state";
 
@@ -29,6 +30,7 @@ export function RiskDrilldownModal({
   const [error, setError] = useState<string | null>(null);
   
   const [page, setPage] = useState(1);
+  const [retryTick, setRetryTick] = useState(0);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   
@@ -75,7 +77,7 @@ export function RiskDrilldownModal({
     fetchDrilldown();
 
     return () => { isMounted = false; };
-  }, [isOpen, metric, value, page, debouncedSearch]);
+  }, [isOpen, metric, value, page, debouncedSearch, retryTick]);
 
   // Handle Escape and outside click
   useEffect(() => {
@@ -87,15 +89,7 @@ export function RiskDrilldownModal({
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Prevent background scroll
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
-    return () => { document.body.style.overflow = ""; };
-  }, [isOpen]);
+  const dialog = useDialogFocus<HTMLElement>(isOpen);
 
   if (!isOpen) return null;
 
@@ -108,6 +102,7 @@ export function RiskDrilldownModal({
       />
       
       <section 
+        ref={dialog} tabIndex={-1}
         role="dialog" 
         aria-modal="true" 
         aria-labelledby="risk-drilldown-title" 
@@ -149,7 +144,7 @@ export function RiskDrilldownModal({
           {error ? (
             <div className="flex h-full flex-col items-center justify-center">
               <EmptyState title="Unable to load matching articles." description={error} />
-              <button onClick={() => setPage(page)} className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover">Retry</button>
+              <button onClick={() => setRetryTick((t) => t + 1)} className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover">Retry</button>
             </div>
           ) : loading ? (
             <div className="flex h-full items-center justify-center">

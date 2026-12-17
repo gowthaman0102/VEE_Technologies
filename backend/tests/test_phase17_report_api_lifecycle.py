@@ -21,6 +21,9 @@ class FakeDB:
     async def get(self, model, report_id):
         return self.record
 
+    async def scalar(self, statement):
+        return self.record
+
     async def rollback(self):
         return None
 
@@ -86,7 +89,7 @@ def test_delete_report_removes_record(monkeypatch):
 
     app.dependency_overrides[get_db] = override_db
     try:
-        response = client.delete("/api/v1/reports/123")
+        response = client.delete("/api/v1/reports/123", params={"company_id": 2})
     finally:
         app.dependency_overrides.clear()
 
@@ -103,7 +106,7 @@ def test_delete_report_returns_not_found():
 
     app.dependency_overrides[get_db] = override_db
     try:
-        response = client.delete("/api/v1/reports/404")
+        response = client.delete("/api/v1/reports/404", params={"company_id": 2})
     finally:
         app.dependency_overrides.clear()
 
@@ -554,3 +557,140 @@ def test_report_history_exposes_status_and_error():
     assert data["items"][1]["id"] == 123
     assert data["items"][1]["status"] == "success"
     assert data["items"][1]["error"] is None
+
+
+def test_delete_reports_bulk_deletes_owned_records_and_preserves_atomicity():
+    from unittest.mock import MagicMock
+
+    class BulkFakeDB:
+        def __init__(self, rows):
+            self.rows = rows
+            self.deleted = []
+            self.committed = False
+            self.rolled_back = False
+
+        async def execute(self, statement):
+            res = MagicMock()
+            res.scalars.return_value.all.return_value = self.rows
+            return res
+
+        async def delete(self, record):
+            self.deleted.append(record.id)
+
+        async def commit(self):
+            self.committed = True
+
+        async def rollback(self):
+            self.rolled_back = True
+
+    owned = [SimpleNamespace(id=i, company_id=2) for i in range(1, 151)]
+    db = BulkFakeDB(owned)
+
+    async def override_db():
+        yield db
+
+    app.dependency_overrides[get_db] = override_db
+    try:
+        response = client.request(
+            "DELETE",
+            "/api/v1/reports/bulk",
+            json={"company_id": 2, "report_ids": list(range(1, 151))},
+        )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    assert response.json() == {"deleted": 150}
+    assert len(db.deleted) == 150
+    assert db.committed is True
+
+
+def test_delete_reports_bulk_rejects_foreign_or_missing_without_partial_delete():
+    from unittest.mock import MagicMock
+
+    class PartialMatchDB:
+        def __init__(self):
+            self.deleted = []
+            self.committed = False
+
+        async def execute(self, statement):
+            res = MagicMock()
+            # Only report 10 matches company 2; report 99 belongs to another company or is missing
+            res.scalars.return_value.all.return_value = [SimpleNamespace(id=10, company_id=2)]
+            return res
+
+        async def delete(self, record):
+            self.deleted.append(record.id)
+
+        async def commit(self):
+            self.committed = True
+
+    db = PartialMatchDB()
+
+    async def override_db():
+        yield db
+
+    app.dependency_overrides[get_db] = override_db
+    try:
+        response = client.request(
+            "DELETE",
+            "/api/v1/reports/bulk",
+            json={"company_id": 2, "report_ids": [10, 99]},
+        )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 404
+    assert db.deleted == []
+    assert db.committed is False
+
+
+def test_delete_reports_bulk_rejects_duplicates():
+    response = client.request(
+        "DELETE",
+        "/api/v1/reports/bulk",
+        json={"company_id": 2, "report_ids": [10, 10]},
+    )
+    assert response.status_code == 422
+
+
+def test_delete_reports_bulk_rolls_back_on_db_error():
+    from unittest.mock import MagicMock
+    from sqlalchemy.exc import SQLAlchemyError
+
+    class FailingCommitDB:
+        def __init__(self):
+            self.deleted = []
+            self.rolled_back = False
+
+        async def execute(self, statement):
+            res = MagicMock()
+            res.scalars.return_value.all.return_value = [SimpleNamespace(id=10, company_id=2)]
+            return res
+
+        async def delete(self, record):
+            self.deleted.append(record.id)
+
+        async def commit(self):
+            raise SQLAlchemyError("simulated commit failure")
+
+        async def rollback(self):
+            self.rolled_back = True
+
+    db = FailingCommitDB()
+
+    async def override_db():
+        yield db
+
+    app.dependency_overrides[get_db] = override_db
+    try:
+        response = client.request(
+            "DELETE",
+            "/api/v1/reports/bulk",
+            json={"company_id": 2, "report_ids": [10]},
+        )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 500
+    assert db.rolled_back is True

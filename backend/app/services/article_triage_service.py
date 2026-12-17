@@ -1,4 +1,4 @@
-﻿import json
+import json
 from dataclasses import dataclass
 
 from app.llm import LLMProvider, get_llm_provider
@@ -45,9 +45,7 @@ async def triage_article(
     rag_limit: int = 3,
 ) -> ArticleTriageServiceResult:
     if rag_limit < 1:
-        raise ValueError(
-            "RAG retrieval limit must be at least 1."
-        )
+        raise ValueError("RAG retrieval limit must be at least 1.")
 
     article = await get_article(
         db,
@@ -55,9 +53,7 @@ async def triage_article(
     )
 
     if article is None:
-        raise ArticleNotFoundError(
-            f"Article {article_id} not found."
-        )
+        raise ArticleNotFoundError(f"Article {article_id} not found.")
 
     company_context = await build_company_semantic_context(
         db,
@@ -65,9 +61,7 @@ async def triage_article(
     )
 
     if company_context is None:
-        raise CompanyNotFoundError(
-            f"Company {company_id} not found."
-        )
+        raise CompanyNotFoundError(f"Company {company_id} not found.")
 
     rag_context = await retrieve_rag_context(
         db,
@@ -82,45 +76,23 @@ async def triage_article(
         rag_context,
     )
 
-    llm_provider = (
-        provider
-        if provider is not None
-        else get_llm_provider()
-    )
+    llm_provider = provider if provider is not None else get_llm_provider()
 
-    result = await llm_provider.generate(
-        prompt,
-        response_format=(
-            ArticleTriageResult.model_json_schema()
-        ),
-    )
-
-    try:
-        parsed = json.loads(result.text)
-    except json.JSONDecodeError as exc:
-        raise ValueError(
-            "LLM returned invalid JSON."
-        ) from exc
-
-    try:
-        triage = ArticleTriageResult.model_validate(
-            parsed
+    # Bound generation retries. Never persist a rejected response.
+    for attempt in range(2):
+        result = await llm_provider.generate(
+            prompt, response_format=ArticleTriageResult.model_json_schema()
         )
-    except Exception as exc:
-        raise ValueError(
-            "LLM response failed triage schema validation."
-        ) from exc
-
-    if triage.company_name != company_context.company_name:
-        raise ValueError(
-            "LLM returned an unexpected company name."
-        )
-
-    validate_triage_grounding(
-        article_content=article.cleaned_content or "",
-        triage=triage,
-    )
-
+        try:
+            triage = _validated_triage(
+                result.text, company_context.company_name, article.cleaned_content or ""
+            )
+            break
+        except ValueError as error:
+            if attempt or "unexpected company" in str(error):
+                raise
+            prompt = build_article_triage_prompt(article, company_context, None)
+            prompt += "\nPrevious output failed validation. Use the exact schema and copy evidence directly from the primary body."
     await save_article_triage(
         db,
         article_id=article.id,
@@ -134,3 +106,25 @@ async def triage_article(
         model=result.model,
         triage=triage,
     )
+
+
+def _validated_triage(raw, expected_company, content):
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ValueError("LLM returned invalid JSON.") from exc
+
+    try:
+        triage = ArticleTriageResult.model_validate(parsed)
+    except Exception as exc:
+        raise ValueError("LLM response failed triage schema validation.") from exc
+
+    if triage.company_name != expected_company:
+        raise ValueError("LLM returned an unexpected company name.")
+
+    validate_triage_grounding(
+        article_content=content,
+        triage=triage,
+    )
+
+    return triage

@@ -1,0 +1,104 @@
+{
+  "viewports": [
+    {
+      "width": 360,
+      "stable": true,
+      "covers": true,
+      "active": [
+        "company-depth",
+        "signal-travel",
+        "company-travel",
+        "company-light",
+        "company-glint",
+        "company-float"
+      ]
+    },
+    {
+      "width": 390,
+      "stable": true,
+      "covers": true,
+      "active": [
+        "company-depth",
+        "signal-travel",
+        "company-travel",
+        "company-light",
+        "company-glint",
+        "company-float"
+      ]
+    },
+    {
+      "width": 768,
+      "stable": true,
+      "covers": true,
+      "active": [
+        "company-depth",
+        "signal-travel",
+        "company-travel",
+        "company-light",
+        "company-glint",
+        "company-float"
+      ]
+    },
+    {
+      "width": 1024,
+      "stable": true,
+      "covers": true,
+      "active": [
+        "company-depth",
+        "signal-travel",
+        "company-travel",
+        "company-light",
+        "company-glint",
+        "company-float"
+      ]
+    },
+    {
+      "width": 1440,
+      "stable": true,
+      "covers": true,
+      "active": [
+        "company-depth",
+        "signal-travel",
+        "company-travel",
+        "company-light",
+        "company-glint",
+        "company-float"
+      ]
+    },
+    {
+      "width": 1920,
+      "stable": true,
+      "covers": true,
+      "active": [
+        "company-depth",
+        "signal-travel",
+        "company-travel",
+        "company-light",
+        "company-glint",
+        "company-float"
+      ]
+    }
+  ],
+  "timings": [
+    {
+      "active": true,
+      "medianMs": 6.9,
+      "p95Ms": 7.5
+    },
+    {
+      "active": false,
+      "medianMs": 7,
+      "p95Ms": 7.8
+    },
+    {
+      "active": false,
+      "medianMs": 6.9,
+      "p95Ms": 7.6
+    },
+    {
+      "active": true,
+      "medianMs": 6.9,
+      "p95Ms": 7.7
+    }
+  ]
+}

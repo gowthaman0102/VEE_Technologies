@@ -1,4 +1,4 @@
-﻿import pytest
+import pytest
 
 from app.ingestion.collectors import (
     NewsAPICollector,
@@ -167,3 +167,26 @@ def test_newsapi_source_requires_api_key():
     ):
         build_collector(source)
 
+
+
+@pytest.mark.asyncio
+async def test_official_snapshot_honors_publication_boundaries_and_stays_partial(monkeypatch):
+    from datetime import datetime, timezone, timedelta
+    from unittest.mock import AsyncMock
+    from app.ingestion import archive
+    raw = b"""<rss version="2.0"><channel><title>Fixture</title>
+      <item><title>First</title><link>https://example.invalid/a</link>
+      <pubDate>Thu, 01 Jan 2026 00:00:00 GMT</pubDate></item>
+      <item><title>Second</title><link>https://example.invalid/b</link>
+      <pubDate>Fri, 02 Jan 2026 00:00:00 GMT</pubDate></item>
+    </channel></rss>"""
+    fetch=AsyncMock(return_value=(raw,archive.OPENAI_NEWS_FEED))
+    monkeypatch.setattr(archive,"fetch",fetch)
+    monkeypatch.setattr(archive,"_official_snapshot",None)
+    start=datetime(2026,1,1,tzinfo=timezone.utc)
+    for title in ("First","Second"):
+        end=start+timedelta(days=1)
+        page=await archive.archive_page(get_source("openai_official_news"),start,end,{})
+        assert page.partial and [a.title for a in page.items]==[title]
+        start=end
+    fetch.assert_awaited_once()

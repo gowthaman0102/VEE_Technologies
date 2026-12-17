@@ -12,9 +12,11 @@
     "html2canvas-pro": "^2.5.0",
     "lucide-react": "^1.47.0",
     "next": "16.5.0",
+    "openid-client": "^6.9.1",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "react-globe.gl": "^2.38.0",
+    "redis": "^6.4.0",
     "sonner": "^2.0.8",
     "three": "^0.186.1"
   },
@@ -28,5 +30,11 @@
     "eslint-config-next": "16.5.0",
     "tailwindcss": "^4.2.4",
     "typescript": "^5"
+  },
+  "imports": {
+    "#api-fetch": {
+      "react-server": "./src/lib/api-fetch.server.ts",
+      "default": "./src/lib/api-fetch.client.ts"
+    }
   }
 }

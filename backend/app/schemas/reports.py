@@ -23,7 +23,7 @@ class ReportRequest(BaseModel):
         "intelligence_export",
     ] = "standard"
     
-    article_ids: list[int] | None = None
+    article_ids: list[int] | None = Field(default=None, max_length=10000)
     
     business_impact_category: Literal[
         "financial",

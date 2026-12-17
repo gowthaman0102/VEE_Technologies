@@ -215,28 +215,34 @@ async def run_single_source(
 )
 async def trigger_catch_up(
     request: CatchUpRequest | None = Body(default=None),
+    company_id: int | None = None,
 ) -> CatchUpResponse:
     req = request or CatchUpRequest()
+    if settings.requires_identity:
+        from redis.asyncio import from_url
+        from redis.exceptions import RedisError
+        try:
+            async with from_url(settings.redis_url, socket_timeout=3, socket_connect_timeout=3) as client:
+                accepted=await client.set(f"nova:manual-recovery:{company_id}", "1", nx=True, ex=60)
+        except RedisError as exc:
+            raise HTTPException(503, "Recovery coordinator unavailable") from exc
+        if not accepted:
+            raise HTTPException(429, "Recovery already requested", headers={"Retry-After":"60"})
     try:
         task = celery_app.send_task(
             "ingestion.catch_up",
-            kwargs={"days": req.days, "source_keys": req.source_keys},
+            kwargs={"days": req.days, "source_keys": req.source_keys, "company_id": company_id},
         )
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"Failed to enqueue catch-up task: {exc}",
+            detail="Failed to enqueue catch-up task",
         ) from exc
-
-    try:
-        celery_app.send_task("reports.catch_up_missed")
-    except Exception:
-        pass
 
     return CatchUpResponse(
         status="queued",
         task_id=getattr(task, "id", None),
-        message="Ingestion catch-up and missed report checks enqueued.",
+        message="Ingestion catch-up enqueued.",
     )
 
 

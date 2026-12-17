@@ -21,7 +21,8 @@ class Article(Base):
 
     __table_args__ = (
         Index(
-            "uq_articles_source_external_id",
+            "uq_articles_company_source_external",
+            "company_id",
             "source_name",
             "external_id",
             unique=True,

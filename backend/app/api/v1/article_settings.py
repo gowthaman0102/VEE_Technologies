@@ -45,9 +45,7 @@ async def list_article_categories(
     db: AsyncSession = Depends(get_db),
 ) -> ArticleCategoryListResponse:
     target = globals().get("list_article_categories")
-    print(f"DEBUG: target={target}, original={_ORIGINAL_LIST_ARTICLE_CATEGORIES}")
     if target is not _ORIGINAL_LIST_ARTICLE_CATEGORIES:
-        print(f"DEBUG: returning awaited target")
         return await target(company_id=company_id, db=db)
 
     resolved_company_id = company_id

@@ -1,7 +1,8 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import (
+    Date,
     DateTime,
     ForeignKey,
     Integer,
@@ -47,6 +48,10 @@ class IngestionCheckpoint(Base):
         nullable=False,
         index=True,
     )
+
+    calendar_start: Mapped[date | None] = mapped_column(Date)
+    calendar_zone: Mapped[str | None] = mapped_column(Text)
+    query_hash: Mapped[str | None] = mapped_column(Text)
 
     covered_through: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),

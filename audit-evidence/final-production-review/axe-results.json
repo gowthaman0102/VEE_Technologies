@@ -1,0 +1,234 @@
+[
+  {
+    "width": 1440,
+    "route": "/",
+    "version": "4.14.1",
+    "passes": 27,
+    "manual": 2,
+    "issues": [],
+    "keyboardFocus": {
+      "element": "BUTTON",
+      "focusVisible": true,
+      "indicator": true
+    },
+    "doubleZoomEquivalentOverflow": 0,
+    "scaledOverflow": 0
+  },
+  {
+    "width": 1440,
+    "route": "/intelligence",
+    "version": "4.14.1",
+    "passes": 27,
+    "manual": 1,
+    "issues": [],
+    "keyboardFocus": {
+      "element": "BUTTON",
+      "focusVisible": true,
+      "indicator": true
+    },
+    "doubleZoomEquivalentOverflow": 0,
+    "scaledOverflow": 0
+  },
+  {
+    "width": 1440,
+    "route": "/analytics",
+    "version": "4.14.1",
+    "passes": 29,
+    "manual": 1,
+    "issues": [],
+    "keyboardFocus": {
+      "element": "BUTTON",
+      "focusVisible": true,
+      "indicator": true
+    },
+    "doubleZoomEquivalentOverflow": 0,
+    "scaledOverflow": 0
+  },
+  {
+    "width": 1440,
+    "route": "/companies",
+    "version": "4.14.1",
+    "passes": 28,
+    "manual": 1,
+    "issues": [],
+    "keyboardFocus": {
+      "element": "BUTTON",
+      "focusVisible": true,
+      "indicator": true
+    },
+    "doubleZoomEquivalentOverflow": 0,
+    "scaledOverflow": 0
+  },
+  {
+    "width": 1440,
+    "route": "/risk",
+    "version": "4.14.1",
+    "passes": 28,
+    "manual": 1,
+    "issues": [],
+    "keyboardFocus": {
+      "element": "BUTTON",
+      "focusVisible": true,
+      "indicator": true
+    },
+    "doubleZoomEquivalentOverflow": 0,
+    "scaledOverflow": 0
+  },
+  {
+    "width": 1440,
+    "route": "/search",
+    "version": "4.14.1",
+    "passes": 25,
+    "manual": 2,
+    "issues": [],
+    "keyboardFocus": {
+      "element": "BUTTON",
+      "focusVisible": true,
+      "indicator": true
+    },
+    "doubleZoomEquivalentOverflow": 0,
+    "scaledOverflow": 0
+  },
+  {
+    "width": 1440,
+    "route": "/reports",
+    "version": "4.14.1",
+    "passes": 26,
+    "manual": 1,
+    "issues": [],
+    "keyboardFocus": {
+      "element": "BUTTON",
+      "focusVisible": true,
+      "indicator": true
+    },
+    "doubleZoomEquivalentOverflow": 0,
+    "scaledOverflow": 0
+  },
+  {
+    "width": 1440,
+    "route": "/watchlist",
+    "version": "4.14.1",
+    "passes": 24,
+    "manual": 2,
+    "issues": [],
+    "keyboardFocus": {
+      "element": "BUTTON",
+      "focusVisible": true,
+      "indicator": true
+    },
+    "doubleZoomEquivalentOverflow": 0,
+    "scaledOverflow": 0
+  },
+  {
+    "width": 360,
+    "route": "/",
+    "version": "4.14.1",
+    "passes": 27,
+    "manual": 2,
+    "issues": [],
+    "keyboardFocus": {
+      "element": "BUTTON",
+      "focusVisible": true,
+      "indicator": true
+    },
+    "scaledOverflow": 0
+  },
+  {
+    "width": 360,
+    "route": "/intelligence",
+    "version": "4.14.1",
+    "passes": 25,
+    "manual": 1,
+    "issues": [],
+    "keyboardFocus": {
+      "element": "BUTTON",
+      "focusVisible": true,
+      "indicator": true
+    },
+    "scaledOverflow": 0
+  },
+  {
+    "width": 360,
+    "route": "/analytics",
+    "version": "4.14.1",
+    "passes": 28,
+    "manual": 1,
+    "issues": [],
+    "keyboardFocus": {
+      "element": "BUTTON",
+      "focusVisible": true,
+      "indicator": true
+    },
+    "scaledOverflow": 0
+  },
+  {
+    "width": 360,
+    "route": "/companies",
+    "version": "4.14.1",
+    "passes": 28,
+    "manual": 1,
+    "issues": [],
+    "keyboardFocus": {
+      "element": "BUTTON",
+      "focusVisible": true,
+      "indicator": true
+    },
+    "scaledOverflow": 0
+  },
+  {
+    "width": 360,
+    "route": "/risk",
+    "version": "4.14.1",
+    "passes": 26,
+    "manual": 1,
+    "issues": [],
+    "keyboardFocus": {
+      "element": "BUTTON",
+      "focusVisible": true,
+      "indicator": true
+    },
+    "scaledOverflow": 0
+  },
+  {
+    "width": 360,
+    "route": "/search",
+    "version": "4.14.1",
+    "passes": 22,
+    "manual": 2,
+    "issues": [],
+    "keyboardFocus": {
+      "element": "BUTTON",
+      "focusVisible": true,
+      "indicator": true
+    },
+    "scaledOverflow": 0
+  },
+  {
+    "width": 360,
+    "route": "/reports",
+    "version": "4.14.1",
+    "passes": 25,
+    "manual": 1,
+    "issues": [],
+    "keyboardFocus": {
+      "element": "BUTTON",
+      "focusVisible": true,
+      "indicator": true
+    },
+    "scaledOverflow": 0
+  },
+  {
+    "width": 360,
+    "route": "/watchlist",
+    "version": "4.14.1",
+    "passes": 21,
+    "manual": 2,
+    "issues": [],
+    "keyboardFocus": {
+      "element": "BUTTON",
+      "focusVisible": true,
+      "indicator": true
+    },
+    "scaledOverflow": 0
+  }
+]

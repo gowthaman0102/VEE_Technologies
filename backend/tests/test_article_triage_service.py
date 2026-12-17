@@ -1,4 +1,4 @@
-﻿from types import SimpleNamespace
+from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
@@ -322,3 +322,43 @@ async def test_triage_article_rejects_ungrounded_evidence(
         )
 
     save_mock.assert_not_awaited()
+    assert provider.generate.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_retry_saves_only_validated_primary_evidence(monkeypatch):
+    import json
+    patch_common(monkeypatch)
+    provider = make_provider("{}")
+    body = dict(company_name="PayU", event_type="regulatory_action",
+                summary="PayU received approval.", why_it_matters="Supports payments.",
+                evidence=[make_article().cleaned_content], potential_impact="Regulated payment services.",
+                urgency="high", confidence=0.9)
+    provider.generate.side_effect = [
+        LLMResult(text=json.dumps(dict(body,evidence=["Unrelated acquisition in London."])), model="first"),
+        LLMResult(text=json.dumps(body), model="second"),
+    ]
+    save = AsyncMock()
+    monkeypatch.setattr("app.services.article_triage_service.save_article_triage",save)
+    await triage_article(AsyncMock(),article_id=8,company_id=1,provider=provider)
+    save.assert_awaited_once()
+    assert save.await_args.kwargs["model"] == "second"
+    assert "Previous output failed validation" in provider.generate.await_args.args[0]
+
+
+@pytest.mark.parametrize("error,reason",[
+    (TimeoutError(),"timeout"),
+    (ValueError("unexpected company name"),"company_mismatch"),
+    (ValueError("not sufficiently grounded"),"ungrounded_evidence"),
+    (RuntimeError("private text"),"pipeline_error"),
+])
+def test_recovery_failure_codes(error,reason):
+    from app.tasks.processing_tasks import failure_reason
+    assert failure_reason(error) == reason
+
+
+def test_risk_ceiling_for_threshold_warning():
+    from app.services.risk_rule_service import calculate_risk, PRIORITY_SCORES, URGENCY_SCORES
+    scores = [calculate_risk(event_type="other",topic_priority=priority,urgency=urgency,confidence=1).risk_score
+              for priority in PRIORITY_SCORES for urgency in URGENCY_SCORES]
+    assert max(scores) == 92

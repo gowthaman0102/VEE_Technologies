@@ -66,7 +66,7 @@ export function StatCard({
     <Card
       className={[
         styles ? `border-l-[3px] ${styles.border}` : "",
-        "transition-all duration-500",
+        "nova-spotlight transition-all duration-500",
         isHighlighted ? HIGHLIGHT_CLASS : "",
       ]
         .filter(Boolean)

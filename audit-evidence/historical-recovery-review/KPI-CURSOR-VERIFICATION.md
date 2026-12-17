@@ -1,0 +1,3 @@
+# Local reflections
+
+[Measured samples](spotlight.json) cover 26 visible cards at each of 1440 and 1920 px. Counts were Overview 5, Analytics 5, Intelligence 2, Risk 4, Companies 7 and Watchlist 3. Search and Reports participated in the global check. Chrome sampled three positions per card and checked the moving gradient, hit target, inset shadow, elevation, exit reset and stable layout. At least 3,473 pixels per card differed between the outer samples. Tall Intelligence cards extend beneath a sticky header, so sampling stays inside the visible portion. Touch at 390 px and reduced motion suppressed the decorative card treatment.

@@ -6,6 +6,8 @@ from app.ingestion.collectors.gdelt import build_gdelt_query
 from app.schemas.client_configuration import ClientConfiguration
 
 
+OPENAI_NEWS_FEED = "https://openai.com/news/rss.xml"
+
 SourceType = Literal["rss", "newsapi", "html_listing", "gdelt"]
 
 
@@ -28,10 +30,10 @@ NEWS_SOURCES: tuple[NewsSource, ...] = (
         key="openai_official_news",
         name="OpenAI Official News",
         source_type="rss",
-        url="https://openai.com/news/rss.xml",
+        url=OPENAI_NEWS_FEED,
         language="en",
         category="company",
-        supports_date_windows=False,
+        supports_date_windows=True,
     ),
     NewsSource(
         key="google_news_openai",
@@ -221,7 +223,7 @@ def get_sources_for_config(
                 source_type="rss",
                 url=source_url,
                 category="official",
-                supports_date_windows=False,
+                supports_date_windows=source_url == OPENAI_NEWS_FEED,
             )
         )
 

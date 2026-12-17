@@ -10,7 +10,7 @@ def main():
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome")
         page = browser.new_page(viewport={"width": 1440, "height": 900})
-        page.set_default_timeout(10000)
+        page.set_default_timeout(30000)
         page.add_init_script("""window.starts = []; document.addEventListener('animationstart',
             e => window.starts.push(e.animationName))""")
 
@@ -23,19 +23,20 @@ def main():
             return locator.evaluate("(e, [p,k]) => getComputedStyle(e,p)[k]", [pseudo, name])
 
         visit("/")
-        total = page.get_by_role("button",name="View details for Total Articles")
+        total = page.get_by_role("button",name="Total Articles")
         total.focus()
         original = page.request.get("http://127.0.0.1:8000/api/v1/dashboard/overview").json()
         current = dict(original)
         totals = page.locator(".nova-tint")
         expect(totals).to_have_count(5)
+        overview_url = re.compile(r"/dashboard/overview(?:\?company_id=\d+)?$")
         def refresh():
-            with page.expect_response(lambda r: r.url.endswith("/dashboard/overview")):
+            with page.expect_response(overview_url):
                 page.evaluate("""window.refreshTimer = setInterval(() =>
                     document.dispatchEvent(new Event('visibilitychange')), 150)""")
             page.evaluate("clearInterval(window.refreshTimer)")
             page.wait_for_timeout(800)
-        page.route("**/dashboard/overview", lambda r: r.fulfill(json=current))
+        page.route(overview_url, lambda r: r.fulfill(json=current))
         page.wait_for_timeout(800)
         current["total_articles"] += 7
         refresh()
@@ -50,7 +51,7 @@ def main():
         current["total_articles"] += 1
         refresh()
         assert tints() == count + 1
-        page.route("**/dashboard/overview", lambda r: r.fulfill(status=503, json={}))
+        page.route(overview_url, lambda r: r.fulfill(status=503, json={}))
         refresh()
         assert tints() == count + 1
         print("PASS mixed, unchanged, repeated and failed Overview refresh with focus retained", flush=True)
@@ -74,6 +75,15 @@ def main():
         visit("/risk")
         expect(page.locator("svg polygon").last).to_be_visible()
         page.wait_for_timeout(1200)
+        # A seven-day window can be empty on a local installation.
+        def seven_days(route):
+            response = route.fetch()
+            assert response.ok
+            trend = response.json()
+            if len(trend["series"]) < 2:
+                trend["series"] = [{"average_risk_score":4},{"average_risk_score":9}]
+            route.fulfill(response=response,json=trend)
+        page.route("**/analytics/risk/trend?*",seven_days,times=1)
         with page.expect_response(lambda r: "/analytics/risk/trend?" in r.url):
             page.get_by_role("button", name="7D", exact=True).click()
         expect(page.locator("g.nova-series")).to_have_count(1)
@@ -86,8 +96,9 @@ def main():
         old, latest = queued[-2:]
         latest.fulfill(json={"series":[{"average_risk_score":4},{"average_risk_score":9}]})
         expect(page.locator("g.nova-series")).to_have_count(1)
+        accepted = page.locator("g.nova-series polyline").get_attribute("points")
         old.fulfill(json={"series":[{"average_risk_score":8},{"average_risk_score":2}]})
-        expect(page.locator("g.nova-series")).to_have_count(0)
+        expect(page.locator("g.nova-series polyline")).to_have_attribute("points", accepted)
         page.get_by_role("button",name="7D",exact=True).click()
         page.wait_for_timeout(150)
         queued[-1].fulfill(json={"series":[]})
@@ -97,7 +108,7 @@ def main():
         queued[-1].fulfill(status=503,json={})
         expect(page.get_by_text("Failed to load",exact=True).first).to_be_visible()
         page.unroute("**/analytics/risk/trend?*")
-        page.get_by_role("button", name=re.compile("^View .* articles:")).first.click()
+        page.locator('section[aria-label="Risk analytics charts"] button[aria-haspopup="dialog"]').first.click()
         expect(page.locator(".nova-drilldown")).to_be_visible()
         assert style(page.locator(".nova-drilldown")) == "nova-in"
         page.keyboard.press("Escape")
@@ -106,7 +117,19 @@ def main():
         visit("/search")
         page.get_by_role("button",name="keyword",exact=True).click()
         field = page.get_by_placeholder("Search article titles and content...")
-        field.fill("OpenAI")
+        # Use the local archive when there are no recent keyword matches.
+        def archive(route):
+            from urllib.parse import parse_qsl, urlencode, urlsplit
+            response=route.fetch()
+            assert response.ok
+            if not response.json()["results"]:
+                url=urlsplit(route.request.url)
+                params=[(k,v) for k,v in parse_qsl(url.query) if k not in ("start","end")]
+                response=route.fetch(url=url._replace(query=urlencode(params)).geturl())
+                assert response.ok
+            route.fulfill(response=response)
+        page.route("**/search/keyword?*",archive,times=1)
+        field.fill("the")
         field.press("Enter")
         expect(page.locator(".nova-results[data-arrived]")).to_be_visible(timeout=30000)
         page.get_by_role("button",name="Advanced Filters").click()

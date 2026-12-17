@@ -31,6 +31,7 @@ async def validate_article_for_company(
     profile: ActiveCompanyProfile,
     *,
     max_age_days: int = 30,
+    metadata_only: bool = False,
     extractor: ArticleExtractor | None = None,
     require_published_at: bool = False,
     now: datetime | None = None,
@@ -72,9 +73,18 @@ async def validate_article_for_company(
             extracted_content=None,
         )
 
-    resolved_url = resolve_article_url(
-        article.url
-    )
+    if metadata_only:
+        # Keep network extraction in the asynchronous processing pipeline.
+        relevant = contains_company_alias(
+            aliases=profile.aliases, title=article.title, description=article.description,
+        )
+        return PreIngestionValidationResult(
+            accepted=relevant, reason="accepted" if relevant else "not_relevant",
+            resolved_url=article.url, extracted_content=None,
+        )
+
+    import asyncio
+    resolved_url = await asyncio.to_thread(resolve_article_url, article.url)
 
     article_extractor = (
         extractor

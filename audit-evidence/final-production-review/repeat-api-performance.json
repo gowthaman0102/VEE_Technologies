@@ -1,0 +1,11 @@
+{
+  "requests": 40,
+  "concurrency": 4,
+  "errors": 0,
+  "requestsPerSecond": 79.17,
+  "latencyMs": {
+    "p50": 46.09,
+    "p95": 70.49,
+    "p99": 74.28
+  }
+}

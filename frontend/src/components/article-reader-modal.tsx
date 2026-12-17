@@ -1,6 +1,8 @@
 "use client";
 
+import { isPublisherUrl } from "@/lib/publisher-url";
 import { useEffect, useState } from "react";
+import { useDialogFocus } from "./use-dialog-focus";
 import { X, ExternalLink } from "lucide-react";
 import { ArticleDetail, getArticleDetail } from "@/lib/api";
 import { EmptyState } from "./ui/empty-state";
@@ -14,6 +16,7 @@ export function ArticleReaderModal({
   articleId: number;
   onClose: () => void;
 }) {
+  const dialog = useDialogFocus<HTMLElement>(true);
   const [article, setArticle] = useState<ArticleDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -42,7 +45,7 @@ export function ArticleReaderModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center nova-reader-backdrop p-4 sm:p-6" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <section role="dialog" aria-modal="true" aria-labelledby="reader-title" className="nova-reader relative flex h-full max-h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-[16px] bg-white shadow-2xl">
+      <section ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="reader-title" className="nova-reader relative flex h-full max-h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-[16px] bg-white shadow-2xl">
         <header className="flex items-center justify-between border-b border-border px-6 py-4">
           <div>
             <p className="text-[11px] font-bold tracking-[0.15em] text-muted uppercase">
@@ -50,7 +53,7 @@ export function ArticleReaderModal({
             </p>
           </div>
           <div className="flex items-center gap-2">
-            {article?.url && (
+            {article && isPublisherUrl(article.url) && (
               <a href={article.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm font-semibold text-text hover:bg-surface-raised transition-colors">
                 Original <ExternalLink size={14} />
               </a>

@@ -1,4 +1,5 @@
 "use client";
+import { useDialogFocus } from "@/components/use-dialog-focus";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { useEffect, useRef, useState } from "react";
@@ -12,25 +13,18 @@ import { ArticleMetadata } from "@/components/article-metadata";
 import { Badge, toneForRisk } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
-  AnalyticsOverview,
   ArticleTrendPoint,
   DashboardArticleItem,
   DashboardArticleMetric,
   DashboardCompanyItem,
   DashboardOverview,
-  DashboardIntelligenceItem,
-  EventAnalyticsResponse,
-  SourceAnalyticsResponse,
   getDashboardArticles,
   getDashboardCompanies,
   getDashboardOverview,
-  getDashboardIntelligence,
-  getAnalyticsOverview,
   getArticleTrend,
   getBusinessImpact,
+  getBusinessImpactArticles,
   getSentimentTrend,
-  getEventAnalytics,
-  getSourceAnalytics,
 } from "@/lib/api";
 import { formatLabel } from "@/lib/format";
 import { useLiveData, formatCatchupLabel } from "@/components/live-data-provider";
@@ -41,12 +35,11 @@ import { PublisherLogo } from "./publisher-logo";
 import { KpiArticleIcon, KpiIntelligenceIcon, KpiCompanyIcon, KpiHighRiskIcon, KpiCriticalRiskIcon } from "./kpi-icons";
 import { SignalTrendsSection, SentimentSnapshot } from "./signal-trends-section";
 import { TopEventTypesRow } from "./top-event-types-row";
-import { MonitoringStatusStrip } from "./monitoring-status-strip";
 import { QuickActionsRow } from "./quick-actions-row";
 import { ScrollReveal } from "./scroll-reveal";
 
 
-type SelectedMetric = DashboardArticleMetric | "companies";
+type SelectedMetric = DashboardArticleMetric | "companies" | `event:${string}`;
 
 const ARTICLE_METRICS: Record<DashboardArticleMetric, { title: string; description: string }> = {
   total: { title: "All Articles", description: "Every article included in the Overview coverage total." },
@@ -100,8 +93,16 @@ function DetailModal({
   error: string | null;
   onClose: () => void;
 }) {
+  const dialog = useDialogFocus<HTMLElement>(true);
   const isCompanies = selectedMetric === "companies";
-  const articleConfig = isCompanies ? null : ARTICLE_METRICS[selectedMetric];
+  const eventCategory = selectedMetric.startsWith("event:")
+    ? selectedMetric.slice("event:".length)
+    : null;
+  const articleConfig = isCompanies
+    ? null
+    : eventCategory
+      ? { title: `${formatLabel(eventCategory)} Articles`, description: `Articles classified as ${formatLabel(eventCategory)} for the selected company and weekly range.` }
+      : ARTICLE_METRICS[selectedMetric as DashboardArticleMetric];
   const title = articleConfig?.title ?? "Monitored Companies";
 
   // ── Pagination ───────────────────────────────────────────────────
@@ -140,7 +141,7 @@ function DetailModal({
                 className="fixed inset-0 z-[60] flex items-center justify-center bg-text/40 p-3 sm:p-6"
               >
                 <section
-                  role="dialog"
+                  ref={dialog} role="dialog"
                   aria-modal="true"
                   aria-labelledby="kpi-detail-title"
                   className="flex h-[80dvh] max-h-[760px] w-full max-w-4xl min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-[0_2px_8px_rgba(28,23,52,0.10)]"
@@ -285,39 +286,28 @@ function DetailModal({
 
 export function OverviewContent({ 
   initialOverview, 
-  initialIntelligence,
   companyId,
   companyName,
-  initialAnalyticsOverview,
-  initialEventAnalytics,
-  initialSourceAnalytics,
   initialTrendPoints,
   initialSentiment,
   initialCategoryDistribution,
   timeWindow,
 }: { 
   initialOverview: DashboardOverview;
-  initialIntelligence: DashboardIntelligenceItem[];
   companyId: number;
   companyName: string;
-  initialAnalyticsOverview: AnalyticsOverview;
-  initialEventAnalytics: EventAnalyticsResponse;
-  initialSourceAnalytics: SourceAnalyticsResponse;
   initialTrendPoints: ArticleTrendPoint[];
   initialSentiment: SentimentSnapshot;
   initialCategoryDistribution: Record<string, number>;
   timeWindow: { start: string, end: string };
 }) {
   const [overview, setOverview] = useState<DashboardOverview>(initialOverview);
-  const [, setIntelligence] = useState<DashboardIntelligenceItem[]>(initialIntelligence);
-  const [, setAnalyticsOverview] = useState<AnalyticsOverview>(initialAnalyticsOverview);
-  const [, setEventAnalytics] = useState<EventAnalyticsResponse>(initialEventAnalytics);
-  const [, setSourceAnalytics] = useState<SourceAnalyticsResponse>(initialSourceAnalytics);
 
   // ── New widget state ──────────────────────────────────────────────────────
   const [trendPoints, setTrendPoints] = useState<ArticleTrendPoint[]>(initialTrendPoints);
   const [sentiment, setSentiment] = useState<SentimentSnapshot>(initialSentiment);
   const [categoryDistribution, setCategoryDistribution] = useState<Record<string, number>>(initialCategoryDistribution);
+  const [categoryWindow, setCategoryWindow] = useState(timeWindow);
   const [lastSyncTimestamp, setLastSyncTimestamp] = useState<number | null>(null);
 
   // Per-widget error flags — keep last good data visible, show inline indicator
@@ -325,8 +315,8 @@ export function OverviewContent({
   const [sentimentError, setSentimentError] = useState(false);
   const [categoryError, setCategoryError] = useState(false);
 
-  const { status: serverLiveStatus, coverage, serverTime } = useLiveData();
-  const [liveStatus, setLiveStatus] = useState<"live" | "updating" | "delayed">("live");
+  const { status: serverLiveStatus, coverage } = useLiveData();
+  const [liveStatus, setLiveStatus] = useState<"live" | "updating" | "partial" | "failed">("live");
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
   const [selectedMetric, setSelectedMetric] = useState<SelectedMetric | null>(null);
@@ -340,42 +330,46 @@ export function OverviewContent({
   useAutoRefresh(
     async () => {
       setLiveStatus("updating");
+      const refreshEnd = new Date();
+      const refreshStart = new Date(refreshEnd);
+      refreshStart.setUTCDate(refreshStart.getUTCDate() - 7);
+      const refreshWindow = {
+        start: refreshStart.toISOString(),
+        end: refreshEnd.toISOString(),
+      };
       // Existing KPI refresh
-      const kpiRefresh = Promise.all([
-        getDashboardOverview(),
-        getDashboardIntelligence(6),
-        getAnalyticsOverview(undefined, timeWindow.start, timeWindow.end),
-        getEventAnalytics(timeWindow.start, timeWindow.end),
-        getSourceAnalytics(timeWindow.start, timeWindow.end),
-      ]).then(([newOverview, newIntel, newAnalytics, newEvents, newSources]) => {
-        setOverview(newOverview);
-        setIntelligence(newIntel.items);
-        setAnalyticsOverview(newAnalytics);
-        setEventAnalytics(newEvents);
-        setSourceAnalytics(newSources);
-      }).catch(() => { /* keep last KPI data */ });
+      const kpiRefresh = getDashboardOverview(companyId).then(setOverview);
 
       // New widget refreshes — each fails independently
-      const trendRefresh = getArticleTrend(timeWindow.start, timeWindow.end, "day")
+      const trendRefresh = getArticleTrend(refreshWindow.start, refreshWindow.end, "day", companyId)
         .then((pts) => { setTrendPoints(pts); setTrendError(false); })
-        .catch(() => setTrendError(true));
+        .catch(error => { setTrendError(true); throw error; });
 
-      const sentimentRefresh = getSentimentTrend(timeWindow.start, timeWindow.end)
+      const sentimentRefresh = getSentimentTrend(refreshWindow.start, refreshWindow.end, companyId)
         .then((s) => {
           setSentiment({ positive: s.positive, neutral: s.neutral, negative: s.negative });
           setSentimentError(false);
         })
-        .catch(() => setSentimentError(true));
+        .catch(error => { setSentimentError(true); throw error; });
 
-      const categoryRefresh = getBusinessImpact(timeWindow.start, timeWindow.end)
-        .then((b) => { setCategoryDistribution(b.category_distribution); setCategoryError(false); })
-        .catch(() => setCategoryError(true));
+      const categoryRefresh = getBusinessImpact(refreshWindow.start, refreshWindow.end, companyId)
+        .then((b) => {
+          setCategoryDistribution(b.category_distribution);
+          setCategoryWindow(refreshWindow);
+          setCategoryError(false);
+        })
+        .catch(error => { setCategoryError(true); throw error; });
 
-      await Promise.all([kpiRefresh, trendRefresh, sentimentRefresh, categoryRefresh]);
-
+      const results = await Promise.allSettled([kpiRefresh, trendRefresh, sentimentRefresh, categoryRefresh]);
+      const successes = results.filter(result => result.status === "fulfilled").length;
+      if (successes !== results.length) {
+        setLiveStatus(successes ? "partial" : "failed");
+        return;
+      }
       setLiveStatus("live");
-      setLastUpdated(new Date());
-      setLastSyncTimestamp(Date.now());
+      const completed = new Date();
+      setLastUpdated(completed);
+      setLastSyncTimestamp(completed.getTime());
     },
     { intervalMs: 30_000 }
   );
@@ -388,12 +382,42 @@ export function OverviewContent({
     setCompanies([]);
     setDetailCount(0);
     try {
-      if (metric === "companies") {
+      if (metric.startsWith("event:")) {
+        const category = metric.slice("event:".length);
+        const pageSize = 100;
+        const firstPage = await getBusinessImpactArticles({
+          company_id: companyId,
+          category,
+          start: categoryWindow.start,
+          end: categoryWindow.end,
+          page: 1,
+          page_size: pageSize,
+        });
+        let allItems = firstPage.items;
+        if (firstPage.total > allItems.length) {
+          const totalPages = Math.ceil(firstPage.total / pageSize);
+          const remainingPages = await Promise.all(
+            Array.from({ length: totalPages - 1 }, (_, idx) =>
+              getBusinessImpactArticles({
+                company_id: companyId,
+                category,
+                start: categoryWindow.start,
+                end: categoryWindow.end,
+                page: idx + 2,
+                page_size: pageSize,
+              })
+            )
+          );
+          allItems = [...allItems, ...remainingPages.flatMap((pageData) => pageData.items)];
+        }
+        setArticles(allItems);
+        setDetailCount(firstPage.total);
+      } else if (metric === "companies") {
         const response = await getDashboardCompanies();
         setCompanies(response.items);
         setDetailCount(response.count);
       } else {
-        const response = await getDashboardArticles(metric);
+        const response = await getDashboardArticles(metric as DashboardArticleMetric);
         setArticles(response.items);
         setDetailCount(response.count);
       }
@@ -407,16 +431,11 @@ export function OverviewContent({
   const isRefreshing = liveStatus === "updating";
   const catchupBanner =
     serverLiveStatus === "catching_up"
-      ? formatCatchupLabel(coverage, serverTime)
+      ? formatCatchupLabel(coverage)
       : null;
-  const heroStatus: "live" | "updating" | "catching_up" | "delayed" =
-    serverLiveStatus === "catching_up"
-      ? "catching_up"
-      : isRefreshing
-        ? "updating"
-        : serverLiveStatus === "delayed" || serverLiveStatus === "offline"
-          ? "delayed"
-          : liveStatus;
+  const heroStatus = serverLiveStatus === "offline" ? "offline"
+    : liveStatus !== "live" ? liveStatus
+    : serverLiveStatus === "processing" ? "updating" : serverLiveStatus;
 
   return (
     <div className="flex flex-col">
@@ -425,7 +444,7 @@ export function OverviewContent({
         companyName={companyName}
         liveStatus={heroStatus}
         lastUpdated={lastUpdated}
-        catchupBanner={catchupBanner}
+        catchupBanner={heroStatus === "catching_up" ? catchupBanner : null}
       />
 
       {/* ── SECTION 1: COVERAGE KPIs ─────────────────────────────────────── */}
@@ -504,16 +523,7 @@ export function OverviewContent({
         <TopEventTypesRow
           categoryDistribution={categoryDistribution}
           refreshError={categoryError}
-        />
-      </ScrollReveal>
-
-      {/* ── SECTION 4: MONITORING STATUS STRIP ───────────────────────────── */}
-      <ScrollReveal threshold={0.1}>
-        <MonitoringStatusStrip
-          totalCompanies={overview.total_companies}
-          lastSyncTimestamp={lastSyncTimestamp}
-          refreshError={serverLiveStatus !== "catching_up" && (liveStatus === "delayed" || serverLiveStatus === "delayed")}
-          catchupBanner={catchupBanner}
+          onCategoryClick={(category) => void openMetric(`event:${category}`)}
         />
       </ScrollReveal>
 

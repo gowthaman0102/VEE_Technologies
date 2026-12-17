@@ -1,3 +1,4 @@
+import { isPublisherUrl } from "@/lib/publisher-url";
 import { Heart } from "lucide-react";
 import type { AnalyticsOverview } from "@/lib/api";
 
@@ -23,12 +24,12 @@ export function SentimentAndRiskCards({ data }: { data: AnalyticsOverview }) {
         ) : (
           <div>
             <div className="h-6 w-full flex rounded-full overflow-hidden mb-4 border border-border">
-              <div style={{ width: `${posPct}%` }} className="bg-[#16A46A] transition-all duration-500" title={`Positive: ${data.sentiment.positive}`} />
-              <div style={{ width: `${neuPct}%` }} className="bg-[#94a3b8] transition-all duration-500" title={`Neutral: ${data.sentiment.neutral}`} />
-              <div style={{ width: `${negPct}%` }} className="bg-critical transition-all duration-500" title={`Negative: ${data.sentiment.negative}`} />
+              <div style={{ width: `${posPct}%` }} className="bg-[#16A46A] transition-[width] duration-500 motion-reduce:transition-none" title={`Positive: ${data.sentiment.positive}`} />
+              <div style={{ width: `${neuPct}%` }} className="bg-[#94a3b8] transition-[width] duration-500 motion-reduce:transition-none" title={`Neutral: ${data.sentiment.neutral}`} />
+              <div style={{ width: `${negPct}%` }} className="bg-critical transition-[width] duration-500 motion-reduce:transition-none" title={`Negative: ${data.sentiment.negative}`} />
             </div>
-            <div className="flex justify-between text-[12px] font-semibold">
-              <div className="flex items-center gap-1.5 text-[#16A46A]"><span className="w-2 h-2 rounded-full bg-[#16A46A]" /> {posPct.toFixed(0)}% Positive</div>
+            <div className="flex flex-wrap gap-2 justify-between text-[12px] font-semibold">
+              <div className="flex items-center gap-1.5 text-low"><span className="w-2 h-2 rounded-full bg-[#16A46A]" /> {posPct.toFixed(0)}% Positive</div>
               <div className="flex items-center gap-1.5 text-muted"><span className="w-2 h-2 rounded-full bg-[#94a3b8]" /> {neuPct.toFixed(0)}% Neutral</div>
               <div className="flex items-center gap-1.5 text-critical"><span className="w-2 h-2 rounded-full bg-critical" /> {negPct.toFixed(0)}% Negative</div>
             </div>
@@ -36,7 +37,7 @@ export function SentimentAndRiskCards({ data }: { data: AnalyticsOverview }) {
         )}
       </article>
 
-      <RecentAlertsList companyId={data.company_id} />
+      <RecentAlertsList key={data.company_id} companyId={data.company_id} />
     </div>
   );
 }
@@ -67,11 +68,11 @@ function RecentAlertsList({ companyId }: { companyId: number }) {
         });
       setItems(severeItems);
       setRefreshError(false);
+      setLastCheckedAt(new Date());
     } catch {
       setRefreshError(true);
     } finally {
       setLoading(false);
-      setLastCheckedAt(new Date());
     }
   }, [companyId]);
 
@@ -85,7 +86,7 @@ function RecentAlertsList({ companyId }: { companyId: number }) {
   useAutoRefresh(refreshAlerts, { enabled: companyId > 0, intervalMs: 15_000 });
 
   return (
-    <article className="analytics-panel-enter flex min-w-0 flex-1 flex-col rounded-2xl border border-[rgba(90,72,160,0.12)] bg-white p-5 shadow-[0_8px_20px_rgba(65,50,120,0.06)] sm:p-6" style={{ animationDelay: "180ms" }}>
+    <article className="nova-spotlight analytics-panel-enter flex min-w-0 flex-1 flex-col rounded-2xl border border-[rgba(90,72,160,0.12)] bg-white p-5 shadow-[0_8px_20px_rgba(65,50,120,0.06)] sm:p-6" style={{ animationDelay: "180ms" }}>
       <div className="mb-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Clock size={18} className="text-[#ea580c]" />
@@ -120,8 +121,8 @@ function RecentAlertsList({ companyId }: { companyId: number }) {
                   <span className="min-w-0 truncate text-[10px] text-muted">{item.source_name}</span>
                 </div>
               </div>
-              {item.url && (
-                <a href={item.url} target="_blank" rel="noopener noreferrer" className="p-1.5 rounded-full text-muted opacity-0 group-hover:opacity-100 transition-opacity hover:bg-primary-soft hover:text-primary">
+              {isPublisherUrl(item.url) && (
+                <a aria-label={`Read ${item.title} at ${item.source_name}`} href={item.url} target="_blank" rel="noopener noreferrer" className="p-1.5 rounded-full text-muted opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity hover:bg-primary-soft hover:text-primary">
                   <ExternalLink size={14} />
                 </a>
               )}

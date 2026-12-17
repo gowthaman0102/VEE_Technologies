@@ -1,6 +1,7 @@
-﻿from datetime import datetime
+from datetime import datetime
 
 from sqlalchemy import (
+    JSON,
     Boolean,
     DateTime,
     Float,
@@ -91,6 +92,8 @@ class RiskAssessment(Base):
         Float,
         nullable=False,
     )
+
+    policy_snapshot: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
     risk_score: Mapped[float] = mapped_column(
         Float,

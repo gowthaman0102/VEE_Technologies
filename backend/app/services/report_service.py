@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import copy
 import csv
 import io
@@ -5714,14 +5715,14 @@ async def generate_report_batch(
                 "intelligence_export",
             ):
                 if record.file_format == "pdf":
-                    content = render_article_list_pdf(report_data)
+                    content = await asyncio.to_thread(render_article_list_pdf, report_data)
                 elif record.file_format == "xlsx":
-                    content = render_article_list_xlsx(report_data)
+                    content = await asyncio.to_thread(render_article_list_xlsx, report_data)
                 else:
-                    content = render_article_list_csv(report_data)
+                    content = await asyncio.to_thread(render_article_list_csv, report_data)
             else:
-                content = render_report(
-                    report_data,
+                content = await asyncio.to_thread(
+                    render_report, report_data,
                     record.file_format,
                     include_details=include_details,
                     report_template=record.report_template,
@@ -5776,7 +5777,7 @@ async def generate_report_batch(
                     records=records,
                 )
             except Exception:
-                logger.exception(
+                logger.error(
                     "Report email delivery failed for company %s batch %s",
                     company_id,
                     batch_id,

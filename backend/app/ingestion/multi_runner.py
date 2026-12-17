@@ -41,6 +41,7 @@ async def run_sources(
     since: datetime | None = None,
     until: datetime | None = None,
     require_published_at: bool = False,
+    company_id: int | None = None,
     gdelt_min_interval_seconds: float = 5.5,
 ) -> list[SourceIngestionResult]:
     results: list[SourceIngestionResult] = []
@@ -74,6 +75,8 @@ async def run_sources(
             if effective_since is not None or effective_until is not None:
                 kwargs["since"] = effective_since
                 kwargs["until"] = effective_until
+            if company_id is not None:
+                kwargs["company_id"] = company_id
             if require_published_at:
                 kwargs["require_published_at"] = True
 
@@ -119,7 +122,7 @@ async def run_sources(
                     collected=0,
                     inserted=0,
                     skipped=0,
-                    error=str(exc),
+                    error=str(exc) if isinstance(exc, RuntimeError) else type(exc).__name__,
                 )
             )
 

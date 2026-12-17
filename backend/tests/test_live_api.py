@@ -4,12 +4,29 @@ from unittest.mock import AsyncMock, MagicMock, Mock
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
 
 from app.api.v1 import live
 from app.core.celery_app import celery_app
 from app.core.config import settings
 from app.main import app
 from app.services.live_feed_service import publish_live_event
+
+
+def test_processing_summary_counts_owned_pending_independently_of_legacy_triage():
+    with create_engine("sqlite://").connect() as db:
+        db.exec_driver_sql("CREATE TABLE articles (id INTEGER, company_id INTEGER, published_at TEXT)")
+        db.exec_driver_sql("CREATE TABLE article_triages (id INTEGER, article_id INTEGER, company_id INTEGER)")
+        db.exec_driver_sql(
+            "INSERT INTO articles VALUES (1,7,NULL),(2,7,NULL),(3,NULL,NULL),(4,8,NULL)"
+        )
+        # Duplicate, legacy, foreign-owned and other-company classifications.
+        db.exec_driver_sql(
+            "INSERT INTO article_triages VALUES (1,1,7),(2,1,7),(3,3,7),(4,4,7),(5,2,8)"
+        )
+        assert db.execute(live._processing_summary(7)).one() == (2, 1, None)
+        assert db.execute(live._processing_summary(8)).one() == (0, 1, None)
+        assert db.execute(live._processing_summary(9)).one() == (0, 0, None)
 
 
 @pytest.mark.asyncio

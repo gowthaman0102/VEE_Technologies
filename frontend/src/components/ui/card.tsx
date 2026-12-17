@@ -10,7 +10,7 @@ export function Card({
   padding?: string;
 }) {
   return (
-    <div className={`rounded-xl border border-border bg-surface ${padding} shadow-[0_1px_2px_rgba(28,23,52,0.06)] ${className}`}>
+    <div className={`nova-card rounded-xl border border-border bg-surface ${padding} shadow-[0_1px_2px_rgba(28,23,52,0.06)] ${className}`}>
       {children}
     </div>
   );

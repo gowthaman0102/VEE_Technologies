@@ -1,4 +1,6 @@
 from dataclasses import dataclass
+from html import unescape
+import re
 from datetime import datetime, timezone
 
 from sqlalchemy import select
@@ -40,6 +42,8 @@ async def find_canonical_duplicate(
     result = await db.execute(
         select(Article).where(
             Article.id != article_id,
+            Article.company_id.is_not_distinct_from(
+                select(Article.company_id).where(Article.id==article_id).correlate(None).scalar_subquery()),
             Article.canonical_url == canonical_url,
         )
     )
@@ -58,6 +62,8 @@ async def find_content_duplicate(
     result = await db.execute(
         select(Article).where(
             Article.id != article_id,
+            Article.company_id.is_not_distinct_from(
+                select(Article.company_id).where(Article.id==article_id).correlate(None).scalar_subquery()),
             Article.content_hash == hash_value,
         )
     )
@@ -72,9 +78,8 @@ async def process_article(
 ) -> ArticleProcessingResult:
     extractor = extractor or ArticleExtractor()
 
-    resolved_url = resolve_article_url(
-        article.url
-    )
+    import asyncio
+    resolved_url = await asyncio.to_thread(resolve_article_url, article.url)
 
     initial_canonical_url = canonicalize_url(
         resolved_url
@@ -106,6 +111,8 @@ async def process_article(
             duplicate_of_id=duplicate.id,
         )
 
+    if isinstance(db, AsyncSession) and not db.sync_session.expire_on_commit:
+        await db.commit()
     extraction = await extractor.extract_from_url(
         resolved_url
     )
@@ -119,7 +126,7 @@ async def process_article(
             success=True,
             content=(
                 f"{article.title}\n\n"
-                f"{article.description.strip()}"
+                + unescape(re.sub(r"<[^>]*>", " ", article.description.strip()))
             ),
             error=(
                 "Article page unavailable; used source-provided "
@@ -248,6 +255,8 @@ async def process_article_by_id(
     if article is None:
         return None
 
+    if isinstance(db, AsyncSession) and not db.sync_session.expire_on_commit:
+        await db.commit()
     return await process_article(
         db,
         article,

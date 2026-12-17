@@ -23,6 +23,9 @@ celery_app.conf.imports = (
 celery_app.conf.update(
     task_default_queue=settings.celery_task_default_queue,
     task_routes={
+        "ingestion.catch_up": {"queue": settings.recovery_queue_name},
+        "ingestion.catch_up_check": {"queue": settings.recovery_queue_name},
+        "ingestion.process_window": {"queue": settings.recovery_queue_name},
         "processing.process_backfill_article": {
             "queue": settings.backfill_queue_name,
         },
@@ -30,6 +33,7 @@ celery_app.conf.update(
             "queue": settings.backfill_queue_name,
         },
     },
+    worker_prefetch_multiplier=1,
     task_track_started=True,
     task_serializer="json",
     result_serializer="json",
@@ -53,11 +57,11 @@ celery_app.conf.beat_schedule = {
             "expires": settings.live_ingestion_interval_seconds,
         },
     },
-    "catch-up-check-every-5-minutes": {
+    "reconcile-daily-coverage": {
         "task": "ingestion.catch_up_check",
-        "schedule": 300.0,
+        "schedule": float(max(15,settings.recovery_interval_seconds)),
         "options": {
-            "expires": 300,
+            "expires": max(15,settings.recovery_interval_seconds),
         },
     },
     "stale-feed-watchdog-every-5-minutes": {

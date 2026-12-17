@@ -1,0 +1,1874 @@
+[
+  {
+    "width": 1440,
+    "route": "/",
+    "hero": {
+      "first": "-6.42307px",
+      "second": "-8.27557px",
+      "play": "running",
+      "visible": true
+    },
+    "reducedHero": "none"
+  },
+  {
+    "width": 1440,
+    "route": "intelligence",
+    "hero": {
+      "first": "-5.67105px",
+      "second": "-7.58188px",
+      "play": "running",
+      "visible": true
+    },
+    "reducedHero": "none"
+  },
+  {
+    "width": 1440,
+    "route": "analytics",
+    "hero": {
+      "first": "-5.9025px",
+      "second": "-7.81167px",
+      "play": "running",
+      "visible": true
+    },
+    "reducedHero": "none"
+  },
+  {
+    "width": 1440,
+    "route": "companies",
+    "hero": {
+      "first": "-6.05278px",
+      "second": "-7.96278px",
+      "play": "running",
+      "visible": true
+    },
+    "reducedHero": "none"
+  },
+  {
+    "width": 1440,
+    "route": "risk",
+    "hero": {
+      "first": "-6.36667px",
+      "second": "-8.275px",
+      "play": "running",
+      "visible": true
+    },
+    "reducedHero": "none"
+  },
+  {
+    "width": 1440,
+    "route": "search",
+    "hero": {
+      "first": "-5.96103px",
+      "second": "-7.8702px",
+      "play": "running",
+      "visible": true
+    },
+    "semanticHttpStatus": 200,
+    "returnedCount": 0,
+    "scoreLabelsMatch": true,
+    "events": [
+      {
+        "name": "nova-sweep",
+        "format": null,
+        "delay": "0s"
+      }
+    ],
+    "reducedHero": "none"
+  },
+  {
+    "width": 1440,
+    "route": "reports",
+    "hero": {
+      "first": "-7.23333px",
+      "second": "-9.085px",
+      "play": "running",
+      "visible": true
+    },
+    "publishedFormats": [
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "png",
+      "png",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "png",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "png",
+      "pdf",
+      "xlsx",
+      "csv"
+    ],
+    "events": [
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "png",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "png",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "png",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "png",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      }
+    ],
+    "reducedHero": "none"
+  },
+  {
+    "width": 1440,
+    "route": "watchlist",
+    "hero": {
+      "first": "-6.07667px",
+      "second": "-7.93px",
+      "play": "running",
+      "visible": true
+    },
+    "reducedHero": "none"
+  },
+  {
+    "width": 360,
+    "route": "/",
+    "hero": {
+      "first": "-6.42363px",
+      "second": "-8.33197px",
+      "play": "running",
+      "visible": true
+    },
+    "reducedHero": "none"
+  },
+  {
+    "width": 360,
+    "route": "intelligence",
+    "hero": {
+      "first": "-5.88112px",
+      "second": "-7.79028px",
+      "play": "running",
+      "visible": true
+    },
+    "reducedHero": "none"
+  },
+  {
+    "width": 360,
+    "route": "analytics",
+    "hero": {
+      "first": "-5.95917px",
+      "second": "-7.81083px",
+      "play": "running",
+      "visible": true
+    },
+    "reducedHero": "none"
+  },
+  {
+    "width": 360,
+    "route": "companies",
+    "hero": {
+      "first": "-5.99528px",
+      "second": "-7.90528px",
+      "play": "running",
+      "visible": true
+    },
+    "reducedHero": "none"
+  },
+  {
+    "width": 360,
+    "route": "risk",
+    "hero": {
+      "first": "-6.0775px",
+      "second": "-7.92833px",
+      "play": "running",
+      "visible": true
+    },
+    "reducedHero": "none"
+  },
+  {
+    "width": 360,
+    "route": "search",
+    "hero": {
+      "first": "-6.13536px",
+      "second": "-8.04453px",
+      "play": "running",
+      "visible": true
+    },
+    "semanticHttpStatus": 200,
+    "returnedCount": 0,
+    "scoreLabelsMatch": true,
+    "events": [
+      {
+        "name": "nova-sweep",
+        "format": null,
+        "delay": "0s"
+      }
+    ],
+    "reducedHero": "none"
+  },
+  {
+    "width": 360,
+    "route": "reports",
+    "hero": {
+      "first": "-5.90341px",
+      "second": "-7.81257px",
+      "play": "running",
+      "visible": true
+    },
+    "publishedFormats": [
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "png",
+      "png",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "png",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "pdf",
+      "xlsx",
+      "csv",
+      "png",
+      "pdf",
+      "xlsx",
+      "csv"
+    ],
+    "events": [
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "png",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "png",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "png",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "png",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "pdf",
+        "delay": "0s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "xlsx",
+        "delay": "0.04s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      },
+      {
+        "name": "nova-in",
+        "format": "csv",
+        "delay": "0.08s"
+      }
+    ],
+    "reducedHero": "none"
+  },
+  {
+    "width": 360,
+    "route": "watchlist",
+    "hero": {
+      "first": "-6.01833px",
+      "second": "-7.87px",
+      "play": "running",
+      "visible": true
+    },
+    "reducedHero": "none"
+  }
+]

@@ -8,7 +8,7 @@ type Props = {
   arrival?: number;
   range: "7D" | "30D" | "90D";
   onRangeChange: (r: "7D" | "30D" | "90D") => void;
-  highThreshold: number;
+  highThreshold?: number;
   error?: boolean;
   isUpdating?: boolean;
 };
@@ -32,6 +32,7 @@ export function RiskScoreTrendCard({ data, arrival, range, onRangeChange, highTh
   const xs = points.map((_, i) => PAD_X + (i / Math.max(1, points.length - 1)) * iW);
   const ys = points.map((p) => PAD_Y + iH - (p.avg / maxRisk) * iH);
   const hasData = xs.length >= 2;
+  const crossing = highThreshold !== undefined && hasData && points[points.length - 2].avg < highThreshold && points[points.length - 1].avg >= highThreshold;
 
   const linePoints = xs.map((x, i) => `${x.toFixed(1)},${ys[i].toFixed(1)}`).join(" ");
   const firstX = (xs[0] ?? PAD_X).toFixed(1);
@@ -39,7 +40,7 @@ export function RiskScoreTrendCard({ data, arrival, range, onRangeChange, highTh
   const bottom = (PAD_Y + iH).toFixed(1);
   const areaPoints = `${firstX},${bottom} ${linePoints} ${lastX},${bottom}`;
 
-  const threshY = PAD_Y + iH - (highThreshold / maxRisk) * iH;
+  const threshY = highThreshold === undefined ? null : PAD_Y + iH - (highThreshold / maxRisk) * iH;
 
   return (
     <section className="overflow-hidden rounded-[14px] border border-border bg-surface shadow-[0_4px_18px_rgba(28,23,52,0.06)] relative">
@@ -70,18 +71,19 @@ export function RiskScoreTrendCard({ data, arrival, range, onRangeChange, highTh
           <p className="text-[12px] text-muted mt-1">Deterministic risk score trend across all monitored intelligence</p>
         </div>
 
+        {crossing && <p className="threshold-crossing mb-2 text-xs font-semibold text-high">Latest average crossed the saved high-risk threshold.</p>}
         <div className="relative w-full overflow-hidden" style={{ aspectRatio: "4/1" }}>
-          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-full w-full overflow-visible">
+          <svg role="img" aria-label={hasData ? `Average risk, ${range}. High threshold ${highThreshold ?? "unavailable"}. ${points.map((p,i) => `${p.label ?? i+1}: ${p.avg}`).join(", ")}` : "No risk trend available"} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-full w-full overflow-visible">
             {/* Background grid */}
             <line x1={PAD_X} y1={PAD_Y} x2={W - PAD_X} y2={PAD_Y} stroke="currentColor" className="text-border" strokeWidth="1" strokeDasharray="4 4" />
             <line x1={PAD_X} y1={PAD_Y + iH / 2} x2={W - PAD_X} y2={PAD_Y + iH / 2} stroke="currentColor" className="text-border" strokeWidth="1" strokeDasharray="4 4" />
             <line x1={PAD_X} y1={bottom} x2={W - PAD_X} y2={bottom} stroke="currentColor" className="text-border" strokeWidth="1" />
 
             {/* Threshold Line */}
-            <line x1={PAD_X} y1={threshY} x2={W - PAD_X} y2={threshY} stroke="var(--color-critical)" strokeWidth="1" opacity="0.6" />
+            {threshY !== null && <><line x1={PAD_X} y1={threshY} x2={W - PAD_X} y2={threshY} stroke="var(--color-critical)" strokeWidth="1" opacity="0.6" />
             <text x={W - PAD_X} y={threshY - 6} fill="var(--color-critical)" fontSize="10" fontWeight="600" textAnchor="end" opacity="0.8">
               High-risk threshold ({highThreshold})
-            </text>
+            </text></>}
 
             {hasData && (
               <g key={arrival} className={arrival ? "nova-series" : undefined}>

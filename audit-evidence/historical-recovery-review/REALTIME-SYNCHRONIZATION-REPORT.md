@@ -1,0 +1,5 @@
+# Update behavior
+
+Visible tabs poll scoped status every 15 seconds. The version includes risk update timestamps so a later assessment commit can trigger a second refresh after triage. Overlapping events schedule a follow-up read. A periodic fallback and tab visibility changes provide recovery. One local two-second observer saw a new assessment and retrieved Overview 0.66 seconds after its database timestamp. The API returned 1,033 processed, 410 High and 129 Critical. Database timestamps can precede commit. This sample is separate from the 15:51 snapshot and does not measure browser latency.
+
+Overview animates changed counts. Risk defends selected ranges against overlapping background reads. Intelligence deduplicates article IDs and times its arrival marker independently. Analytics and report history retain their existing scopes. Company health refreshes while preserving drafts. Search refreshes open result sets without adding new history. Watchlist guards pending writes. No automatic report regeneration or historical alert delivery is implied.

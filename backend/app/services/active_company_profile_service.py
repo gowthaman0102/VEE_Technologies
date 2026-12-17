@@ -1,4 +1,4 @@
-﻿from dataclasses import dataclass
+from dataclasses import dataclass
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,12 +17,12 @@ class ActiveCompanyProfile:
 
 
 async def get_active_company_profile(
-    db: AsyncSession,
+    db: AsyncSession, company_id: int | None = None,
 ) -> ActiveCompanyProfile | None:
     result = await db.execute(
         select(Company)
         .where(
-            Company.is_active.is_(True)
+            Company.is_active.is_(True), Company.id == company_id if company_id is not None else True
         )
         .order_by(
             Company.id.asc()

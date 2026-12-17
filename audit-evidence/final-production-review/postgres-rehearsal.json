@@ -1,0 +1,13 @@
+{
+  "head": "ab63c81dd721",
+  "previous": "f8934c268bed",
+  "restoredCompanies": 2,
+  "verifiedBlobFormats": [
+    "pdf",
+    "xlsx",
+    "csv"
+  ],
+  "reportAuthorization": "PASS",
+  "restore": "PASS",
+  "oneRevisionRollback": "PASS"
+}

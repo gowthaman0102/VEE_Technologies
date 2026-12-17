@@ -1,4 +1,7 @@
 "use client";
+import { useAutoRefresh } from "@/lib/use-auto-refresh";
+import { useArrival } from "./use-arrival";
+import { useDialogFocus } from "@/components/use-dialog-focus";
 
 import {
   FormEvent,
@@ -68,9 +71,26 @@ export function SearchPageClient() {
   const [eventClusterId, setEventClusterId] = useState("");
   const [minimumSimilarity] = useState("");
 
-  const [loading, setLoading] = useState(false);
+  const [pendingMode, setPendingMode] = useState<SearchMode | null>(null);
+  const loading = pendingMode !== null;
   const [error, setError] = useState("");
   const [resultsOpen, setResultsOpen] = useState(false);
+
+  useAutoRefresh(async () => {
+    if (!companyId || !resultQuery) return;
+    const request = searchRequest.current;
+    try {
+      const data = resultMode === "keyword"
+        ? await searchKeyword(companyId, resultQuery, resultFilters, 50)
+        : await searchSemantic(companyId, resultQuery, resultFilters, 50, resultMinimumSimilarity);
+      if (request !== searchRequest.current) return;
+      setResults(data.results);
+      setResultCount(data.count);
+      setError(previous => previous === "Search refresh failed. Showing previous results." ? "" : previous);
+    } catch {
+      if (request === searchRequest.current) setError("Search refresh failed. Showing previous results.");
+    }
+  }, { enabled: resultsOpen && !loading && !comparing && !!resultQuery });
 
   useEffect(() => {
     let cancelled = false;
@@ -114,7 +134,7 @@ export function SearchPageClient() {
   }, []);
 
   useEffect(() => {
-    if (companyId === null) return;
+    if (companyId === null || process.env.NEXT_PUBLIC_NOVA_PROTECTED === "true") return;
     try {
       const stored = window.localStorage.getItem(`search-history:${companyId}`);
       const parsed: unknown = stored ? JSON.parse(stored) : [];
@@ -193,7 +213,7 @@ export function SearchPageClient() {
     // Allow more than 20 entries now since we have a view all modal, maybe limit to 100
     const next = Array.from(nextMap.values()).slice(0, 100);
     setHistory(next);
-    if (companyId !== null) {
+    if (companyId !== null && process.env.NEXT_PUBLIC_NOVA_PROTECTED !== "true") {
       window.localStorage.setItem(`search-history:${companyId}`, JSON.stringify(next));
     }
   }
@@ -201,7 +221,7 @@ export function SearchPageClient() {
   function deleteHistoryEntry(id: string) {
     const next = history.filter(e => e.id !== id);
     setHistory(next);
-    if (companyId !== null) {
+    if (companyId !== null && process.env.NEXT_PUBLIC_NOVA_PROTECTED !== "true") {
       window.localStorage.setItem(`search-history:${companyId}`, JSON.stringify(next));
     }
   }
@@ -209,7 +229,7 @@ export function SearchPageClient() {
   function clearHistory() {
     const next = history.filter(e => e.saved); // keep only saved
     setHistory(next);
-    if (companyId !== null) {
+    if (companyId !== null && process.env.NEXT_PUBLIC_NOVA_PROTECTED !== "true") {
       window.localStorage.setItem(`search-history:${companyId}`, JSON.stringify(next));
     }
   }
@@ -225,7 +245,7 @@ export function SearchPageClient() {
       return;
     }
 
-    setLoading(true);
+    setPendingMode(searchMode);
     setError("");
 
     const request = ++searchRequest.current;
@@ -266,7 +286,8 @@ export function SearchPageClient() {
             resolvedMinimumSimilarity,
           );
 
-      setArrival(request === searchRequest.current && data.results.length ? request : 0);
+      if (request !== searchRequest.current) return;
+      setArrival(data.results.length ? request : 0);
       setResults(data.results);
       setResultCount(data.count);
       setResultMode(searchMode);
@@ -283,6 +304,7 @@ export function SearchPageClient() {
         saved: false,
       }]);
     } catch (cause) {
+      if (request !== searchRequest.current) return;
       setResults([]);
       setResultsOpen(false);
       setError(
@@ -291,7 +313,7 @@ export function SearchPageClient() {
           : "Search failed.",
       );
     } finally {
-      setLoading(false);
+      if (request === searchRequest.current) setPendingMode(null);
     }
   }
 
@@ -402,7 +424,7 @@ export function SearchPageClient() {
                 <SearchIcon size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
                 <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={mode === "keyword" ? "Search article titles and content..." : "Describe the news or topic you want to find..."} className={`min-h-12 pl-11 ${inputClasses}`} />
               </label>
-              <button type="submit" disabled={loading || companyId === null} className={`${primaryButton} min-h-12 rounded-xl px-6` }>
+              <button type="submit" data-scan={pendingMode === "semantic" || undefined} disabled={loading || companyId === null} className={`${primaryButton} min-h-12 rounded-xl px-6` }>
                 <SearchIcon size={17} aria-hidden="true" />
                 {loading ? "Searching..." : "Search"}
               </button>
@@ -510,8 +532,10 @@ function SearchResultsModal({
   onClose: () => void;
 }) {
   const [showFilters, setShowFilters] = useState(false);
+  const resultsPanel = useArrival<HTMLDivElement>(showFilters ? null : "collapsed");
   const [reportStatus, setReportStatus] = useState<"idle" | "generating" | "generated" | "error">("idle");
 
+  const dialog = useDialogFocus<HTMLElement>(true);
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -574,7 +598,7 @@ function SearchResultsModal({
       }}
     >
       <section
-        role="dialog"
+        ref={dialog} role="dialog"
         aria-modal="true"
         aria-labelledby="search-results-title"
         className="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl"
@@ -605,12 +629,13 @@ function SearchResultsModal({
             </button>
             <button
               type="button"
+              aria-expanded={showFilters}
               onClick={() => setShowFilters((v) => !v)}
               className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-[12px] font-semibold transition-colors ${showFilters ? "border-primary bg-primary-soft text-primary" : "border-border bg-surface-raised text-text hover:border-primary-border hover:text-primary"}`}
             >
               <Filter size={14} aria-hidden="true" />
               Advanced Filters
-              {hasActiveFilters && <span className="flex h-2 w-2 rounded-full bg-primary" aria-label="Filters active" />}
+              {hasActiveFilters && <span className="flex h-2 w-2 rounded-full bg-primary" role="img" aria-label="Filters active" />}
             </button>
             <button
               type="button"
@@ -628,14 +653,14 @@ function SearchResultsModal({
           </p>
         )}
         {reportStatus === "error" && (
-          <p className="border-b border-critical-border bg-critical-bg px-5 py-2 text-xs font-medium text-critical sm:px-6">
+          <p role="alert" className="border-b border-critical-border bg-critical-bg px-5 py-2 text-xs font-medium text-critical sm:px-6">
             Unable to generate the search report.
           </p>
         )}
 
         {/* Advanced Filters Panel */}
         {showFilters && (
-          <div className="nova-filter shrink-0 border-b border-border bg-surface-raised px-5 py-4 sm:px-6">
+          <div className="nova-filter max-h-[35dvh] overflow-y-auto shrink-0 border-b border-border bg-surface-raised px-5 py-4 sm:px-6">
             <div className="flex items-center justify-between gap-3 mb-3">
               <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Advanced Filters</p>
               {hasActiveFilters && (
@@ -692,7 +717,7 @@ function SearchResultsModal({
         )}
 
         {/* Results */}
-        <div className="min-h-0 space-y-4 overflow-y-auto bg-surface-raised p-4 sm:p-6">
+        <div ref={resultsPanel} className="nova-filter-return min-h-0 space-y-4 overflow-y-auto bg-surface-raised p-4 sm:p-6">
           <SearchResultsList
             arrival={arrival}
             results={filtered}

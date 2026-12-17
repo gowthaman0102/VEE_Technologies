@@ -8,17 +8,19 @@ import { useLiveData } from "@/components/live-data-provider";
 
 type AutoRefreshOptions = {
   enabled?: boolean;
-  intervalMs?: number; // kept for backwards compatibility but ignored for live pushes
+  intervalMs?: number;
 };
 
 export function useAutoRefresh(
   refresh: () => Promise<void> | void,
   {
     enabled = true,
+    intervalMs = 60000,
   }: AutoRefreshOptions = {},
 ) {
   const refreshRef = useRef(refresh);
   const runningRef = useRef(false);
+  const dirty = useRef(false);
   const { dataVersion, status, coverage } = useLiveData();
 
   useEffect(() => {
@@ -33,9 +35,9 @@ export function useAutoRefresh(
     let cancelled = false;
 
     async function runRefresh() {
+      if (runningRef.current) { dirty.current = true; return; }
       if (
         cancelled
-        || runningRef.current
         || document.visibilityState !== "visible"
       ) {
         return;
@@ -44,13 +46,16 @@ export function useAutoRefresh(
       runningRef.current = true;
 
       try {
-        await refreshRef.current();
+        do {
+          dirty.current = false;
+          await refreshRef.current();
+        } while (dirty.current && document.visibilityState === "visible");
       } finally {
         runningRef.current = false;
       }
     }
     
-    // When dataVersion changes, trigger refresh
+    const fallback = window.setInterval(runRefresh, Math.max(15000, intervalMs));
     void runRefresh();
 
     function handleVisibilityChange() {
@@ -68,6 +73,7 @@ export function useAutoRefresh(
 
     return () => {
       cancelled = true;
+      window.clearInterval(fallback);
 
       document.removeEventListener(
         "visibilitychange",
@@ -76,7 +82,8 @@ export function useAutoRefresh(
     };
   }, [
     enabled,
-    dataVersion, // Dependency on dataVersion replaces the interval
+    intervalMs,
+    dataVersion,
     status,
     coverage?.windows_done,
   ]);

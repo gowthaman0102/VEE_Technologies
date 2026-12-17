@@ -5,6 +5,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import {
@@ -21,7 +22,9 @@ import {
 } from "lucide-react";
 
 import {
+  API_BASE_URL,
   deleteReport,
+  deleteReportsBulk,
   createReportSchedule,
   deleteReportSchedule,
   generateReport,
@@ -52,9 +55,6 @@ type ReportType =
 
 type TimeMode = "media" | "ingestion";
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL
-  ?? "http://127.0.0.1:8000/api/v1";
 
 const FORMAT_LABELS: Record<string, string> = {
   pdf: "PDF",
@@ -137,6 +137,10 @@ export function ReportsPageClient() {
   const [savingScheduleId, setSavingScheduleId] = useState<number | null>(null);
   const [deletingScheduleId, setDeletingScheduleId] = useState<number | null>(null);
   const [selectedBatchIds, setSelectedBatchIds] = useState<string[]>([]);
+  const [deleteSelection, setDeleteSelection] = useState<string[]>([]);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const selectAllRef = useRef<HTMLInputElement>(null);
   const [comparison, setComparison] = useState<{
     previousBatch: ReportBatchHistoryItem;
     currentBatch: ReportBatchHistoryItem;
@@ -153,9 +157,30 @@ export function ReportsPageClient() {
   const [pendingBatch, setPendingBatch] = useState<ReportBatchHistoryItem | null>(null);
   const [activeTab, setActiveTab] = useState<"all" | "standard" | "analytics" | "search" | "intelligence" | "impact">("all");
 
+  const visibleHistory = useMemo(() => {
+    if (activeTab === "all") return history;
+    if (activeTab === "standard") return history.filter((batch) => !batch.report_scope || batch.report_scope === "standard");
+    const scope = activeTab === "analytics"
+      ? "analytics_snapshot"
+      : activeTab === "intelligence"
+        ? "intelligence_export"
+        : activeTab === "impact"
+          ? "business_impact"
+          : "search_results";
+    return history.filter((batch) => batch.report_scope === scope);
+  }, [activeTab, history]);
+  const visibleSelectedCount = visibleHistory.filter((batch) => deleteSelection.includes(batch.batch_id)).length;
+  const allVisibleSelected = visibleHistory.length > 0 && visibleSelectedCount === visibleHistory.length;
+  const someVisibleSelected = visibleSelectedCount > 0 && !allVisibleSelected;
+
+  useEffect(() => {
+    if (selectAllRef.current) selectAllRef.current.indeterminate = someVisibleSelected;
+  }, [someVisibleSelected]);
+
   const loadReports = useCallback(async (resolvedCompanyId: number) => {
     const reports = await getReportHistory(resolvedCompanyId);
     setHistory(reports.items);
+    setDeleteSelection((current) => current.filter((batchId) => reports.items.some((item) => item.batch_id === batchId)));
   }, []);
 
   const loadSchedules = useCallback(async (resolvedCompanyId: number) => {
@@ -369,11 +394,13 @@ export function ReportsPageClient() {
       const result = await generateReport(payload);
       await loadReports(companyId);
 
-      if (result.error) {
+      if (result.error || result.status === "failed") {
         setError(result.error ?? "Report generation failed.");
         toast.error(result.error ?? "Report generation failed.");
       } else {
-        const message = `Report batch generated successfully (PDF, Excel, CSV). Batch: ${result.batch_id ?? result.report_id}`;
+        const message = result.status === "success"
+            ? "Report generated. Available formats are listed in report history."
+            : "Report processing. Check report history for available formats.";
         setSuccessMessage(message);
         toast.success(message);
       }
@@ -396,14 +423,14 @@ export function ReportsPageClient() {
   }
 
   async function confirmRemoveBatch() {
-    if (!pendingBatch) return;
+    if (!pendingBatch || companyId === null) return;
     const batch = pendingBatch;
     setPendingBatch(null);
     setError("");
 
     try {
       await Promise.all(
-        Object.values(batch.formats).map((item) => deleteReport(item.id))
+        Object.values(batch.formats).map((item) => deleteReport(item.id, companyId))
       );
       setHistory((current) => current.filter((record) => record.batch_id !== batch.batch_id));
       setSelectedBatchIds((current) => current.filter((batchId) => batchId !== batch.batch_id));
@@ -416,13 +443,43 @@ export function ReportsPageClient() {
       setError(message);
       toast.error(message);
     }
+
+  }
+
+  async function confirmBulkDelete() {
+    if (companyId === null || bulkDeleting || deleteSelection.length === 0) return;
+    setBulkDeleting(true);
+    setError("");
+    const selected = history.filter((batch) => deleteSelection.includes(batch.batch_id));
+    const deletedBatchIds = new Set(selected.map((batch) => batch.batch_id));
+    const reportIds = selected.flatMap((batch) => Object.values(batch.formats).map((item) => item.id));
+    try {
+      await deleteReportsBulk(companyId, reportIds);
+      setHistory((current) => current.filter((batch) => !deletedBatchIds.has(batch.batch_id)));
+      setDeleteSelection((current) => current.filter((batchId) => !deletedBatchIds.has(batchId)));
+      setSelectedBatchIds((current) => current.filter((batchId) => !deletedBatchIds.has(batchId)));
+      if (comparison && (deletedBatchIds.has(comparison.previousBatch.batch_id) || deletedBatchIds.has(comparison.currentBatch.batch_id))) {
+        setComparison(null);
+      }
+      setBulkDeleteOpen(false);
+      const message = `Deleted ${selected.length} selected report ${selected.length === 1 ? "batch" : "batches"}.`;
+      setSuccessMessage(message);
+      toast.success(message);
+    } catch (cause) {
+      setBulkDeleteOpen(false);
+      const message = cause instanceof Error ? cause.message : "Unable to delete selected reports.";
+      setError(message);
+      toast.error(message);
+    } finally {
+      setBulkDeleting(false);
+    }
   }
 
   return (
     <main className="relative min-h-[calc(100vh-74px)] overflow-hidden bg-canvas px-4 pt-8 pb-6 sm:px-6 lg:px-8">
       <PageAmbient kind="reports" />
       <div className="relative z-10 mx-auto w-full max-w-[1400px]">
-        <CosmicPageHero variant="analytics" eyebrow="REPORTS" imageSrc="/reports-hero.png" title={companyName || "Active Company"} description="Generate executive media-intelligence reports. All formats (PDF, Excel, CSV) are created in a single snapshot-consistent batch." />
+        <CosmicPageHero variant="reports" eyebrow="REPORTS" imageSrc="/reports-hero.png" title={companyName || "Active Company"} description="Generate executive media-intelligence reports. All formats (PDF, Excel, CSV) are created in a single snapshot-consistent batch." />
         <header className="hidden mb-6 border-b border-border pb-5">
           <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
             <div className="min-w-0">
@@ -500,18 +557,6 @@ export function ReportsPageClient() {
           </div>
         </header>
 
-        {error && (
-          <div className="mb-5 rounded-xl border border-critical-border bg-critical-bg p-4 text-sm text-critical">
-            {error}
-          </div>
-        )}
-
-        {successMessage && (
-          <div className="mb-5 rounded-xl border border-low-border bg-low-bg p-4 text-sm text-low">
-            {successMessage}
-          </div>
-        )}
-
         <form
           onSubmit={submit}
           className="rounded-xl border border-border bg-surface p-5 shadow-[0_1px_2px_rgba(28,23,52,0.06)] md:p-6"
@@ -522,7 +567,14 @@ export function ReportsPageClient() {
             </div>
             <div>
               <h2 className="text-lg font-semibold text-text">Generate a new report</h2>
-              <p className="text-sm text-muted">Choose the dates to cover, how articles are dated, and how much detail to include. PDF, Excel, and CSV files are created together.</p>
+              <div className="grid text-sm">
+                <p className={`col-start-1 row-start-1 text-muted ${error || successMessage ? "invisible" : ""}`}>Choose the dates to cover, how articles are dated, and how much detail to include. PDF, Excel, and CSV files are created together.</p>
+                {error ? (
+                  <p role="alert" className="nova-detail col-start-1 row-start-1 text-critical">{error}</p>
+                ) : successMessage ? (
+                  <p role="status" className="nova-detail col-start-1 row-start-1 text-low">{successMessage}</p>
+                ) : null}
+              </div>
             </div>
           </div>
 
@@ -578,6 +630,7 @@ export function ReportsPageClient() {
             <button
               type="submit"
               data-generating={generating || undefined}
+              data-completed={!generating && successMessage.startsWith("Report generated.") || undefined}
               disabled={generating || loading || companyId === null}
               className={`${primaryButton} mt-7 h-[46px] w-full xl:mt-0`}
             >
@@ -858,6 +911,18 @@ export function ReportsPageClient() {
                       <label className="inline-flex items-center gap-1.5 text-[11px] text-muted">
                         <input
                           type="checkbox"
+                          checked={deleteSelection.includes(batch.batch_id)}
+                          onChange={(event) => setDeleteSelection((current) => event.target.checked
+                            ? [...current, batch.batch_id]
+                            : current.filter((id) => id !== batch.batch_id))}
+                          aria-label={`Select ${titleText} for deletion`}
+                          className="h-4 w-4 accent-[var(--color-primary)]"
+                        />
+                        Delete
+                      </label>
+                      <label className="inline-flex items-center gap-1.5 text-[11px] text-muted">
+                        <input
+                          type="checkbox"
                           checked={selectedBatchIds.includes(batch.batch_id)}
                           disabled={comparing || batch.status !== "success" || batch.report_scope !== "standard" || (selectedBatchIds.length >= 2 && !selectedBatchIds.includes(batch.batch_id))}
                           onChange={(event) => {
@@ -934,6 +999,7 @@ export function ReportsPageClient() {
                         return (
                           <a
                             key={formatKey}
+                            data-report-format={formatKey}
                             href={`${API_BASE_URL}/reports/${item.id}/download`}
                             aria-label={`Download ${formatLabel}`}
                             className={`inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-body transition-colors hover:border-border-strong hover:text-text ${focusRing}`}
@@ -988,6 +1054,33 @@ export function ReportsPageClient() {
 
             return (
               <div className="mt-6">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface-raised p-3">
+                  <label className="inline-flex items-center gap-2 text-sm font-medium text-text">
+                    <input
+                      ref={selectAllRef}
+                      type="checkbox"
+                      checked={allVisibleSelected}
+                      onChange={(event) => {
+                        const visibleIds = visibleHistory.map((batch) => batch.batch_id);
+                        setDeleteSelection((current) => event.target.checked
+                          ? Array.from(new Set([...current, ...visibleIds]))
+                          : current.filter((id) => !visibleIds.includes(id)));
+                      }}
+                      aria-label="Select all visible report batches"
+                      className="h-4 w-4 accent-[var(--color-primary)]"
+                    />
+                    Select all visible
+                  </label>
+                  <span className="text-xs text-muted">{deleteSelection.length} selected</span>
+                  <div className="flex items-center gap-2">
+                    <button type="button" onClick={() => setDeleteSelection([])} disabled={deleteSelection.length === 0} className={`${secondaryButton} min-h-9 px-3 text-xs`}>
+                      Clear selection
+                    </button>
+                    <button type="button" onClick={() => setBulkDeleteOpen(true)} disabled={deleteSelection.length === 0 || bulkDeleting} className={`${secondaryButton} min-h-9 px-3 text-xs text-critical`}>
+                      Delete selected
+                    </button>
+                  </div>
+                </div>
                 <div className="flex space-x-1 rounded-xl bg-surface-raised p-1">
                   {TABS.map(tab => {
                     const active = activeTab === tab.id;
@@ -995,7 +1088,10 @@ export function ReportsPageClient() {
                     return (
                       <button
                         key={tab.id}
-                        onClick={() => setActiveTab(tab.id)}
+                        onClick={() => {
+                          setDeleteSelection([]);
+                          setActiveTab(tab.id);
+                        }}
                         className={`flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-sm font-medium transition-colors ${active ? "bg-white text-text shadow-sm" : "text-muted hover:bg-white/50 hover:text-text-body"}`}
                       >
                         <div className={`flex h-5 w-5 items-center justify-center rounded-md ${active ? tab.color : "bg-transparent"}`}>
@@ -1067,6 +1163,15 @@ export function ReportsPageClient() {
         tone="danger"
         onConfirm={confirmRemoveBatch}
         onCancel={() => setPendingBatch(null)}
+      />
+      <ConfirmDialog
+        open={bulkDeleteOpen}
+        title={`Delete ${deleteSelection.length} selected report ${deleteSelection.length === 1 ? "batch" : "batches"}`}
+        description="This permanently deletes the selected generated report files. Original source articles, intelligence assessments, risk classifications, recovery records, company configurations and report schedules are not deleted."
+        confirmLabel={bulkDeleting ? "Deleting..." : "Delete selected"}
+        tone="danger"
+        onConfirm={confirmBulkDelete}
+        onCancel={() => setBulkDeleteOpen(false)}
       />
     </main>
   );

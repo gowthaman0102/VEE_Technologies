@@ -119,6 +119,7 @@ async def semantic_search(
         )
         .where(
             Article.embedding_status == "success",
+            Article.embedding_model == query_embedding.model,
             Article.embedding.is_not(None),
         )
     )

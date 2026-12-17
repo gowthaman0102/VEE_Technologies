@@ -34,19 +34,12 @@ export function PublisherLogo({ publisherName, size = 32, className = "" }: Publ
     if (lower.includes("business insider")) return "businessinsider.com";
     if (lower.includes("al jazeera")) return "aljazeera.com";
     if (lower.includes("dw english")) return "dw.com";
-    // Fallback: remove spaces but keep dots and hyphens
-    const stripped = lower.replace(/[^a-z0-9.-]/g, "");
-    if (stripped.includes(".")) {
-      return stripped;
-    }
-    return `${stripped}.com`;
+    // Avoid guessing domains or sending unrecognized publisher names to a third party.
+    return null;
   };
 
   const domain = getDomainHeuristic(publisherName);
-  
-  // Clearbit Logo API is a common free logo API, or we can use Google's favicon service.
-  // Using Google Favicon as it's more reliable for small sizes without auth.
-  const logoUrl = `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
+  const logoUrl = domain ? `https://www.google.com/s2/favicons?domain=${domain}&sz=64` : null;
 
   // Initials fallback
   const initials = publisherName
@@ -62,7 +55,7 @@ export function PublisherLogo({ publisherName, size = 32, className = "" }: Publ
       className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface shadow-sm border border-border ${className}`}
       style={{ width: size, height: size }}
     >
-      {!error ? (
+      {logoUrl && !error ? (
         <Image
           src={logoUrl}
           alt={`${publisherName} logo`}
