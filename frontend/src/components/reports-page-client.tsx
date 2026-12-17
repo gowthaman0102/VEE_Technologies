@@ -9,114 +9,118 @@ import {
   useState,
 } from "react";
 import {
-  CalendarRange,
   BarChart3,
+  CalendarClock,
+  CalendarRange,
+  CheckCircle2,
+  Clock,
   Download,
+  Eye,
   FileText,
-  FileUp,
+  GitCompareArrows,
+  Layers,
+  LayoutGrid,
+  LayoutList,
   Plus,
   RefreshCcw,
   Search,
-  Sparkles,
+  ShieldAlert,
   Trash2,
+  X,
 } from "lucide-react";
 
 import {
   API_BASE_URL,
-  deleteReport,
-  deleteReportsBulk,
   createReportSchedule,
+  deleteReportsBulk,
   deleteReportSchedule,
   generateReport,
   getActiveCompany,
   getReportHistory,
+  getReportRecipients,
   getReportSchedules,
   getReportSummary,
   ReportBatchHistoryItem,
   ReportSchedule,
   ReportSchedulePayload,
-  ReportSummary,
   ReportTemplate,
+  saveReportRecipients,
   updateReportSchedule,
 } from "@/lib/api";
-import { Badge, toneForStatus } from "@/components/ui/badge";
 import { focusRing, inputClasses, primaryButton, secondaryButton } from "@/components/ui/button-styles";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { PaginationFooter } from "@/components/ui/pagination-footer";
 import { toast } from "@/components/ui/toast";
 import { PageAmbient } from "@/components/page-ambient";
 import { CosmicPageHero } from "@/components/cosmic-page-hero";
 import { useAutoRefresh } from "@/lib/use-auto-refresh";
+import { GenerateReportModal } from "@/components/reports/generate-report-modal";
+import { ReportDetailModal } from "@/components/reports/report-detail-modal";
+import { ReportSchedulesPanel } from "@/components/reports/report-schedules-panel";
+import {
+  ReportComparisonPanel,
+  type ReportComparisonState,
+} from "@/components/reports/report-comparison-panel";
+import {
+  describeBatch,
+  FORMAT_LABELS,
+  formatCompactDateTime,
+  formatShortDate,
+  formatStatusLabel,
+  getBatchScopeKey,
+  getFormatIcon,
+  getStatusDotClass,
+  getStatusPillClass,
+  type ReportScopeKey,
+  type ReportTypeOption,
+  type SortOption,
+  type StatusFilter,
+  type TimeModeOption,
+} from "@/components/reports/report-utils";
 
-type ReportType =
-  | "daily"
-  | "weekly"
-  | "monthly"
-  | "custom";
-
-type TimeMode = "media" | "ingestion";
-
-
-const FORMAT_LABELS: Record<string, string> = {
-  pdf: "PDF",
-  xlsx: "Excel",
-  csv: "CSV",
-  png: "PNG",
-};
-
-const FORMAT_KEYS = ["pdf", "xlsx", "csv", "png"] as const;
-
-function formatDateTime(value: string | null) {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
-}
-
-function formatCompactDateTime(value: string | null) {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-}
-
-function formatReportType(value: string) {
-  return value.replace(/_/g, " ");
-}
-
-function formatStatusLabel(status: string | null | undefined) {
-  const safe = (status ?? "").toLowerCase();
-  if (safe.includes("pending")) return "Pending";
-  if (safe.includes("processing")) return "Processing";
-  if (safe.includes("failed") || safe.includes("error")) return "Failed";
-  if (safe.includes("success")) return "Success";
-  return safe ? safe.charAt(0).toUpperCase() + safe.slice(1) : "Unknown";
-}
-
-function percentageChange(previous: number, current: number) {
-  if (previous === 0) return current === 0 ? "0.0%" : "—";
-  const change = ((current - previous) / previous) * 100;
-  return `${change > 0 ? "+" : ""}${change.toFixed(1)}%`;
-}
-
+type WorkspaceTab = "archive" | "schedules" | "compare";
+type ViewMode = "table" | "grid";
 
 export function ReportsPageClient() {
   const [companyId, setCompanyId] = useState<number | null>(null);
   const [companyName, setCompanyName] = useState("");
-  const [reportType, setReportType] = useState<ReportType>("daily");
+
+  // Workspace state
+  const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTab>("archive");
+  const [viewMode, setViewMode] = useState<ViewMode>("table");
+  const [generateOpen, setGenerateOpen] = useState(false);
+  const [detailBatch, setDetailBatch] = useState<ReportBatchHistoryItem | null>(null);
+
+  // Generation form state
+  const [reportType, setReportType] = useState<ReportTypeOption>("daily");
   const [reportTemplate, setReportTemplate] = useState<ReportTemplate>("detailed");
-  const [timeMode, setTimeMode] = useState<TimeMode>("media");
+  const [timeMode, setTimeMode] = useState<TimeModeOption>("media");
   const [customStart, setCustomStart] = useState("");
   const [customEnd, setCustomEnd] = useState("");
+  const [generating, setGenerating] = useState(false);
+  const [generateError, setGenerateError] = useState("");
+  const [generateSuccess, setGenerateSuccess] = useState("");
+
+  // History & filter state
   const [history, setHistory] = useState<ReportBatchHistoryItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState("");
+  const [scopeTab, setScopeTab] = useState<ReportScopeKey>("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [sortBy, setSortBy] = useState<SortOption>("newest");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(10);
+
+  // Selection & deletion state
+  const [deleteSelection, setDeleteSelection] = useState<string[]>([]);
+  const [pendingBatch, setPendingBatch] = useState<ReportBatchHistoryItem | null>(null);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const selectAllRef = useRef<HTMLInputElement>(null);
+
+  // Schedules & delivery state
   const [reportSchedules, setReportSchedules] = useState<ReportSchedule[]>([]);
   const [scheduleDraft, setScheduleDraft] = useState<ReportSchedulePayload>({
     name: "",
@@ -136,51 +140,26 @@ export function ReportsPageClient() {
   const [showScheduleForm, setShowScheduleForm] = useState(false);
   const [savingScheduleId, setSavingScheduleId] = useState<number | null>(null);
   const [deletingScheduleId, setDeletingScheduleId] = useState<number | null>(null);
-  const [selectedBatchIds, setSelectedBatchIds] = useState<string[]>([]);
-  const [deleteSelection, setDeleteSelection] = useState<string[]>([]);
-  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
-  const [bulkDeleting, setBulkDeleting] = useState(false);
-  const selectAllRef = useRef<HTMLInputElement>(null);
-  const [comparison, setComparison] = useState<{
-    previousBatch: ReportBatchHistoryItem;
-    currentBatch: ReportBatchHistoryItem;
-    previous: ReportSummary;
-    current: ReportSummary;
-  } | null>(null);
+  const [recipients, setRecipients] = useState<string[]>([]);
+  const [deliveryConfigured, setDeliveryConfigured] = useState(false);
+  const [recipientsLoading, setRecipientsLoading] = useState(false);
+  const [savingRecipients, setSavingRecipients] = useState(false);
+
+  // Period comparison state
+  const [selectedCompareIds, setSelectedCompareIds] = useState<string[]>([]);
+  const [comparison, setComparison] = useState<ReportComparisonState | null>(null);
   const [comparing, setComparing] = useState(false);
   const [comparisonError, setComparisonError] = useState("");
-  const [error, setError] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [generating, setGenerating] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
-  const [pendingBatch, setPendingBatch] = useState<ReportBatchHistoryItem | null>(null);
-  const [activeTab, setActiveTab] = useState<"all" | "standard" | "analytics" | "search" | "intelligence" | "impact">("all");
-
-  const visibleHistory = useMemo(() => {
-    if (activeTab === "all") return history;
-    if (activeTab === "standard") return history.filter((batch) => !batch.report_scope || batch.report_scope === "standard");
-    const scope = activeTab === "analytics"
-      ? "analytics_snapshot"
-      : activeTab === "intelligence"
-        ? "intelligence_export"
-        : activeTab === "impact"
-          ? "business_impact"
-          : "search_results";
-    return history.filter((batch) => batch.report_scope === scope);
-  }, [activeTab, history]);
-  const visibleSelectedCount = visibleHistory.filter((batch) => deleteSelection.includes(batch.batch_id)).length;
-  const allVisibleSelected = visibleHistory.length > 0 && visibleSelectedCount === visibleHistory.length;
-  const someVisibleSelected = visibleSelectedCount > 0 && !allVisibleSelected;
-
-  useEffect(() => {
-    if (selectAllRef.current) selectAllRef.current.indeterminate = someVisibleSelected;
-  }, [someVisibleSelected]);
 
   const loadReports = useCallback(async (resolvedCompanyId: number) => {
-    const reports = await getReportHistory(resolvedCompanyId);
+    const reports = await getReportHistory(resolvedCompanyId, 200);
     setHistory(reports.items);
-    setDeleteSelection((current) => current.filter((batchId) => reports.items.some((item) => item.batch_id === batchId)));
+    setDeleteSelection((current) =>
+      current.filter((batchId) => reports.items.some((item) => item.batch_id === batchId)),
+    );
+    setSelectedCompareIds((current) =>
+      current.filter((batchId) => reports.items.some((item) => item.batch_id === batchId)),
+    );
   }, []);
 
   const loadSchedules = useCallback(async (resolvedCompanyId: number) => {
@@ -188,14 +167,27 @@ export function ReportsPageClient() {
     setReportSchedules(response.items);
   }, []);
 
+  const loadRecipients = useCallback(async (resolvedCompanyId: number) => {
+    setRecipientsLoading(true);
+    try {
+      const response = await getReportRecipients(resolvedCompanyId);
+      setRecipients(response.emails);
+      setDeliveryConfigured(response.delivery_configured);
+    } catch {
+      // Keep UI functional even if delivery settings fail to load.
+    } finally {
+      setRecipientsLoading(false);
+    }
+  }, []);
+
   const autoRefreshHistory = useCallback(async () => {
-    if (companyId === null) return;
+    if (companyId === null || generateOpen || bulkDeleteOpen || pendingBatch !== null) return;
     try {
       await loadReports(companyId);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to refresh report history.");
     }
-  }, [companyId, loadReports]);
+  }, [companyId, generateOpen, bulkDeleteOpen, pendingBatch, loadReports]);
 
   useAutoRefresh(autoRefreshHistory, { enabled: companyId !== null, intervalMs: 60_000 });
 
@@ -208,7 +200,10 @@ export function ReportsPageClient() {
           setCompanyName(company.name);
           await Promise.all([
             loadReports(company.id),
-            loadSchedules(company.id).catch((cause) => setError(cause instanceof Error ? cause.message : "Unable to load schedules.")),
+            loadSchedules(company.id).catch((cause) =>
+              setError(cause instanceof Error ? cause.message : "Unable to load schedules."),
+            ),
+            loadRecipients(company.id),
           ]);
         } catch (cause) {
           setError(cause instanceof Error ? cause.message : "Unable to load reports.");
@@ -217,61 +212,260 @@ export function ReportsPageClient() {
         }
       })();
     }, 0);
-    return () => { window.clearTimeout(timer); };
-  }, [loadReports, loadSchedules]);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [loadReports, loadSchedules, loadRecipients]);
 
-  const historyLabel = useMemo(() => {
-    if (!history.length) return "0 batches";
-    return `${history.length} ${history.length === 1 ? "batch" : "batches"}`;
-  }, [history.length]);
+  // Pre-compute scope counts and described items
+  const describedBatches = useMemo(() => {
+    return history.map((batch) => ({
+      batch,
+      meta: describeBatch(batch),
+    }));
+  }, [history]);
 
-  const comparisonMetrics = comparison ? [
-    { label: "Articles", previous: comparison.previous.total_articles, current: comparison.current.total_articles },
-    { label: "Events", previous: comparison.previous.total_events, current: comparison.current.total_events },
-    { label: "High risk", previous: comparison.previous.high_risk_count, current: comparison.current.high_risk_count },
-    { label: "Medium risk", previous: comparison.previous.medium_risk_count, current: comparison.current.medium_risk_count },
-    { label: "Low risk", previous: comparison.previous.low_risk_count, current: comparison.current.low_risk_count },
-    { label: "Positive sentiment", previous: comparison.previous.sentiment_balance.positive, current: comparison.current.sentiment_balance.positive },
-    { label: "Neutral sentiment", previous: comparison.previous.sentiment_balance.neutral, current: comparison.current.sentiment_balance.neutral },
-    { label: "Negative sentiment", previous: comparison.previous.sentiment_balance.negative, current: comparison.current.sentiment_balance.negative },
-  ] : [];
+  const scopeCounts = useMemo(() => {
+    const counts: Record<ReportScopeKey, number> = {
+      all: history.length,
+      standard: 0,
+      analytics: 0,
+      search: 0,
+      intelligence: 0,
+      impact: 0,
+    };
+    for (const { meta } of describedBatches) {
+      counts[meta.scopeKey] += 1;
+    }
+    return counts;
+  }, [describedBatches, history.length]);
 
-  async function refreshHistory() {
+  const filteredBatches = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    const filtered = describedBatches.filter(({ batch, meta }) => {
+      if (scopeTab !== "all" && meta.scopeKey !== scopeTab) return false;
+      if (statusFilter !== "all") {
+        const normalized = formatStatusLabel(batch.status).toLowerCase();
+        if (statusFilter === "processing") {
+          if (normalized !== "processing" && normalized !== "pending") return false;
+        } else if (normalized !== statusFilter) {
+          return false;
+        }
+      }
+      if (query && !meta.searchCorpus.includes(query)) return false;
+      return true;
+    });
+
+    const sorted = [...filtered];
+    sorted.sort((left, right) => {
+      if (sortBy === "oldest") {
+        const lt = new Date(left.batch.generated_at ?? left.batch.period_end).getTime();
+        const rt = new Date(right.batch.generated_at ?? right.batch.period_end).getTime();
+        return lt - rt;
+      }
+      if (sortBy === "period_newest") {
+        return new Date(right.batch.period_start).getTime() - new Date(left.batch.period_start).getTime();
+      }
+      const lt = new Date(left.batch.generated_at ?? left.batch.period_end).getTime();
+      const rt = new Date(right.batch.generated_at ?? right.batch.period_end).getTime();
+      return rt - lt;
+    });
+    return sorted;
+  }, [describedBatches, scopeTab, statusFilter, searchQuery, sortBy]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredBatches.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginatedBatches = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return filteredBatches.slice(start, start + pageSize);
+  }, [filteredBatches, safePage, pageSize]);
+
+  const pageBatchIds = useMemo(
+    () => paginatedBatches.map(({ batch }) => batch.batch_id),
+    [paginatedBatches],
+  );
+  const pageSelectedCount = pageBatchIds.filter((id) => deleteSelection.includes(id)).length;
+  const allPageSelected = pageBatchIds.length > 0 && pageSelectedCount === pageBatchIds.length;
+  const somePageSelected = pageSelectedCount > 0 && !allPageSelected;
+
+  useEffect(() => {
+    if (selectAllRef.current) {
+      selectAllRef.current.indeterminate = somePageSelected;
+    }
+  }, [somePageSelected]);
+
+  const comparableBatches = useMemo(
+    () =>
+      history.filter(
+        (batch) => getBatchScopeKey(batch) === "standard" && batch.status === "success",
+      ),
+    [history],
+  );
+
+  // Selected items that can be compared directly from bulk selection
+  const selectedComparableIds = useMemo(() => {
+    if (deleteSelection.length !== 2) return [];
+    const comparableSet = new Set(comparableBatches.map((item) => item.batch_id));
+    return deleteSelection.every((id) => comparableSet.has(id)) ? deleteSelection : [];
+  }, [deleteSelection, comparableBatches]);
+
+  const activeSchedulesCount = useMemo(
+    () => reportSchedules.filter((item) => item.is_active).length,
+    [reportSchedules],
+  );
+
+  async function refreshAll() {
     if (companyId === null) return;
     setError("");
     setRefreshing(true);
     try {
-      await loadReports(companyId);
+      await Promise.all([loadReports(companyId), loadSchedules(companyId)]);
+      toast.success("Report archive refreshed.");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to refresh report history.");
+      setError(cause instanceof Error ? cause.message : "Unable to refresh reports.");
     } finally {
       setRefreshing(false);
     }
   }
 
   async function compareSelectedBatches(nextIds: string[]) {
-    setSelectedBatchIds(nextIds);
+    setSelectedCompareIds(nextIds);
     setComparison(null);
     setComparisonError("");
     if (nextIds.length !== 2) return;
 
     const selected = history
       .filter((batch) => nextIds.includes(batch.batch_id))
-      .sort((left, right) => new Date(left.period_start).getTime() - new Date(right.period_start).getTime());
+      .sort(
+        (left, right) =>
+          new Date(left.period_start).getTime() - new Date(right.period_start).getTime(),
+      );
     if (selected.length !== 2) return;
 
     setComparing(true);
     try {
-      const [previous, current] = await Promise.all(selected.map((batch) => getReportSummary({
-        company_id: batch.company_id,
-        start_date: batch.period_start,
-        end_date: batch.period_end,
-      })));
-      setComparison({ previousBatch: selected[0], currentBatch: selected[1], previous, current });
+      const [previous, current] = await Promise.all(
+        selected.map((batch) =>
+          getReportSummary({
+            company_id: batch.company_id,
+            start_date: batch.period_start,
+            end_date: batch.period_end,
+          }),
+        ),
+      );
+      setComparison({
+        previousBatch: selected[0],
+        currentBatch: selected[1],
+        previous,
+        current,
+      });
     } catch (cause) {
-      setComparisonError(cause instanceof Error ? cause.message : "Unable to compare these report periods.");
+      setComparisonError(
+        cause instanceof Error ? cause.message : "Unable to compare these report periods.",
+      );
     } finally {
       setComparing(false);
+    }
+  }
+
+  function handleQuickCompareBatch(batch: ReportBatchHistoryItem) {
+    if (selectedCompareIds.includes(batch.batch_id)) {
+      const next = selectedCompareIds.filter((id) => id !== batch.batch_id);
+      void compareSelectedBatches(next);
+      return;
+    }
+
+    if (selectedCompareIds.length >= 2) {
+      void compareSelectedBatches([batch.batch_id]);
+      toast.info("First comparison period selected. Pick one more Standard report.");
+      return;
+    }
+
+    const next = [...selectedCompareIds, batch.batch_id];
+    void compareSelectedBatches(next);
+    if (next.length === 2) {
+      setWorkspaceTab("compare");
+    } else {
+      toast.info("1 of 2 periods selected. Pick one more Standard report to compare.");
+    }
+  }
+
+  async function submitGenerateReport(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (companyId === null) return;
+
+    setGenerateError("");
+    setGenerateSuccess("");
+
+    const payload: {
+      company_id: number;
+      report_type: ReportTypeOption;
+      time_mode: TimeModeOption;
+      report_scope: "standard";
+      report_template: ReportTemplate;
+      include_details: boolean;
+      start_date?: string;
+      end_date?: string;
+    } = {
+      company_id: companyId,
+      report_type: reportType,
+      time_mode: timeMode,
+      report_scope: "standard",
+      report_template: reportTemplate,
+      include_details: reportTemplate === "detailed",
+    };
+
+    if (reportType === "custom") {
+      if (!customStart || !customEnd) {
+        setGenerateError("Choose both a custom start and end date.");
+        return;
+      }
+      const start = new Date(customStart);
+      const end = new Date(customEnd);
+      if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+        setGenerateError("Choose a valid custom date range.");
+        return;
+      }
+      if (start >= end) {
+        setGenerateError("Custom start must be earlier than the end.");
+        return;
+      }
+      payload.start_date = start.toISOString();
+      payload.end_date = end.toISOString();
+    }
+
+    setGenerating(true);
+    try {
+      const result = await generateReport(payload);
+      await loadReports(companyId);
+
+      if (result.error || result.status === "failed") {
+        const errText = result.error ?? "Report generation failed.";
+        setGenerateError(errText);
+        toast.error(errText);
+      } else {
+        const message =
+          result.status === "success"
+            ? "Report generated. Available formats are listed in the Report Archive."
+            : "Report processing. Check the Report Archive for available formats.";
+        setGenerateSuccess(message);
+        toast.success(message);
+        setScopeTab("all");
+        setPage(1);
+        setWorkspaceTab("archive");
+        setGenerateOpen(false);
+      }
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Unable to generate report.";
+      setGenerateError(message);
+      toast.error(message);
+      try {
+        await loadReports(companyId);
+      } catch {
+        // Keep the original error message.
+      }
+    } finally {
+      setGenerating(false);
     }
   }
 
@@ -284,9 +478,10 @@ export function ReportsPageClient() {
       const created = await createReportSchedule(companyId, {
         ...scheduleDraft,
         name: scheduleDraft.name.trim(),
-        business_impact_category: scheduleDraft.report_scope === "business_impact"
-          ? scheduleDraft.business_impact_category
-          : null,
+        business_impact_category:
+          scheduleDraft.report_scope === "business_impact"
+            ? scheduleDraft.business_impact_category
+            : null,
       });
       setReportSchedules((current) => [created, ...current]);
       setScheduleDraft((current) => ({ ...current, name: "" }));
@@ -320,7 +515,8 @@ export function ReportsPageClient() {
     };
     try {
       const saved = await updateReportSchedule(schedule.id, payload);
-      setReportSchedules((current) => current.map((item) => item.id === saved.id ? saved : item));
+      setReportSchedules((current) => current.map((item) => (item.id === saved.id ? saved : item)));
+      toast.success(`Schedule ${saved.is_active ? "activated" : "paused"}.`);
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "Unable to update report schedule.";
       setError(message);
@@ -336,6 +532,7 @@ export function ReportsPageClient() {
     try {
       await deleteReportSchedule(schedule.id);
       setReportSchedules((current) => current.filter((item) => item.id !== schedule.id));
+      toast.success("Schedule deleted.");
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "Unable to delete report schedule.";
       setError(message);
@@ -345,81 +542,20 @@ export function ReportsPageClient() {
     }
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function handleSaveRecipients(emails: string[]) {
     if (companyId === null) return;
-
-    setError("");
-    setSuccessMessage("");
-
-    const payload: {
-      company_id: number;
-      report_type: ReportType;
-      time_mode: TimeMode;
-      report_scope: "standard";
-      report_template: ReportTemplate;
-      include_details: boolean;
-      start_date?: string;
-      end_date?: string;
-    } = {
-      company_id: companyId,
-      report_type: reportType,
-      time_mode: timeMode,
-      report_scope: "standard",
-      report_template: reportTemplate,
-      include_details: reportTemplate === "detailed",
-    };
-
-    if (reportType === "custom") {
-      if (!customStart || !customEnd) {
-        setError("Choose both a custom start and end date.");
-        return;
-      }
-      const start = new Date(customStart);
-      const end = new Date(customEnd);
-      if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
-        setError("Choose a valid custom date range.");
-        return;
-      }
-      if (start >= end) {
-        setError("Custom start must be earlier than the end.");
-        return;
-      }
-      payload.start_date = start.toISOString();
-      payload.end_date = end.toISOString();
-    }
-
-    setGenerating(true);
+    setSavingRecipients(true);
     try {
-      const result = await generateReport(payload);
-      await loadReports(companyId);
-
-      if (result.error || result.status === "failed") {
-        setError(result.error ?? "Report generation failed.");
-        toast.error(result.error ?? "Report generation failed.");
-      } else {
-        const message = result.status === "success"
-            ? "Report generated. Available formats are listed in report history."
-            : "Report processing. Check report history for available formats.";
-        setSuccessMessage(message);
-        toast.success(message);
-      }
+      const saved = await saveReportRecipients(companyId, emails);
+      setRecipients(saved.emails);
+      setDeliveryConfigured(saved.delivery_configured);
+      toast.success("Distribution list updated.");
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : "Unable to generate report.";
-      setError(message);
+      const message = cause instanceof Error ? cause.message : "Unable to save recipients.";
       toast.error(message);
-      try {
-        await loadReports(companyId);
-      } catch {
-        // Keep the original generation error.
-      }
     } finally {
-      setGenerating(false);
+      setSavingRecipients(false);
     }
-  }
-
-  async function removeBatch(batch: ReportBatchHistoryItem) {
-    setPendingBatch(batch);
   }
 
   async function confirmRemoveBatch() {
@@ -428,22 +564,27 @@ export function ReportsPageClient() {
     setPendingBatch(null);
     setError("");
 
+    const reportIds = Object.values(batch.formats).map((item) => item.id);
     try {
-      await Promise.all(
-        Object.values(batch.formats).map((item) => deleteReport(item.id, companyId))
-      );
+      if (reportIds.length > 0) {
+        await deleteReportsBulk(companyId, reportIds);
+      }
       setHistory((current) => current.filter((record) => record.batch_id !== batch.batch_id));
-      setSelectedBatchIds((current) => current.filter((batchId) => batchId !== batch.batch_id));
-      setComparison(null);
-      const message = `Deleted report batch for ${formatReportType(batch.report_type)} period.`;
-      setSuccessMessage(message);
-      toast.success(message);
+      setDeleteSelection((current) => current.filter((batchId) => batchId !== batch.batch_id));
+      setSelectedCompareIds((current) => current.filter((batchId) => batchId !== batch.batch_id));
+      if (
+        comparison &&
+        (comparison.previousBatch.batch_id === batch.batch_id ||
+          comparison.currentBatch.batch_id === batch.batch_id)
+      ) {
+        setComparison(null);
+      }
+      toast.success("Report batch deleted.");
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "Unable to delete report batch.";
       setError(message);
       toast.error(message);
     }
-
   }
 
   async function confirmBulkDelete() {
@@ -452,22 +593,31 @@ export function ReportsPageClient() {
     setError("");
     const selected = history.filter((batch) => deleteSelection.includes(batch.batch_id));
     const deletedBatchIds = new Set(selected.map((batch) => batch.batch_id));
-    const reportIds = selected.flatMap((batch) => Object.values(batch.formats).map((item) => item.id));
+    const reportIds = selected.flatMap((batch) =>
+      Object.values(batch.formats).map((item) => item.id),
+    );
     try {
       await deleteReportsBulk(companyId, reportIds);
       setHistory((current) => current.filter((batch) => !deletedBatchIds.has(batch.batch_id)));
       setDeleteSelection((current) => current.filter((batchId) => !deletedBatchIds.has(batchId)));
-      setSelectedBatchIds((current) => current.filter((batchId) => !deletedBatchIds.has(batchId)));
-      if (comparison && (deletedBatchIds.has(comparison.previousBatch.batch_id) || deletedBatchIds.has(comparison.currentBatch.batch_id))) {
+      setSelectedCompareIds((current) =>
+        current.filter((batchId) => !deletedBatchIds.has(batchId)),
+      );
+      if (
+        comparison &&
+        (deletedBatchIds.has(comparison.previousBatch.batch_id) ||
+          deletedBatchIds.has(comparison.currentBatch.batch_id))
+      ) {
         setComparison(null);
       }
       setBulkDeleteOpen(false);
-      const message = `Deleted ${selected.length} selected report ${selected.length === 1 ? "batch" : "batches"}.`;
-      setSuccessMessage(message);
-      toast.success(message);
+      toast.success(
+        `Deleted ${selected.length} selected report ${selected.length === 1 ? "batch" : "batches"}.`,
+      );
     } catch (cause) {
       setBulkDeleteOpen(false);
-      const message = cause instanceof Error ? cause.message : "Unable to delete selected reports.";
+      const message =
+        cause instanceof Error ? cause.message : "Unable to delete selected reports.";
       setError(message);
       toast.error(message);
     } finally {
@@ -475,704 +625,955 @@ export function ReportsPageClient() {
     }
   }
 
+  const toggleBatchSelection = (batchId: string) => {
+    setDeleteSelection((current) =>
+      current.includes(batchId)
+        ? current.filter((id) => id !== batchId)
+        : [...current, batchId],
+    );
+  };
+
+  const toggleSelectAllOnPage = (checked: boolean) => {
+    setDeleteSelection((current) =>
+      checked
+        ? Array.from(new Set([...current, ...pageBatchIds]))
+        : current.filter((id) => !pageBatchIds.includes(id)),
+    );
+  };
+
+  const SCOPE_TABS: Array<{
+    id: ReportScopeKey;
+    label: string;
+    count: number;
+    Icon: typeof FileText;
+  }> = [
+    { id: "all", label: "All Reports", count: scopeCounts.all, Icon: FileText },
+    { id: "standard", label: "Standard", count: scopeCounts.standard, Icon: FileText },
+    { id: "analytics", label: "Analytics Snapshots", count: scopeCounts.analytics, Icon: BarChart3 },
+    { id: "search", label: "Search Reports", count: scopeCounts.search, Icon: Search },
+    { id: "intelligence", label: "Intelligence Exports", count: scopeCounts.intelligence, Icon: Layers },
+    { id: "impact", label: "Business Impact", count: scopeCounts.impact, Icon: ShieldAlert },
+  ];
+
+  const hasActiveArchiveFilters =
+    scopeTab !== "all" || statusFilter !== "all" || searchQuery.trim().length > 0;
+
   return (
-    <main className="relative min-h-[calc(100vh-74px)] overflow-hidden bg-canvas px-4 pt-8 pb-6 sm:px-6 lg:px-8">
+    <div className="relative min-h-[calc(100vh-74px)] overflow-x-clip bg-canvas px-4 pt-6 pb-10 sm:px-6 lg:px-8">
       <PageAmbient kind="reports" />
       <div className="relative z-10 mx-auto w-full max-w-[1400px]">
-        <CosmicPageHero variant="reports" eyebrow="REPORTS" imageSrc="/reports-hero.png" title={companyName || "Active Company"} description="Generate executive media-intelligence reports. All formats (PDF, Excel, CSV) are created in a single snapshot-consistent batch." />
-        <header className="hidden mb-6 border-b border-border pb-5">
-          <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">REPORTS</p>
-              <h1 className="mt-2 text-[38px] font-semibold tracking-[-0.05em] text-text leading-[0.95] sm:text-[46px]">
-                {companyName || "OpenAI"}
-              </h1>
-              <p className="mt-4 max-w-[760px] text-[17px] leading-7 text-muted">
-                Generate executive media-intelligence reports. All formats (PDF, Excel, CSV) are created in a single snapshot-consistent batch.
-              </p>
-            </div>
+        <CosmicPageHero
+          variant="reports"
+          eyebrow="REPORT CENTER"
+          imageSrc="/reports-hero.png"
+          title={companyName ? `${companyName} Reports` : "Report Center"}
+          description="Central archive for executive briefings, analytics snapshots, search exports, intelligence feeds, and business-impact reports."
+        />
 
-            <div className="flex items-center justify-center gap-5 xl:justify-end">
-              <div className="relative h-[190px] w-[190px] shrink-0">
-                <svg viewBox="0 0 190 190" className="h-full w-full" aria-hidden="true">
-                  <defs>
-                    <linearGradient id="reportPaper" x1="0%" x2="100%" y1="0%" y2="100%">
-                      <stop offset="0%" stopColor="var(--color-surface)" />
-                      <stop offset="100%" stopColor="var(--color-surface-sunken)" />
-                    </linearGradient>
-                  </defs>
-
-                  <g opacity="0.72">
-                    <rect x="26" y="30" width="98" height="128" rx="12" fill="var(--color-primary-soft)" transform="rotate(-9 75 94)" />
-                    <rect x="52" y="18" width="98" height="128" rx="12" fill="var(--color-surface-raised)" transform="rotate(7 101 82)" />
-                  </g>
-
-                  <g transform="translate(28 10) rotate(-6 67 95)">
-                    <rect x="0" y="0" width="100" height="142" rx="12" fill="url(#reportPaper)" stroke="var(--color-border)" />
-                    <rect x="16" y="18" width="68" height="10" rx="4" fill="var(--color-primary-soft)" />
-                    <rect x="16" y="34" width="48" height="8" rx="4" fill="var(--color-primary-soft)" />
-
-                    <rect x="16" y="56" width="18" height="48" rx="5" fill="var(--color-primary)" opacity="0.92" />
-                    <rect x="38" y="64" width="18" height="40" rx="5" fill="var(--color-primary)" opacity="0.9" />
-                    <rect x="60" y="48" width="18" height="56" rx="5" fill="var(--color-primary-soft)" opacity="0.96" />
-
-                    <path d="M18 103 Q32 90 46 97 T72 100 T87 88" fill="none" stroke="var(--color-primary)" strokeWidth="3" strokeLinecap="round" />
-                    <circle cx="25" cy="95" r="3.5" fill="var(--color-primary)" />
-                    <circle cx="48" cy="97" r="3.5" fill="var(--color-primary-hover)" />
-                    <circle cx="71" cy="99" r="3.5" fill="var(--color-primary-border)" />
-                    <circle cx="86" cy="88" r="3.5" fill="var(--color-primary)" />
-
-                    <rect x="16" y="116" width="40" height="8" rx="4" fill="var(--color-surface-raised)" />
-                    <rect x="60" y="116" width="22" height="8" rx="4" fill="var(--color-primary-soft)" />
-                  </g>
-
-                  <g transform="translate(76 26) rotate(8 42 74)">
-                    <rect x="0" y="0" width="82" height="108" rx="10" fill="var(--color-surface)" stroke="var(--color-border)" />
-                    <rect x="12" y="14" width="54" height="8" rx="4" fill="var(--color-surface-raised)" />
-                    <rect x="12" y="28" width="36" height="7" rx="4" fill="var(--color-primary-soft)" />
-
-                    <path d="M12 76 L26 68 L38 72 L52 56 L62 60 L70 44" fill="none" stroke="var(--color-primary)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-                    <circle cx="52" cy="56" r="3.5" fill="var(--color-primary)" />
-
-                    <rect x="12" y="84" width="12" height="14" rx="3" fill="var(--color-primary-soft)" />
-                    <rect x="28" y="80" width="12" height="18" rx="3" fill="var(--color-primary-border)" />
-                    <rect x="44" y="72" width="12" height="26" rx="3" fill="var(--color-primary)" />
-                    <rect x="60" y="64" width="12" height="34" rx="3" fill="var(--color-primary-border)" />
-                  </g>
-                </svg>
-              </div>
-
-              <div className="flex max-w-[190px] flex-col items-start text-left">
-                <p className="text-[17px] font-medium leading-[1.2] text-text">
-                  From global media
-                  <br />
-                  to actionable insight
-                </p>
-                <div className="mt-3 h-px w-16 bg-border" />
-                <p className="mt-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-primary">
-                  FASTER. CLEARER. BRAVER.
-                </p>
-              </div>
-            </div>
-          </div>
-        </header>
-
-        <form
-          onSubmit={submit}
-          className="rounded-xl border border-border bg-surface p-5 shadow-[0_1px_2px_rgba(28,23,52,0.06)] md:p-6"
-        >
-          <div className="mb-5 flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary-border bg-primary-soft text-primary">
-              <FileUp className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <div>
-              <h2 className="text-lg font-semibold text-text">Generate a new report</h2>
-              <div className="grid text-sm">
-                <p className={`col-start-1 row-start-1 text-muted ${error || successMessage ? "invisible" : ""}`}>Choose the dates to cover, how articles are dated, and how much detail to include. PDF, Excel, and CSV files are created together.</p>
-                {error ? (
-                  <p role="alert" className="nova-detail col-start-1 row-start-1 text-critical">{error}</p>
-                ) : successMessage ? (
-                  <p role="status" className="nova-detail col-start-1 row-start-1 text-low">{successMessage}</p>
-                ) : null}
-              </div>
-            </div>
+        {/* Primary Workspace Switcher + Global Actions (relocated cleanly below hero) */}
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+          <div
+            role="tablist"
+            aria-label="Report module sections"
+            className="inline-flex flex-wrap gap-1 rounded-xl border border-border bg-surface p-1 shadow-xs"
+          >
+            {(
+              [
+                {
+                  id: "archive",
+                  label: "Report Archive",
+                  badge: history.length,
+                  Icon: FileText,
+                },
+                {
+                  id: "schedules",
+                  label: "Automated Schedules",
+                  badge: reportSchedules.length,
+                  Icon: CalendarClock,
+                },
+                {
+                  id: "compare",
+                  label: "Compare Periods",
+                  badge: selectedCompareIds.length === 2 ? "Ready" : undefined,
+                  Icon: GitCompareArrows,
+                },
+              ] as const
+            ).map((tab) => {
+              const active = workspaceTab === tab.id;
+              const Icon = tab.Icon;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setWorkspaceTab(tab.id)}
+                  className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors ${focusRing} ${
+                    active
+                      ? "bg-primary text-white shadow-xs"
+                      : "text-muted hover:bg-surface-raised hover:text-text"
+                  }`}
+                >
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  <span>{tab.label}</span>
+                  {tab.badge !== undefined && (
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                        active ? "bg-white/20 text-white" : "bg-surface-raised text-muted"
+                      }`}
+                    >
+                      {tab.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
 
-          <div className="grid gap-4 xl:grid-cols-[1fr_1fr_1fr_220px]">
-            <label className="text-sm text-body">
-              Date range
-              <select
-                value={reportType}
-                onChange={(event) => {
-                  setReportType(event.target.value as ReportType);
-                  setError("");
-                  setSuccessMessage("");
-                }}
-                className={`mt-2 ${inputClasses}`}
-              >
-                <option value="daily">Previous day</option>
-                <option value="weekly">Previous week</option>
-                <option value="monthly">Previous month</option>
-                <option value="custom">Choose dates</option>
-              </select>
-            </label>
-
-            <label className="text-sm text-body">
-              Use date based on
-              <select
-                value={timeMode}
-                onChange={(event) => {
-                  setTimeMode(event.target.value as TimeMode);
-                }}
-                className={`mt-2 ${inputClasses}`}
-              >
-                <option value="media">When the article was published</option>
-                <option value="ingestion">When the article was added</option>
-              </select>
-            </label>
-
-            <label className="text-sm text-body">
-              Report detail
-              <select
-                value={reportTemplate}
-                onChange={(event) => setReportTemplate(event.target.value as ReportTemplate)}
-                className={`mt-2 ${inputClasses}`}
-              >
-                <option value="executive">Brief summary</option>
-                <option value="detailed">Full report</option>
-                <option value="board_ready">Board summary</option>
-              </select>
-              {reportTemplate === "board_ready" && (
-                <span className="mt-1 block text-xs text-muted">A concise board view with deterministic risk, impact, alert, and material-story signals.</span>
-              )}
-            </label>
-
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
-              type="submit"
-              data-generating={generating || undefined}
-              data-completed={!generating && successMessage.startsWith("Report generated.") || undefined}
-              disabled={generating || loading || companyId === null}
-              className={`${primaryButton} mt-7 h-[46px] w-full xl:mt-0`}
+              type="button"
+              onClick={() => setWorkspaceTab("schedules")}
+              className={`inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-surface px-3.5 py-2 text-xs font-semibold text-text-body shadow-2xs transition-colors hover:border-primary-border hover:text-text ${focusRing}`}
             >
-              {generating ? "Generating..." : "Generate report"}
+              <CalendarClock className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+              <span>
+                {history.length} Stored {history.length === 1 ? "Batch" : "Batches"} · {activeSchedulesCount} Active {activeSchedulesCount === 1 ? "Schedule" : "Schedules"}
+              </span>
             </button>
-          </div>
-
-          {reportType === "custom" && (
-            <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1.1fr]">
-              <label className="text-sm text-body">
-                Start date and time
-                <input
-                  type="datetime-local"
-                  value={customStart}
-                  onChange={(event) => {
-                    setCustomStart(event.target.value);
-                  }}
-                  required
-                  className={`mt-2 ${inputClasses}`}
-                />
-              </label>
-
-              <label className="text-sm text-body">
-                End date and time
-                <input
-                  type="datetime-local"
-                  value={customEnd}
-                  onChange={(event) => {
-                    setCustomEnd(event.target.value);
-                  }}
-                  required
-                  className={`mt-2 ${inputClasses}`}
-                />
-              </label>
-
-              <div className="flex items-end">
-                <div className="w-full rounded-xl border border-border bg-surface-raised px-3 py-2.5 text-xs text-muted">
-                  Times are adjusted for your local time zone.
-                </div>
-              </div>
-            </div>
-          )}
-        </form>
-
-        <section className="mt-8 rounded-xl border border-border bg-surface p-5 shadow-[0_1px_2px_rgba(28,23,52,0.06)] md:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 className="text-xl font-semibold text-text">Automated scheduling</h3>
-              <p className="mt-1 text-sm text-muted">{reportSchedules.length} saved schedules · All times are UTC</p>
-            </div>
-            <button type="button" onClick={() => setShowScheduleForm((open) => !open)} className={`${secondaryButton} min-h-9 px-3`}>
-              {showScheduleForm ? "Cancel" : <><Plus className="h-4 w-4" aria-hidden="true" /> New schedule</>}
+            <button
+              type="button"
+              onClick={() => void refreshAll()}
+              disabled={loading || companyId === null || refreshing}
+              className={`${secondaryButton} min-h-10 px-3.5 text-xs`}
+            >
+              <RefreshCcw
+                className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
+                aria-hidden="true"
+              />
+              {refreshing ? "Refreshing..." : "Refresh"}
             </button>
-          </div>
-
-          {reportSchedules.length === 0 ? (
-            <p className="mt-4 rounded-lg border border-dashed border-border p-5 text-center text-sm text-muted">No recurring report schedules are configured.</p>
-          ) : (
-            <ul className="mt-4 divide-y divide-border rounded-lg border border-border">
-              {reportSchedules.map((schedule) => (
-                <li key={schedule.id} className="flex flex-wrap items-center justify-between gap-4 p-4">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-text">{schedule.name}</p>
-                    <p className="mt-1 text-xs capitalize text-muted">{schedule.report_type} · {schedule.report_scope.replace(/_/g, " ")}{schedule.business_impact_category ? ` · ${schedule.business_impact_category.replace(/_/g, " ")}` : ""} · {schedule.formats.map((format) => FORMAT_LABELS[format]).join(", ")}</p>
-                    <p className="mt-1 text-xs text-muted">Next run {formatDateTime(schedule.next_run_at)}{schedule.last_run_at ? ` · Last run ${formatDateTime(schedule.last_run_at)}` : ""}</p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <label className="inline-flex items-center gap-2 text-xs font-medium text-body">
-                      <input type="checkbox" checked={schedule.is_active} disabled={savingScheduleId === schedule.id || deletingScheduleId === schedule.id} onChange={() => void toggleSchedule(schedule)} aria-label={`${schedule.is_active ? "Pause" : "Activate"} ${schedule.name}`} className="h-4 w-4 accent-[var(--color-primary)]" />
-                      {savingScheduleId === schedule.id ? "Saving..." : schedule.is_active ? "On" : "Off"}
-                    </label>
-                    <button type="button" onClick={() => void removeSchedule(schedule)} disabled={deletingScheduleId === schedule.id || savingScheduleId === schedule.id} aria-label={`Delete ${schedule.name}`} className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-high-border bg-high-bg text-high disabled:opacity-50">
-                      {deletingScheduleId === schedule.id ? <RefreshCcw className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />}
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {showScheduleForm && (
-            <form onSubmit={createSchedule} className="mt-4 rounded-lg border border-border bg-surface-raised p-4">
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                <label className="text-xs font-medium text-body sm:col-span-2">Schedule name
-                  <input required maxLength={120} value={scheduleDraft.name} onChange={(event) => setScheduleDraft((current) => ({ ...current, name: event.target.value }))} className={`mt-1.5 ${inputClasses}`} />
-                </label>
-                <label className="text-xs font-medium text-body">Report period
-                  <select value={scheduleDraft.report_type} onChange={(event) => setScheduleDraft((current) => ({ ...current, report_type: event.target.value as ReportSchedulePayload["report_type"] }))} className={`mt-1.5 ${inputClasses}`}>
-                    <option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="custom">Custom</option>
-                  </select>
-                </label>
-                <label className="text-xs font-medium text-body">Run time (UTC)
-                  <input required type="time" value={scheduleDraft.run_time_utc} onChange={(event) => setScheduleDraft((current) => ({ ...current, run_time_utc: event.target.value }))} className={`mt-1.5 ${inputClasses}`} />
-                </label>
-                {scheduleDraft.report_type === "weekly" && <label className="text-xs font-medium text-body">Run day
-                  <select value={scheduleDraft.day_of_week} onChange={(event) => setScheduleDraft((current) => ({ ...current, day_of_week: Number(event.target.value) }))} className={`mt-1.5 ${inputClasses}`}>
-                    {["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((day, index) => <option key={day} value={index}>{day}</option>)}
-                  </select>
-                </label>}
-                {scheduleDraft.report_type === "monthly" && <label className="text-xs font-medium text-body">Day of month (1-28)
-                  <input type="number" min={1} max={28} value={scheduleDraft.day_of_month} onChange={(event) => setScheduleDraft((current) => ({ ...current, day_of_month: Number(event.target.value) }))} className={`mt-1.5 ${inputClasses}`} />
-                </label>}
-                {scheduleDraft.report_type === "custom" && <label className="text-xs font-medium text-body">Rolling period (days)
-                  <input type="number" min={1} max={365} value={scheduleDraft.custom_period_days} onChange={(event) => setScheduleDraft((current) => ({ ...current, custom_period_days: Number(event.target.value) }))} className={`mt-1.5 ${inputClasses}`} />
-                </label>}
-                <label className="text-xs font-medium text-body">Time mode
-                  <select value={scheduleDraft.time_mode} onChange={(event) => setScheduleDraft((current) => ({ ...current, time_mode: event.target.value as ReportSchedulePayload["time_mode"] }))} className={`mt-1.5 ${inputClasses}`}>
-                    <option value="media">Media period</option><option value="ingestion">Ingestion period</option>
-                  </select>
-                </label>
-                <label className="text-xs font-medium text-body">Scope
-                  <select value={scheduleDraft.report_scope} onChange={(event) => setScheduleDraft((current) => ({ ...current, report_scope: event.target.value as ReportSchedulePayload["report_scope"], business_impact_category: event.target.value === "business_impact" ? current.business_impact_category ?? "cybersecurity" : null }))} className={`mt-1.5 ${inputClasses}`}>
-                    <option value="standard">Standard</option><option value="business_impact">Business impact</option>
-                  </select>
-                </label>
-                {scheduleDraft.report_scope === "business_impact" && <label className="text-xs font-medium text-body">Business impact category
-                  <select value={scheduleDraft.business_impact_category ?? "cybersecurity"} onChange={(event) => setScheduleDraft((current) => ({ ...current, business_impact_category: event.target.value }))} className={`mt-1.5 ${inputClasses}`}>
-                    {["financial", "operational", "legal", "regulatory", "cybersecurity", "reputation", "customer", "product", "market", "competitive"].map((category) => <option key={category} value={category}>{category.replace(/_/g, " ")}</option>)}
-                  </select>
-                </label>}
-                <label className="text-xs font-medium text-body">Template
-                  <select value={scheduleDraft.report_template} onChange={(event) => setScheduleDraft((current) => ({ ...current, report_template: event.target.value as ReportTemplate }))} className={`mt-1.5 ${inputClasses}`}>
-                    <option value="executive">Executive</option><option value="detailed">Detailed</option><option value="board_ready">Board-ready</option>
-                  </select>
-                </label>
-              </div>
-              <fieldset className="mt-4 flex flex-wrap gap-4">
-                <legend className="mb-2 text-xs font-medium text-body">Formats</legend>
-                {(["pdf", "xlsx", "csv"] as const).map((format) => <label key={format} className="inline-flex items-center gap-2 text-xs text-body"><input type="checkbox" checked={scheduleDraft.formats.includes(format)} onChange={(event) => setScheduleDraft((current) => ({ ...current, formats: event.target.checked ? [...current.formats, format] : current.formats.filter((item) => item !== format) }))} className="h-4 w-4 accent-[var(--color-primary)]" />{FORMAT_LABELS[format]}</label>)}
-              </fieldset>
-              <button type="submit" disabled={creatingSchedule || !scheduleDraft.name.trim() || scheduleDraft.formats.length === 0} className={`${primaryButton} mt-4 min-h-10 px-4`}>
-                {creatingSchedule ? "Saving schedule..." : "Create schedule"}
-              </button>
-            </form>
-          )}
-        </section>
-
-        <section className="mt-8 rounded-xl border border-border bg-surface p-5 shadow-[0_1px_2px_rgba(28,23,52,0.06)] md:p-6">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface-raised text-primary">
-                  <CalendarRange className="h-4 w-4" aria-hidden="true" />
-                </div>
-                <h3 className="text-xl font-semibold text-text">Report history</h3>
-              </div>
-              <p className="mt-2 text-sm text-muted">
-                {historyLabel} · Each batch contains PDF, Excel, and CSV
-              </p>
-            </div>
-
             <button
               type="button"
               onClick={() => {
-                void refreshHistory();
+                setGenerateError("");
+                setGenerateSuccess("");
+                setGenerateOpen(true);
               }}
-              disabled={loading || companyId === null || refreshing}
-              className={`${secondaryButton} min-w-[140px]`}
+              className={`${primaryButton} min-h-10 px-4 text-xs`}
             >
-              {refreshing ? (
-                <>
-                  <RefreshCcw className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Refreshing...
-                </>
-              ) : (
-                <>
-                  <RefreshCcw className="h-4 w-4" aria-hidden="true" />
-                  Refresh history
-                </>
-              )}
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Generate Report
             </button>
           </div>
+        </div>
 
-          <section className="mt-5 rounded-lg border border-border bg-surface-raised p-4" aria-labelledby="report-comparison-title">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h4 id="report-comparison-title" className="text-sm font-semibold text-text">Compare report periods</h4>
-                <p className="mt-1 text-xs text-muted">
-                  {comparing ? "Loading both report summaries..." : selectedBatchIds.length < 2 ? "Select two batches to compare." : comparison ? `${formatReportType(comparison.previousBatch.report_type)} → ${formatReportType(comparison.currentBatch.report_type)}` : "Comparison unavailable."}
-                </p>
-              </div>
-              <button type="button" onClick={() => void compareSelectedBatches([])} disabled={comparing || selectedBatchIds.length === 0} className={`${secondaryButton} min-h-9 px-3 text-xs`}>Clear selection</button>
-            </div>
-            {comparisonError && <p role="alert" className="mt-3 text-xs text-critical">{comparisonError}</p>}
-            {comparison && (
-              <div className={`mt-4 overflow-x-auto ${selectedBatchIds.includes(comparison.previousBatch.batch_id) && selectedBatchIds.includes(comparison.currentBatch.batch_id) ? "nova-comparison" : ""}`}>
-                <p className="mb-2 text-[11px] text-muted">Older period: {formatCompactDateTime(comparison.previousBatch.period_start)} → {formatCompactDateTime(comparison.previousBatch.period_end)} · Newer period: {formatCompactDateTime(comparison.currentBatch.period_start)} → {formatCompactDateTime(comparison.currentBatch.period_end)}</p>
-                <table className="w-full min-w-[460px] text-left text-xs">
-                  <thead><tr className="border-b border-border text-muted"><th className="py-2 pr-3 font-medium">Metric</th><th className="py-2 pr-3 font-medium">Older</th><th className="py-2 pr-3 font-medium">Newer</th><th className="py-2 font-medium">Change</th></tr></thead>
-                  <tbody>{comparisonMetrics.map((metric) => <tr key={metric.label} className="border-b border-border last:border-0"><th className="py-2 pr-3 font-medium text-text">{metric.label}</th><td className="py-2 pr-3 text-body">{metric.previous}</td><td className="py-2 pr-3 text-body">{metric.current}</td><td className="py-2 font-semibold text-primary">{percentageChange(metric.previous, metric.current)}</td></tr>)}</tbody>
-                </table>
-              </div>
-            )}
-          </section>
+        {/* Global Error Banner */}
+        {error && (
+          <div role="alert" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-critical-border bg-critical-bg px-4 py-3 text-sm text-critical">
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={() => void refreshAll()}
+              className="rounded-lg border border-critical-border bg-white/80 px-3 py-1 text-xs font-semibold text-critical hover:bg-white"
+            >
+              Retry
+            </button>
+          </div>
+        )}
 
-          {loading ? (
-            <div className="mt-5 grid gap-4 md:grid-cols-2">
-              {Array.from({ length: 4 }).map((_, index) => (
-                <div key={index} className="rounded-lg border border-border bg-surface-raised p-4 animate-pulse">
-                  <div className="h-4 w-2/3 rounded bg-border" />
-                  <div className="mt-3 h-3 w-1/3 rounded bg-border" />
-                  <div className="mt-5 h-3 w-full rounded bg-border" />
-                  <div className="mt-2 h-3 w-4/5 rounded bg-border" />
-                  <div className="mt-5 flex gap-2">
-                    <div className="h-9 w-20 rounded-lg bg-border" />
-                    <div className="h-9 w-20 rounded-lg bg-border" />
-                    <div className="h-9 w-20 rounded-lg bg-border" />
-                  </div>
-                </div>
-              ))}
+        {/* Comparison Selection Status Pill when 1 batch is queued from archive */}
+        {workspaceTab === "archive" && selectedCompareIds.length > 0 && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary-border bg-primary-soft/55 px-4 py-2.5 text-xs">
+            <div className="flex items-center gap-2 text-text">
+              <GitCompareArrows className="h-4 w-4 text-primary" aria-hidden="true" />
+              <span>
+                {selectedCompareIds.length === 1
+                  ? "1 Standard report queued for period comparison. Pick one more Standard report to compare."
+                  : "2 Standard reports selected for period comparison."}
+              </span>
             </div>
-          ) : error && !history.length ? (
-            <div className="mt-5 rounded-xl border border-border bg-surface-raised p-6 text-center">
-              <p className="text-sm font-medium text-text">Unable to load report history.</p>
+            <div className="flex items-center gap-2">
+              {selectedCompareIds.length === 2 && (
+                <button
+                  type="button"
+                  onClick={() => setWorkspaceTab("compare")}
+                  className="rounded-lg bg-primary px-3 py-1.5 font-semibold text-white hover:bg-primary-hover"
+                >
+                  Open Comparison
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => {
-                  void refreshHistory();
-                }}
-                className={`${secondaryButton} mt-4`}
+                onClick={() => void compareSelectedBatches([])}
+                className="rounded-lg border border-border bg-surface px-2.5 py-1.5 font-medium text-muted hover:text-text"
               >
-                Retry
+                Clear
               </button>
             </div>
-          ) : history.length === 0 ? (
-            <div className="mt-5 rounded-xl border border-dashed border-border bg-surface-raised p-8 text-center">
-              <p className="text-base font-medium text-text">No reports generated yet.</p>
-              <p className="mt-2 text-sm text-muted">Generate your first report using the controls above.</p>
-            </div>
-          ) : (() => {
-            const standardReports = history.filter((b) => !b.report_scope || b.report_scope === "standard");
-            const analyticsSnapshots = history.filter((b) => b.report_scope === "analytics_snapshot");
-            const searchReports = history.filter((b) => b.report_scope === "search_results");
-            const intelligenceReports = history.filter((b) => b.report_scope === "intelligence_export");
-            const impactReports = history.filter((b) => b.report_scope === "business_impact");
+          </div>
+        )}
 
-            const renderBatchCard = (batch: ReportBatchHistoryItem) => {
-              const anySuccess = Object.values(batch.formats).some((item) => item.status === "success");
-              const categoryLabel = batch.scope_metadata?.category
-                ? ` · ${String(batch.scope_metadata.category).replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())}`
-                : "";
-              const scopeTitle = batch.report_scope === "analytics_snapshot"
-                ? "Analytics Snapshot"
-                : batch.report_scope === "search_results"
-                  ? "Search Report"
-                  : batch.report_scope === "intelligence_export"
-                    ? "Intelligence Export"
-                    : batch.report_scope === "business_impact"
-                      ? "Business Impact Report"
-                      : `Standard ${formatReportType(batch.report_type)}`;
-              const titleText = `${scopeTitle}${batch.report_scope === "business_impact" ? categoryLabel : ""} · ${formatCompactDateTime(batch.period_start)} → ${formatCompactDateTime(batch.period_end)}`;
-              const filters = batch.scope_metadata?.filters;
-              const visibleFormatKeys = batch.report_scope === "analytics_snapshot"
-                ? ["png"]
-                : FORMAT_KEYS.filter((formatKey) => formatKey !== "png");
-              const filterSummary = filters && typeof filters === "object"
-                ? Object.entries(filters as Record<string, unknown>)
-                    .filter(([, value]) => value && value !== "All")
-                    .map(([key, value]) => `${key.replace(/_/g, " ")}: ${String(value)}`)
-                    .join(" · ") || "All analyzed articles"
-                : "";
-
-              return (
-                <article
-                  key={batch.batch_id}
-                  className="rounded-lg border border-border bg-surface-raised p-4 transition-colors duration-150 hover:border-border-strong hover:shadow-[0_2px_8px_rgba(28,23,52,0.10)]"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-primary">
-                          <FileText className="h-4 w-4" aria-hidden="true" />
-                        </div>
-                        <h4 className="truncate text-[15px] font-semibold text-text">{titleText}</h4>
-                      </div>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <label className="inline-flex items-center gap-1.5 text-[11px] text-muted">
-                        <input
-                          type="checkbox"
-                          checked={deleteSelection.includes(batch.batch_id)}
-                          onChange={(event) => setDeleteSelection((current) => event.target.checked
-                            ? [...current, batch.batch_id]
-                            : current.filter((id) => id !== batch.batch_id))}
-                          aria-label={`Select ${titleText} for deletion`}
-                          className="h-4 w-4 accent-[var(--color-primary)]"
-                        />
-                        Delete
-                      </label>
-                      <label className="inline-flex items-center gap-1.5 text-[11px] text-muted">
-                        <input
-                          type="checkbox"
-                          checked={selectedBatchIds.includes(batch.batch_id)}
-                          disabled={comparing || batch.status !== "success" || batch.report_scope !== "standard" || (selectedBatchIds.length >= 2 && !selectedBatchIds.includes(batch.batch_id))}
-                          onChange={(event) => {
-                            const next = event.target.checked
-                              ? [...selectedBatchIds, batch.batch_id]
-                              : selectedBatchIds.filter((id) => id !== batch.batch_id);
-                            void compareSelectedBatches(next);
-                          }}
-                          aria-label={`Select ${formatReportType(batch.report_type)} batch for comparison`}
-                          className="h-4 w-4 accent-[var(--color-primary)]"
-                        />
-                        Compare
-                      </label>
-                      <Badge tone={toneForStatus(batch.status)}>{formatStatusLabel(batch.status)}</Badge>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 space-y-2 text-sm text-muted">
-                    <p>Batch ID: {batch.batch_id.slice(0, 8)}...</p>
-                    {batch.generated_at && (
-                      <p>Generated {formatCompactDateTime(batch.generated_at)}</p>
-                    )}
-                    {batch.report_scope === "standard" && batch.report_template && (
-                      <p className="capitalize">Template: {batch.report_template.replace(/_/g, " ")}</p>
-                    )}
-                    {batch.report_scope === "standard" && (
-                      <p>Date basis: {batch.scope_metadata?.time_mode === "ingestion" ? "Added to Nova Cops" : "Published"}</p>
-                    )}
-                    {batch.report_scope === "analytics_snapshot" && typeof batch.scope_metadata?.preset === "string" && (
-                      <p>Range: {String(batch.scope_metadata.preset)} · PNG snapshot</p>
-                    )}
-                    {batch.report_scope === "search_results" && (
-                      <p>
-                        {typeof batch.scope_metadata?.mode === "string" ? String(batch.scope_metadata.mode) : "Search"}
-                        {typeof batch.scope_metadata?.query === "string" ? ` · “${String(batch.scope_metadata.query)}”` : ""}
-                        {typeof batch.scope_metadata?.article_count === "number" ? ` · ${batch.scope_metadata.article_count} articles` : ""}
-                      </p>
-                    )}
-                    {batch.report_scope === "intelligence_export" && typeof batch.scope_metadata?.matching_total === "number" && (
-                      <p>Matching analyzed articles: {batch.scope_metadata.matching_total}</p>
-                    )}
-                    {batch.report_scope === "business_impact" && typeof batch.scope_metadata?.article_count === "number" && (
-                      <p>Articles in category: {batch.scope_metadata.article_count}</p>
-                    )}
-                    {batch.report_scope === "intelligence_export" && filterSummary && (
-                      <p className="break-words">Filters: {filterSummary}</p>
-                    )}
-                  </div>
-
-                  {(typeof batch.scope_metadata?.article_ids_count === "number" || typeof batch.scope_metadata?.category === "string") && (
-                    <div className="mt-3 flex flex-wrap gap-2">
-                       {typeof batch.scope_metadata.article_ids_count === "number" && <span className="rounded-full border border-border bg-surface px-2.5 py-1 text-xs text-body">{batch.scope_metadata.article_ids_count} articles</span>}
-                       {typeof batch.scope_metadata.category === "string" && <span className="rounded-full border border-border bg-surface px-2.5 py-1 text-xs text-body">Category: {String(batch.scope_metadata.category).replace(/_/g, " ")}</span>}
-                    </div>
-                  )}
-
-                  {batch.error && (
-                    <div className="mt-4 rounded-lg border border-critical-border bg-critical-bg px-3 py-2 text-sm text-critical">
-                      {batch.error}
-                    </div>
-                  )}
-
-                  <div className="mt-4 border-t border-border pt-3" />
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    {visibleFormatKeys.map((formatKey) => {
-                      const item = batch.formats[formatKey];
-                      if (!item) return null;
-
-                      const isDownloadable = item.status === "success" && item.filename && item.content_type;
-                      const formatLabel = FORMAT_LABELS[formatKey] ?? formatKey.toUpperCase();
-
-                      if (isDownloadable) {
-                        return (
-                          <a
-                            key={formatKey}
-                            data-report-format={formatKey}
-                            href={`${API_BASE_URL}/reports/${item.id}/download`}
-                            aria-label={`Download ${formatLabel}`}
-                            className={`inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-body transition-colors hover:border-border-strong hover:text-text ${focusRing}`}
-                          >
-                            <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                            {formatLabel}
-                          </a>
-                        );
-                      }
-
-                      return (
-                        <button
-                          key={formatKey}
-                          type="button"
-                          disabled
-                          aria-label={`${formatLabel} unavailable`}
-                          className="inline-flex cursor-not-allowed items-center gap-2 rounded-lg border border-border bg-surface-muted px-3 py-2 text-xs font-medium text-muted opacity-70"
-                        >
-                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                          {formatLabel}
-                        </button>
-                      );
-                    })}
-
-                    <div className="ml-auto">
-                      <button
-                        type="button"
-                        onClick={() => { void removeBatch(batch); }}
-                        className="inline-flex items-center gap-2 rounded-lg border border-high-border bg-high-bg px-3 py-2 text-xs font-medium text-high transition-colors hover:bg-high hover:text-white"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        Delete
-                      </button>
-                    </div>
-                  </div>
-
-                  {!anySuccess && !batch.error && (
-                    <p className="mt-3 text-xs text-muted">Waiting for report files to become available.</p>
-                  )}
-                </article>
-              );
-            };
-
-            const TABS = [
-              { id: "all", label: "All", count: history.length, icon: FileText, color: "text-primary bg-primary-soft" },
-              { id: "standard", label: "Standard Reports", count: standardReports.length, icon: FileText, color: "text-primary bg-primary-soft" },
-              { id: "analytics", label: "Analytics Snapshots", count: analyticsSnapshots.length, icon: BarChart3, color: "text-primary bg-primary-soft" },
-              { id: "search", label: "Search Reports", count: searchReports.length, icon: Search, color: "text-primary bg-primary-soft" },
-              { id: "intelligence", label: "Intelligence Exports", count: intelligenceReports.length, icon: FileText, color: "text-primary bg-primary-soft" },
-              { id: "impact", label: "Business Impact Reports", count: impactReports.length, icon: Sparkles, color: "text-[#2E7D32] bg-[#EEF7EE]" },
-            ] as const;
-
-            return (
-              <div className="mt-6">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface-raised p-3">
-                  <label className="inline-flex items-center gap-2 text-sm font-medium text-text">
-                    <input
-                      ref={selectAllRef}
-                      type="checkbox"
-                      checked={allVisibleSelected}
-                      onChange={(event) => {
-                        const visibleIds = visibleHistory.map((batch) => batch.batch_id);
-                        setDeleteSelection((current) => event.target.checked
-                          ? Array.from(new Set([...current, ...visibleIds]))
-                          : current.filter((id) => !visibleIds.includes(id)));
+        {/* WORKSPACE 1: REPORT ARCHIVE */}
+        {workspaceTab === "archive" && (
+          <section className="mt-4 rounded-2xl border border-border bg-surface shadow-[0_1px_2px_rgba(28,23,52,0.06)]">
+            {/* Source Module Filter Strip */}
+            <div className="border-b border-border px-4 pt-3.5 sm:px-5">
+              <div
+                role="tablist"
+                aria-label="Filter reports by source module"
+                className="flex gap-1.5 overflow-x-auto pb-3"
+              >
+                {SCOPE_TABS.map((tab) => {
+                  const active = scopeTab === tab.id;
+                  const Icon = tab.Icon;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => {
+                        setScopeTab(tab.id);
+                        setPage(1);
                       }}
-                      aria-label="Select all visible report batches"
-                      className="h-4 w-4 accent-[var(--color-primary)]"
-                    />
-                    Select all visible
-                  </label>
-                  <span className="text-xs text-muted">{deleteSelection.length} selected</span>
-                  <div className="flex items-center gap-2">
-                    <button type="button" onClick={() => setDeleteSelection([])} disabled={deleteSelection.length === 0} className={`${secondaryButton} min-h-9 px-3 text-xs`}>
-                      Clear selection
-                    </button>
-                    <button type="button" onClick={() => setBulkDeleteOpen(true)} disabled={deleteSelection.length === 0 || bulkDeleting} className={`${secondaryButton} min-h-9 px-3 text-xs text-critical`}>
-                      Delete selected
-                    </button>
-                  </div>
-                </div>
-                <div className="flex space-x-1 rounded-xl bg-surface-raised p-1">
-                  {TABS.map(tab => {
-                    const active = activeTab === tab.id;
-                    const Icon = tab.icon;
-                    return (
-                      <button
-                        key={tab.id}
-                        onClick={() => {
-                          setDeleteSelection([]);
-                          setActiveTab(tab.id);
-                        }}
-                        className={`flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-sm font-medium transition-colors ${active ? "bg-white text-text shadow-sm" : "text-muted hover:bg-white/50 hover:text-text-body"}`}
+                      className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${focusRing} ${
+                        active
+                          ? "border-primary-border bg-primary-soft text-primary shadow-2xs"
+                          : "border-transparent bg-surface-raised text-muted hover:border-border hover:text-text"
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>{tab.label}</span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${
+                          active ? "bg-surface text-primary" : "bg-surface text-muted"
+                        }`}
                       >
-                        <div className={`flex h-5 w-5 items-center justify-center rounded-md ${active ? tab.color : "bg-transparent"}`}>
-                          <Icon className="h-3.5 w-3.5" />
-                        </div>
-                        {tab.label}
-                        <span className={`ml-1 rounded-full px-2 py-0.5 text-[10px] ${active ? "bg-surface-raised text-text-body" : "bg-surface text-muted"}`}>
-                          {tab.count}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                        {tab.count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
-                <div className="mt-6">
-                  {activeTab === "all" && (
-                    <div className="grid gap-4 md:grid-cols-2">{history.map(renderBatchCard)}</div>
-                  )}
-                  {activeTab === "standard" && (
-                    standardReports.length === 0 ? (
-                      <div className="rounded-xl border border-dashed border-border bg-surface-raised p-6 text-center text-sm text-muted">No standard reports yet. Generate one using the form above.</div>
-                    ) : (
-                      <div className="grid gap-4 md:grid-cols-2">{standardReports.map(renderBatchCard)}</div>
-                    )
-                  )}
+            {/* Search, Filter, Sort & View Controls */}
+            <div className="flex flex-col gap-3 border-b border-border bg-surface-raised/60 px-4 py-3.5 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
+              <div className="relative flex-1 lg:max-w-md">
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(event) => {
+                    setSearchQuery(event.target.value);
+                    setPage(1);
+                  }}
+                  placeholder="Search report title, query, category, template, or batch ID..."
+                  aria-label="Search report archive"
+                  className={`${inputClasses} pl-9 pr-8 py-2`}
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setPage(1);
+                    }}
+                    aria-label="Clear search"
+                    className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-0.5 text-muted hover:text-text"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
 
-                  {activeTab === "analytics" && (
-                    analyticsSnapshots.length === 0 ? (
-                      <div className="rounded-xl border border-dashed border-border bg-surface-raised p-6 text-center text-sm text-muted">No analytics snapshots yet. Use Download snapshot on the Analytics page to save one here.</div>
-                    ) : (
-                      <div className="grid gap-4 md:grid-cols-2">{analyticsSnapshots.map(renderBatchCard)}</div>
-                    )
-                  )}
+              <div className="flex flex-wrap items-center gap-2.5">
+                <select
+                  aria-label="Filter by status"
+                  value={statusFilter}
+                  onChange={(event) => {
+                    setStatusFilter(event.target.value as StatusFilter);
+                    setPage(1);
+                  }}
+                  className="rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-text focus:border-primary focus:outline-none"
+                >
+                  <option value="all">All Statuses</option>
+                  <option value="success">Success</option>
+                  <option value="processing">Processing</option>
+                  <option value="failed">Failed</option>
+                </select>
 
-                  {activeTab === "search" && (
-                    searchReports.length === 0 ? (
-                      <div className="rounded-xl border border-dashed border-border bg-surface-raised p-6 text-center text-sm text-muted">No search result reports yet. Generate one from Search.</div>
-                    ) : (
-                      <div className="grid gap-4 md:grid-cols-2">{searchReports.map(renderBatchCard)}</div>
-                    )
-                  )}
+                <select
+                  aria-label="Sort reports"
+                  value={sortBy}
+                  onChange={(event) => {
+                    setSortBy(event.target.value as SortOption);
+                    setPage(1);
+                  }}
+                  className="rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-text focus:border-primary focus:outline-none"
+                >
+                  <option value="newest">Newest Generated</option>
+                  <option value="oldest">Oldest Generated</option>
+                  <option value="period_newest">Latest Coverage Period</option>
+                </select>
 
-                  {activeTab === "intelligence" && (
-                    intelligenceReports.length === 0 ? (
-                      <div className="rounded-xl border border-dashed border-border bg-surface-raised p-6 text-center text-sm text-muted">No intelligence exports yet. Export the filtered feed from Intelligence.</div>
-                    ) : (
-                      <div className="grid gap-4 md:grid-cols-2">{intelligenceReports.map(renderBatchCard)}</div>
-                    )
-                  )}
-
-                  {activeTab === "impact" && (
-                    impactReports.length === 0 ? (
-                      <div className="rounded-xl border border-dashed border-border bg-surface-raised p-6 text-center text-sm text-muted">No business impact reports yet. Generate one from the Analytics page.</div>
-                    ) : (
-                      <div className="grid gap-4 md:grid-cols-2">{impactReports.map(renderBatchCard)}</div>
-                    )
-                  )}
+                <div
+                  role="group"
+                  aria-label="View layout"
+                  className="inline-flex rounded-lg border border-border bg-surface p-0.5"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("table")}
+                    aria-pressed={viewMode === "table"}
+                    aria-label="Table view"
+                    title="Compact Table View"
+                    className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                      viewMode === "table"
+                        ? "bg-primary-soft text-primary"
+                        : "text-muted hover:text-text"
+                    }`}
+                  >
+                    <LayoutList className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="hidden sm:inline">Table</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("grid")}
+                    aria-pressed={viewMode === "grid"}
+                    aria-label="Card grid view"
+                    title="Card Grid View"
+                    className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                      viewMode === "grid"
+                        ? "bg-primary-soft text-primary"
+                        : "text-muted hover:text-text"
+                    }`}
+                  >
+                    <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="hidden sm:inline">Cards</span>
+                  </button>
                 </div>
               </div>
-            );
-          })()}
-        </section>
+            </div>
+
+            {/* Contextual Bulk Action Bar */}
+            {(deleteSelection.length > 0 || viewMode === "grid") && paginatedBatches.length > 0 && (
+              <div
+                className={`flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-2.5 sm:px-5 ${
+                  deleteSelection.length > 0 ? "bg-critical-bg/25" : "bg-surface-raised/35"
+                }`}
+              >
+                <div className="flex flex-wrap items-center gap-3">
+                  {viewMode === "grid" && (
+                    <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-text">
+                      <input
+                        ref={selectAllRef}
+                        type="checkbox"
+                        checked={allPageSelected}
+                        onChange={(event) => toggleSelectAllOnPage(event.target.checked)}
+                        aria-label="Select all reports on current page"
+                        className="h-4 w-4 accent-[var(--color-primary)]"
+                      />
+                      <span>Select page ({paginatedBatches.length})</span>
+                    </label>
+                  )}
+                  {deleteSelection.length > 0 && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary">
+                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      {deleteSelection.length} selected
+                    </span>
+                  )}
+                </div>
+
+                {deleteSelection.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {selectedComparableIds.length === 2 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void compareSelectedBatches(selectedComparableIds);
+                          setWorkspaceTab("compare");
+                        }}
+                        className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-primary-border bg-primary-soft px-3 text-xs font-semibold text-primary transition-colors hover:bg-primary hover:text-white"
+                      >
+                        <GitCompareArrows className="h-3.5 w-3.5" aria-hidden="true" />
+                        Compare Selected (2)
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setDeleteSelection([])}
+                      className="inline-flex min-h-8 items-center rounded-lg border border-border bg-surface px-3 text-xs font-medium text-body hover:border-border-strong"
+                    >
+                      Clear
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBulkDeleteOpen(true)}
+                      disabled={bulkDeleting}
+                      className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-critical px-3 text-xs font-semibold text-white transition-colors hover:bg-critical/90 disabled:opacity-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      {bulkDeleting ? "Deleting..." : `Delete Selected (${deleteSelection.length})`}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Archive Body */}
+            {loading ? (
+              <div className="space-y-3 p-5">
+                {Array.from({ length: 6 }).map((_, index) => (
+                  <div key={index} className="h-14 animate-pulse rounded-xl bg-surface-raised" />
+                ))}
+              </div>
+            ) : filteredBatches.length === 0 ? (
+              <div className="px-6 py-14 text-center">
+                <FileText className="mx-auto mb-3 h-8 w-8 text-muted" aria-hidden="true" />
+                <p className="text-base font-semibold text-text">
+                  {history.length === 0
+                    ? "No reports generated yet"
+                    : "No reports match your current filters"}
+                </p>
+                <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-muted">
+                  {history.length === 0
+                    ? "Generate an executive briefing here, or export intelligence feeds, analytics snapshots, and search reports from other modules."
+                    : "Try adjusting your search query, status filter, or module scope tab."}
+                </p>
+                <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+                  {hasActiveArchiveFilters && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setScopeTab("all");
+                        setStatusFilter("all");
+                        setSearchQuery("");
+                        setPage(1);
+                      }}
+                      className={secondaryButton}
+                    >
+                      Reset Filters
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setGenerateOpen(true)}
+                    className={primaryButton}
+                  >
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                    Generate Report
+                  </button>
+                </div>
+              </div>
+            ) : viewMode === "table" ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-border bg-surface-raised/80 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
+                    <tr>
+                      <th className="w-10 py-3 pl-4 pr-2 sm:pl-5">
+                        <input
+                          ref={selectAllRef}
+                          type="checkbox"
+                          checked={allPageSelected}
+                          onChange={(event) => toggleSelectAllOnPage(event.target.checked)}
+                          aria-label="Select all reports on current page"
+                          className="h-4 w-4 accent-[var(--color-primary)]"
+                        />
+                      </th>
+                      <th className="py-3 pr-3">Report & Source</th>
+                      <th className="hidden py-3 pr-3 md:table-cell">Coverage Period</th>
+                      <th className="hidden py-3 pr-3 xl:table-cell">Generated</th>
+                      <th className="py-3 pr-3">Status</th>
+                      <th className="py-3 pr-3">Downloads</th>
+                      <th className="py-3 pl-2 pr-4 text-right sm:pr-5">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {paginatedBatches.map(({ batch, meta }) => {
+                      const Icon = meta.Icon;
+                      const isSelected = deleteSelection.includes(batch.batch_id);
+                      const inCompare = selectedCompareIds.includes(batch.batch_id);
+
+                      return (
+                        <tr
+                          key={batch.batch_id}
+                          className={`group transition-colors ${
+                            isSelected
+                              ? "bg-primary-soft/35"
+                              : "hover:bg-surface-raised/80"
+                          }`}
+                        >
+                          <td className="py-3.5 pl-4 pr-2 align-top sm:pl-5">
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() => toggleBatchSelection(batch.batch_id)}
+                              aria-label={`Select ${meta.title}`}
+                              className="mt-1 h-4 w-4 accent-[var(--color-primary)]"
+                            />
+                          </td>
+
+                          {/* Report & Source */}
+                          <td className="py-3.5 pr-4 align-top">
+                            <div className="flex items-start gap-3">
+                              <div
+                                className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${meta.accentClass}`}
+                              >
+                                <Icon className="h-4 w-4" aria-hidden="true" />
+                              </div>
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => setDetailBatch(batch)}
+                                    className={`text-left text-sm font-bold text-text hover:text-primary hover:underline ${focusRing}`}
+                                  >
+                                    {meta.title}
+                                  </button>
+                                  <span
+                                    className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${meta.badgeClass}`}
+                                  >
+                                    {meta.scopeLabel}
+                                  </span>
+                                </div>
+                                <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted">
+                                  <span>{meta.detailLine}</span>
+                                  <span>·</span>
+                                  <code className="font-mono text-[11px] text-muted">
+                                    #{batch.batch_id.slice(0, 8)}
+                                  </code>
+                                  <span className="xl:hidden">
+                                    · {formatCompactDateTime(batch.generated_at)}
+                                  </span>
+                                </div>
+                                <div className="mt-1 text-[11px] text-muted md:hidden">
+                                  {formatShortDate(batch.period_start)} → {formatShortDate(batch.period_end)}
+                                </div>
+                                {batch.error && (
+                                  <p className="mt-1 text-xs font-medium text-critical">{batch.error}</p>
+                                )}
+                              </div>
+                            </div>
+                          </td>
+
+                          {/* Coverage Period */}
+                          <td className="hidden py-3.5 pr-3 align-top text-xs text-body md:table-cell">
+                            <p className="font-medium text-text whitespace-nowrap">
+                              {formatCompactDateTime(batch.period_start)}
+                            </p>
+                            <p className="mt-0.5 text-muted whitespace-nowrap">
+                              → {formatCompactDateTime(batch.period_end)}
+                            </p>
+                          </td>
+
+                          {/* Generated */}
+                          <td className="hidden py-3.5 pr-3 align-top text-xs text-muted whitespace-nowrap xl:table-cell">
+                            {formatCompactDateTime(batch.generated_at)}
+                          </td>
+
+                          {/* Status */}
+                          <td className="py-3.5 pr-3 align-top">
+                            <span
+                              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-semibold ${getStatusPillClass(batch.status)}`}
+                            >
+                              <span
+                                className={`h-1.5 w-1.5 rounded-full ${getStatusDotClass(batch.status)}`}
+                                aria-hidden="true"
+                              />
+                              {formatStatusLabel(batch.status)}
+                            </span>
+                          </td>
+
+                          {/* Downloads */}
+                          <td className="py-3.5 pr-3 align-top">
+                            <div className="flex flex-wrap items-center gap-1.5 xl:flex-nowrap">
+                              {meta.visibleFormats.map((formatKey) => {
+                                const item = batch.formats[formatKey];
+                                if (!item) return null;
+                                const isReady =
+                                  item.status === "success" &&
+                                  Boolean(item.filename) &&
+                                  Boolean(item.content_type);
+                                const label = FORMAT_LABELS[formatKey] ?? formatKey.toUpperCase();
+                                const FormatIcon = getFormatIcon(formatKey);
+
+                                if (isReady) {
+                                  return (
+                                    <a
+                                      key={formatKey}
+                                      data-report-format={formatKey}
+                                      href={`${API_BASE_URL}/reports/${item.id}/download`}
+                                      aria-label={`Download ${label} for ${meta.title}`}
+                                      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-border bg-surface px-2 py-1 text-[11px] font-semibold text-body transition-colors hover:border-primary-border hover:bg-primary-soft/60 hover:text-primary ${focusRing}`}
+                                    >
+                                      <Download className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                      {label}
+                                    </a>
+                                  );
+                                }
+
+                                return (
+                                  <span
+                                    key={formatKey}
+                                    aria-label={`${label} unavailable`}
+                                    className="inline-flex cursor-not-allowed items-center gap-1 whitespace-nowrap rounded-lg border border-border bg-surface-raised px-2 py-1 text-[11px] font-medium text-muted opacity-60"
+                                  >
+                                    <FormatIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                    {label}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          </td>
+
+                          {/* Row Actions */}
+                          <td className="py-3.5 pl-2 pr-4 align-top text-right sm:pr-5">
+                            <div className="inline-flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setDetailBatch(batch)}
+                                title="Inspect report details"
+                                aria-label={`Inspect details for ${meta.title}`}
+                                className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface text-muted transition-colors hover:border-primary-border hover:text-primary ${focusRing}`}
+                              >
+                                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
+
+                              {meta.canCompare && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleQuickCompareBatch(batch)}
+                                  title={inCompare ? "Remove from comparison" : "Compare period"}
+                                  aria-label={
+                                    inCompare
+                                      ? `Remove ${meta.title} from period comparison`
+                                      : `Add ${meta.title} to period comparison`
+                                  }
+                                  aria-pressed={inCompare}
+                                  className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${focusRing} ${
+                                    inCompare
+                                      ? "border-primary bg-primary text-white"
+                                      : "border-border bg-surface text-muted hover:border-primary-border hover:text-primary"
+                                  }`}
+                                >
+                                  <GitCompareArrows className="h-3.5 w-3.5" aria-hidden="true" />
+                                </button>
+                              )}
+
+                              <button
+                                type="button"
+                                onClick={() => setPendingBatch(batch)}
+                                title="Delete batch"
+                                aria-label={`Delete ${meta.title}`}
+                                className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface text-muted transition-colors hover:border-critical-border hover:bg-critical-bg hover:text-critical ${focusRing}`}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              /* Clean Card Grid View */
+              <div className="grid gap-4 p-4 sm:p-5 lg:grid-cols-2">
+                {paginatedBatches.map(({ batch, meta }) => {
+                  const Icon = meta.Icon;
+                  const isSelected = deleteSelection.includes(batch.batch_id);
+                  const inCompare = selectedCompareIds.includes(batch.batch_id);
+
+                  return (
+                    <article
+                      key={batch.batch_id}
+                      className={`flex flex-col justify-between rounded-xl border p-4 transition-all ${
+                        isSelected
+                          ? "border-primary bg-primary-soft/25 ring-2 ring-primary/15"
+                          : "border-border bg-surface-raised/60 hover:border-border-strong hover:bg-surface hover:shadow-sm"
+                      }`}
+                    >
+                      <div>
+                        {/* Card top meta row (badges & selection separated from title!) */}
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${meta.badgeClass}`}
+                            >
+                              <Icon className="h-3 w-3" aria-hidden="true" />
+                              {meta.scopeLabel}
+                            </span>
+                            <span
+                              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${getStatusPillClass(batch.status)}`}
+                            >
+                              <span
+                                className={`h-1.5 w-1.5 rounded-full ${getStatusDotClass(batch.status)}`}
+                                aria-hidden="true"
+                              />
+                              {formatStatusLabel(batch.status)}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            {meta.canCompare && (
+                              <button
+                                type="button"
+                                onClick={() => handleQuickCompareBatch(batch)}
+                                aria-pressed={inCompare}
+                                className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors ${focusRing} ${
+                                  inCompare
+                                    ? "border-primary bg-primary text-white"
+                                    : "border-border bg-surface text-muted hover:border-primary-border hover:text-primary"
+                                }`}
+                              >
+                                <GitCompareArrows className="h-3 w-3" aria-hidden="true" />
+                                {inCompare ? "Queued" : "Compare"}
+                              </button>
+                            )}
+                            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-surface px-2 py-1 text-[11px] font-medium text-muted hover:text-text">
+                              <input
+                                type="checkbox"
+                                checked={isSelected}
+                                onChange={() => toggleBatchSelection(batch.batch_id)}
+                                aria-label={`Select ${meta.title}`}
+                                className="h-3.5 w-3.5 accent-[var(--color-primary)]"
+                              />
+                              Select
+                            </label>
+                          </div>
+                        </div>
+
+                        {/* Full readable title */}
+                        <button
+                          type="button"
+                          onClick={() => setDetailBatch(batch)}
+                          className={`mt-3 block text-left text-[15px] font-bold leading-snug text-text hover:text-primary hover:underline ${focusRing}`}
+                        >
+                          {meta.title}
+                        </button>
+
+                        {/* Clean details grid */}
+                        <div className="mt-2.5 grid gap-1.5 text-xs text-muted sm:grid-cols-2">
+                          <p className="flex items-center gap-1.5">
+                            <CalendarRange className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                            <span>
+                              {formatShortDate(batch.period_start)} → {formatShortDate(batch.period_end)}
+                            </span>
+                          </p>
+                          <p className="flex items-center gap-1.5">
+                            <Clock className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
+                            <span>{formatCompactDateTime(batch.generated_at)}</span>
+                          </p>
+                        </div>
+
+                        {/* Chips */}
+                        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                          <code className="rounded-md border border-border bg-surface px-2 py-0.5 font-mono text-[10px] text-muted">
+                            #{batch.batch_id.slice(0, 8)}
+                          </code>
+                          {meta.chips.slice(0, 3).map((chip) => (
+                            <span
+                              key={chip}
+                              className="rounded-md border border-border bg-surface px-2 py-0.5 text-[11px] font-medium text-text-body"
+                            >
+                              {chip}
+                            </span>
+                          ))}
+                        </div>
+
+                        {batch.error && (
+                          <div className="mt-3 rounded-lg border border-critical-border bg-critical-bg px-3 py-2 text-xs text-critical">
+                            {batch.error}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Card footer actions */}
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {meta.visibleFormats.map((formatKey) => {
+                            const item = batch.formats[formatKey];
+                            if (!item) return null;
+                            const isReady =
+                              item.status === "success" &&
+                              Boolean(item.filename) &&
+                              Boolean(item.content_type);
+                            const label = FORMAT_LABELS[formatKey] ?? formatKey.toUpperCase();
+                            const FormatIcon = getFormatIcon(formatKey);
+
+                            if (isReady) {
+                              return (
+                                <a
+                                  key={formatKey}
+                                  data-report-format={formatKey}
+                                  href={`${API_BASE_URL}/reports/${item.id}/download`}
+                                  aria-label={`Download ${label} for ${meta.title}`}
+                                  className={`inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs font-semibold text-body transition-colors hover:border-primary-border hover:bg-primary-soft/60 hover:text-primary ${focusRing}`}
+                                >
+                                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                                  {label}
+                                </a>
+                              );
+                            }
+
+                            return (
+                              <span
+                                key={formatKey}
+                                className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-border bg-surface-raised px-2.5 py-1.5 text-xs font-medium text-muted opacity-60"
+                              >
+                                <FormatIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                                {label}
+                              </span>
+                            );
+                          })}
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setDetailBatch(batch)}
+                            className={`inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs font-semibold text-body transition-colors hover:border-primary-border hover:text-primary ${focusRing}`}
+                          >
+                            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                            Details
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPendingBatch(batch)}
+                            aria-label={`Delete ${meta.title}`}
+                            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface text-muted transition-colors hover:border-critical-border hover:bg-critical-bg hover:text-critical ${focusRing}`}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Pagination Footer */}
+            {filteredBatches.length > 0 && (
+              <PaginationFooter
+                totalItems={filteredBatches.length}
+                page={safePage}
+                pageSize={pageSize}
+                onPageChange={setPage}
+                onPageSizeChange={(nextSize) => {
+                  setPageSize(nextSize);
+                  setPage(1);
+                }}
+                itemLabel={filteredBatches.length === 1 ? "batch" : "batches"}
+                pageSizeOptions={[10, 25, 50, 100]}
+                maxPageSize={200}
+              />
+            )}
+          </section>
+        )}
+
+        {/* WORKSPACE 2: AUTOMATED SCHEDULES & DELIVERY */}
+        {workspaceTab === "schedules" && (
+          <div className="mt-4">
+            <ReportSchedulesPanel
+              schedules={reportSchedules}
+              draft={scheduleDraft}
+              showForm={showScheduleForm}
+              creating={creatingSchedule}
+              savingScheduleId={savingScheduleId}
+              deletingScheduleId={deletingScheduleId}
+              recipients={recipients}
+              deliveryConfigured={deliveryConfigured}
+              recipientsLoading={recipientsLoading}
+              savingRecipients={savingRecipients}
+              onToggleForm={() => setShowScheduleForm((open) => !open)}
+              onDraftChange={(updater) => setScheduleDraft(updater)}
+              onCreateSchedule={createSchedule}
+              onToggleSchedule={(schedule) => void toggleSchedule(schedule)}
+              onDeleteSchedule={(schedule) => void removeSchedule(schedule)}
+              onSaveRecipients={handleSaveRecipients}
+            />
+          </div>
+        )}
+
+        {/* WORKSPACE 3: PERIOD COMPARISON */}
+        {workspaceTab === "compare" && (
+          <div className="mt-4">
+            <ReportComparisonPanel
+              comparableBatches={comparableBatches}
+              selectedBatchIds={selectedCompareIds}
+              comparison={comparison}
+              comparing={comparing}
+              comparisonError={comparisonError}
+              onSelectPair={(nextIds) => void compareSelectedBatches(nextIds)}
+            />
+          </div>
+        )}
       </div>
+
+      {/* Modals */}
+      <GenerateReportModal
+        open={generateOpen}
+        companyName={companyName}
+        companyId={companyId}
+        loading={loading}
+        generating={generating}
+        reportType={reportType}
+        timeMode={timeMode}
+        reportTemplate={reportTemplate}
+        customStart={customStart}
+        customEnd={customEnd}
+        error={generateError}
+        successMessage={generateSuccess}
+        onReportTypeChange={(value) => {
+          setReportType(value);
+          setGenerateError("");
+          setGenerateSuccess("");
+        }}
+        onTimeModeChange={setTimeMode}
+        onTemplateChange={setReportTemplate}
+        onCustomStartChange={setCustomStart}
+        onCustomEndChange={setCustomEnd}
+        onSubmit={submitGenerateReport}
+        onClose={() => setGenerateOpen(false)}
+      />
+
+      <ReportDetailModal
+        batch={detailBatch}
+        onClose={() => setDetailBatch(null)}
+        onDelete={(batch) => setPendingBatch(batch)}
+        onStartCompare={(batch) => handleQuickCompareBatch(batch)}
+      />
+
       <ConfirmDialog
         open={pendingBatch !== null}
         title="Delete report batch"
-        description={pendingBatch ? `Delete this report batch? This will permanently remove all formats (PDF, Excel, CSV) for ${formatReportType(pendingBatch.report_type)}.` : undefined}
+        description={
+          pendingBatch
+            ? `Delete "${describeBatch(pendingBatch).title}"? This will permanently remove all generated deliverable files in this batch.`
+            : undefined
+        }
         confirmLabel="Delete"
         tone="danger"
         onConfirm={confirmRemoveBatch}
         onCancel={() => setPendingBatch(null)}
       />
+
       <ConfirmDialog
         open={bulkDeleteOpen}
         title={`Delete ${deleteSelection.length} selected report ${deleteSelection.length === 1 ? "batch" : "batches"}`}
-        description="This permanently deletes the selected generated report files. Original source articles, intelligence assessments, risk classifications, recovery records, company configurations and report schedules are not deleted."
+        description="This permanently deletes the selected generated report files. Original source articles, intelligence assessments, risk classifications, recovery records, company configurations, and report schedules are preserved."
         confirmLabel={bulkDeleting ? "Deleting..." : "Delete selected"}
         tone="danger"
         onConfirm={confirmBulkDelete}
         onCancel={() => setBulkDeleteOpen(false)}
       />
-    </main>
+    </div>
   );
 }

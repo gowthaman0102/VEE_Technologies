@@ -333,3 +333,40 @@ async def test_keyword_search_allows_missing_enrichment(
     assert item.risk_score is None
     assert item.business_impact is None
     assert item.event_cluster_id is None
+
+
+@pytest.mark.asyncio
+async def test_keyword_search_tokenizes_multiword_and_includes_owned_articles():
+    db = make_db()
+
+    await keyword_search(
+        db,
+        query="data privacy",
+        company_id=3,
+        limit=200,
+        offset=20,
+    )
+
+    stmt = db.execute.await_args_list[0].args[0]
+    sql = str(stmt)
+
+    assert "LEFT OUTER JOIN article_triages" in sql
+    assert "articles.company_id" in sql
+    assert sql.count("lower(articles.title) LIKE lower") == 2
+    assert "OFFSET" in sql
+
+
+@pytest.mark.asyncio
+async def test_keyword_search_supports_quoted_exact_phrase():
+    db = make_db()
+
+    await keyword_search(
+        db,
+        query='"data privacy"',
+        company_id=3,
+    )
+
+    stmt = db.execute.await_args_list[0].args[0]
+    sql = str(stmt)
+
+    assert sql.count("lower(articles.title) LIKE lower") == 1

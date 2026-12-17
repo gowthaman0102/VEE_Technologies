@@ -122,3 +122,37 @@ def test_keyword_search_returns_enriched_api_fields(
     assert result["risk_score"] == 82.5
     assert result["business_impact"] == "regulatory"
     assert result["event_cluster_id"] == 7
+
+
+def test_keyword_search_uses_total_count_and_offset(monkeypatch):
+    from sqlalchemy.ext.asyncio import AsyncSession
+    from unittest.mock import MagicMock
+    from app.api.v1 import discovery
+    from app.services.discovery_service import KeywordSearchItem
+
+    fake_db = MagicMock(spec=AsyncSession)
+    app.dependency_overrides[discovery.get_db] = lambda: fake_db
+    search_mock = AsyncMock(
+        return_value=[
+            KeywordSearchItem(
+                article_id=10,
+                title="OpenAI news",
+                source_name="Reuters",
+                url="https://example.com/10",
+            )
+        ]
+    )
+    count_mock = AsyncMock(return_value=145)
+    monkeypatch.setattr(discovery, "keyword_search", search_mock)
+    monkeypatch.setattr(discovery, "count_keyword_matches", count_mock)
+    try:
+        response = client.get("/api/v1/search/keyword?q=OpenAI&company_id=3&limit=1&offset=5")
+    finally:
+        app.dependency_overrides.pop(discovery.get_db, None)
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["count"] == 145
+    assert len(payload["results"]) == 1
+    assert search_mock.await_args.kwargs["offset"] == 5
+    count_mock.assert_awaited_once()

@@ -3,8 +3,9 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from sqlalchemy import case, cast, func, select
+from sqlalchemy import case, cast, func, or_, select
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -154,31 +155,37 @@ async def get_article_volume_over_time(
     start: datetime,
     end: datetime,
     bucket: str = "day",
+    tz: str = "UTC",
 ) -> list[dict]:
     start, end = validate_time_window(start, end)
 
     if bucket not in {"hour", "day", "week", "month"}:
         raise ValueError("Unsupported bucket")
 
+    try:
+        tz_info = ZoneInfo(tz)
+    except (ZoneInfoNotFoundError, KeyError, ValueError) as exc:
+        raise ValueError(f"Unsupported timezone: {tz}") from exc
+
     article_table = Article
-    date_expr = {
-        "hour": func.date_trunc("hour", article_table.collected_at),
-        "day": func.date_trunc("day", article_table.collected_at),
-        "week": func.date_trunc("week", article_table.collected_at),
-        "month": func.date_trunc("month", article_table.collected_at),
-    }[bucket]
+    localized_ts = func.timezone(tz, article_table.collected_at)
+    date_expr = func.date_trunc(bucket, localized_ts)
 
     stmt = (
         select(
             date_expr.label("bucket"),
-            func.count(article_table.id).label("article_count"),
+            func.count(func.distinct(article_table.id)).label("article_count"),
         )
-        .join(
+        .outerjoin(
             ArticleTriage,
-            ArticleTriage.article_id == article_table.id,
+            (ArticleTriage.article_id == article_table.id)
+            & (ArticleTriage.company_id == company_id),
         )
         .where(
-            ArticleTriage.company_id == company_id,
+            or_(
+                article_table.company_id == company_id,
+                ArticleTriage.id.is_not(None),
+            ),
             article_table.collected_at.is_not(None),
             article_table.collected_at >= start,
             article_table.collected_at <= end,
@@ -192,7 +199,13 @@ async def get_article_volume_over_time(
     if bucket != "day":
         return [
             {
-                "bucket": row.bucket.isoformat() if row.bucket else None,
+                "bucket": (
+                    row.bucket.replace(tzinfo=tz_info).isoformat()
+                    if row.bucket and row.bucket.tzinfo is None
+                    else row.bucket.astimezone(tz_info).isoformat()
+                    if row.bucket
+                    else None
+                ),
                 "article_count": int(row.article_count),
             }
             for row in raw_rows
@@ -203,21 +216,21 @@ async def get_article_volume_over_time(
         if row.bucket is None:
             continue
         day_key = (
-            row.bucket.replace(tzinfo=timezone.utc)
+            row.bucket.date()
             if row.bucket.tzinfo is None
-            else row.bucket.astimezone(timezone.utc)
-        ).date()
+            else row.bucket.astimezone(tz_info).date()
+        )
         counts_by_day[day_key] = counts_by_day.get(day_key, 0) + int(row.article_count)
 
-    current_day = start.astimezone(timezone.utc).date()
-    end_day = end.astimezone(timezone.utc).date()
+    current_day = start.astimezone(tz_info).date()
+    end_day = end.astimezone(tz_info).date()
     filled: list[dict] = []
     while current_day <= end_day:
         day_dt = datetime(
             current_day.year,
             current_day.month,
             current_day.day,
-            tzinfo=timezone.utc,
+            tzinfo=tz_info,
         )
         filled.append(
             {

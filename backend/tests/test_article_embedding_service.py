@@ -182,3 +182,38 @@ async def test_embed_article_trims_cleaned_content():
     provider.embed_text.assert_awaited_once_with(
         "PayU regulation"
     )
+
+
+@pytest.mark.asyncio
+async def test_ensure_articles_embedded_uses_title_and_description_for_pending():
+    from app.services.article_embedding_service import ensure_articles_embedded
+
+    pending_article = make_article(
+        article_id=9,
+        extraction_status="pending",
+        cleaned_content=None,
+    )
+    pending_article.title = "OpenAI privacy policy update"
+    pending_article.description = "<p>New user data controls announced.</p>"
+
+    db = AsyncMock()
+    db.scalars = AsyncMock(return_value=SimpleNamespace(all=lambda: [pending_article]))
+    provider = SimpleNamespace(
+        embed_texts=AsyncMock(
+            return_value=[
+                EmbeddingResult(
+                    vector=[0.2, 0.4],
+                    model="test-model",
+                    dimensions=2,
+                )
+            ]
+        )
+    )
+
+    updated = await ensure_articles_embedded(db, [9], provider=provider)
+
+    assert updated == 1
+    assert pending_article.embedding_status == "success"
+    assert pending_article.extraction_status == "pending"
+    assert pending_article.embedding == [0.2, 0.4]
+    db.commit.assert_awaited_once()

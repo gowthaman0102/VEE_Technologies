@@ -156,6 +156,7 @@ async def read_article_trend(
     start: datetime = Query(...),
     end: datetime = Query(...),
     bucket: str = Query("day", pattern="^(hour|day|week|month)$"),
+    tz: str = Query("UTC", min_length=1, max_length=64),
     db: AsyncSession = Depends(get_db),
 ):
     if company_id is None:
@@ -164,13 +165,17 @@ async def read_article_trend(
             raise HTTPException(status_code=404, detail="No active company configured.")
         company_id = profile.company_id
     start, end = _request_window(start, end)
-    points = await get_article_volume_over_time(
-        db,
-        company_id=company_id,
-        start=start,
-        end=end,
-        bucket=bucket,
-    )
+    try:
+        points = await get_article_volume_over_time(
+            db,
+            company_id=company_id,
+            start=start,
+            end=end,
+            bucket=bucket,
+            tz=tz,
+        )
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
     return ArticleTrendResponse(
         company_id=company_id,
         bucket=bucket,

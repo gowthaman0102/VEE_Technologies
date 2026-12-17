@@ -2,9 +2,9 @@
 import { useDialogFocus } from "@/components/use-dialog-focus";
 
 import { Skeleton } from "@/components/ui/skeleton";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { X, ChevronLeft, ChevronRight } from "lucide-react";
+import { Building2, Clock, X } from "lucide-react";
 import { useAutoRefresh } from "@/lib/use-auto-refresh";
 import Link from "next/link";
 
@@ -12,6 +12,7 @@ import { ArticleViewButton } from "@/components/article-view-button";
 import { ArticleMetadata } from "@/components/article-metadata";
 import { Badge, toneForRisk } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
+import { PaginationFooter } from "@/components/ui/pagination-footer";
 import {
   ArticleTrendPoint,
   DashboardArticleItem,
@@ -26,7 +27,7 @@ import {
   getBusinessImpactArticles,
   getSentimentTrend,
 } from "@/lib/api";
-import { formatLabel } from "@/lib/format";
+import { formatLabel, formatRelativeTime } from "@/lib/format";
 import { useLiveData, formatCatchupLabel } from "@/components/live-data-provider";
 
 import { OverviewHero } from "./overview-hero";
@@ -106,16 +107,16 @@ function DetailModal({
   const title = articleConfig?.title ?? "Monitored Companies";
 
   // ── Pagination ───────────────────────────────────────────────────
-  const PAGE_SIZE = 20;
+  const [pageSize, setPageSize] = useState(20);
   const [page, setPage] = useState(1);
   const listRef = useRef<HTMLDivElement>(null);
 
-  const totalPages = isCompanies
-    ? Math.max(1, Math.ceil(companies.length / PAGE_SIZE))
-    : Math.max(1, Math.ceil(articles.length / PAGE_SIZE));
+  const totalItems = isCompanies ? companies.length : articles.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  const safePage = Math.min(page, totalPages);
 
-  const pagedArticles = articles.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const pagedCompanies = companies.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const pagedArticles = articles.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const pagedCompanies = companies.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   const goToPage = (next: number) => {
     setPage(next);
@@ -132,9 +133,8 @@ function DetailModal({
   }, [onClose]);
 
   // ── Rendered item range label ───────────────────────────────────
-  const totalItems = isCompanies ? companies.length : articles.length;
-  const rangeStart = totalItems === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
-  const rangeEnd = Math.min(page * PAGE_SIZE, totalItems);
+  const rangeStart = totalItems === 0 ? 0 : (safePage - 1) * pageSize + 1;
+  const rangeEnd = Math.min(safePage * pageSize, totalItems);
 
   return createPortal(
               <div
@@ -156,7 +156,7 @@ function DetailModal({
                           ? "Loading current data..."
                           : totalItems === 0
                             ? "0 items"
-                            : `${detailCount.toLocaleString()} ${detailCount === 1 ? "item" : "items"} · showing ${rangeStart}–${rangeEnd}`}
+                            : `${detailCount.toLocaleString()} ${detailCount === 1 ? "item" : "items"} · showing ${rangeStart.toLocaleString()}–${rangeEnd.toLocaleString()}`}
                       </p>
                     </div>
                     <button
@@ -217,64 +217,22 @@ function DetailModal({
                       </div>
                     )}
                   </div>
-                  {/* ── Pagination footer — only shown when there is more than one page ── */}
-                  {!loading && !error && totalPages > 1 && (
-                    <footer className="shrink-0 flex items-center justify-between gap-3 border-t border-border bg-surface-raised px-5 py-3 sm:px-6">
-                      <p className="text-xs text-muted">
-                        Page {page} of {totalPages}
-                      </p>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => goToPage(Math.max(1, page - 1))}
-                          disabled={page === 1}
-                          aria-label="Previous page"
-                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-sm font-medium text-text-body transition-colors hover:bg-surface-sunken disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          <ChevronLeft size={15} aria-hidden="true" />
-                          Prev
-                        </button>
-                        {/* Page number pills — show up to 5 around current */}
-                        <div className="hidden sm:flex items-center gap-1">
-                          {Array.from({ length: totalPages }, (_, i) => i + 1)
-                            .filter((p) => p === 1 || p === totalPages || Math.abs(p - page) <= 1)
-                            .reduce<(number | "…")[]>((acc, p, idx, arr) => {
-                              if (idx > 0 && p - (arr[idx - 1] as number) > 1) acc.push("…");
-                              acc.push(p);
-                              return acc;
-                            }, [])
-                            .map((item, idx) =>
-                              item === "…" ? (
-                                <span key={`ellipsis-${idx}`} className="px-1.5 text-xs text-muted select-none">…</span>
-                              ) : (
-                                <button
-                                  key={item}
-                                  type="button"
-                                  onClick={() => goToPage(item as number)}
-                                  aria-label={`Go to page ${item}`}
-                                  aria-current={page === item ? "page" : undefined}
-                                  className={`inline-flex h-8 w-8 items-center justify-center rounded-lg text-xs font-semibold transition-colors ${
-                                    page === item
-                                      ? "bg-primary text-white"
-                                      : "border border-border bg-surface text-text-body hover:bg-surface-sunken"
-                                  }`}
-                                >
-                                  {item}
-                                </button>
-                              )
-                            )}
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => goToPage(Math.min(totalPages, page + 1))}
-                          disabled={page === totalPages}
-                          aria-label="Next page"
-                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-sm font-medium text-text-body transition-colors hover:bg-surface-sunken disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          Next
-                          <ChevronRight size={15} aria-hidden="true" />
-                        </button>
-                      </div>
+                  {/* ── Pagination footer ── */}
+                  {!loading && !error && totalItems > 0 && (
+                    <footer className="shrink-0">
+                      <PaginationFooter
+                        totalItems={totalItems}
+                        page={safePage}
+                        pageSize={pageSize}
+                        onPageChange={goToPage}
+                        onPageSizeChange={(nextSize) => {
+                          setPageSize(nextSize);
+                          goToPage(1);
+                        }}
+                        itemLabel={isCompanies ? "companies" : "articles"}
+                        pageSizeOptions={[10, 20, 50, 100, 200]}
+                        maxPageSize={500}
+                      />
                     </footer>
                   )}
                 </section>
@@ -283,6 +241,14 @@ function DetailModal({
             );
 }
 
+
+function getSevenDayWindow(now = new Date()) {
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6, 0, 0, 0, 0);
+  return {
+    start: start.toISOString(),
+    end: now.toISOString(),
+  };
+}
 
 export function OverviewContent({ 
   initialOverview, 
@@ -326,53 +292,93 @@ export function OverviewContent({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // ── Auto-refresh: all 4 new sources + existing KPI data in one Promise.all ─
-  useAutoRefresh(
-    async () => {
-      setLiveStatus("updating");
-      const refreshEnd = new Date();
-      const refreshStart = new Date(refreshEnd);
-      refreshStart.setUTCDate(refreshStart.getUTCDate() - 7);
-      const refreshWindow = {
-        start: refreshStart.toISOString(),
-        end: refreshEnd.toISOString(),
-      };
-      // Existing KPI refresh
-      const kpiRefresh = getDashboardOverview(companyId).then(setOverview);
+  const refreshDashboard = useCallback(async () => {
+    setLiveStatus("updating");
+    const refreshWindow = getSevenDayWindow();
+    const clientTz =
+      typeof Intl !== "undefined"
+        ? Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"
+        : "UTC";
 
-      // New widget refreshes — each fails independently
-      const trendRefresh = getArticleTrend(refreshWindow.start, refreshWindow.end, "day", companyId)
-        .then((pts) => { setTrendPoints(pts); setTrendError(false); })
-        .catch(error => { setTrendError(true); throw error; });
+    const kpiRefresh = getDashboardOverview(companyId).then(setOverview);
 
-      const sentimentRefresh = getSentimentTrend(refreshWindow.start, refreshWindow.end, companyId)
-        .then((s) => {
-          setSentiment({ positive: s.positive, neutral: s.neutral, negative: s.negative });
-          setSentimentError(false);
-        })
-        .catch(error => { setSentimentError(true); throw error; });
+    const trendRefresh = getArticleTrend(
+      refreshWindow.start,
+      refreshWindow.end,
+      "day",
+      companyId,
+      clientTz,
+    )
+      .then((pts) => {
+        setTrendPoints(pts);
+        setTrendError(false);
+      })
+      .catch((cause) => {
+        setTrendError(true);
+        throw cause;
+      });
 
-      const categoryRefresh = getBusinessImpact(refreshWindow.start, refreshWindow.end, companyId)
-        .then((b) => {
-          setCategoryDistribution(b.category_distribution);
-          setCategoryWindow(refreshWindow);
-          setCategoryError(false);
-        })
-        .catch(error => { setCategoryError(true); throw error; });
+    const sentimentRefresh = getSentimentTrend(
+      refreshWindow.start,
+      refreshWindow.end,
+      companyId,
+    )
+      .then((s) => {
+        setSentiment({
+          positive: s.positive,
+          neutral: s.neutral,
+          negative: s.negative,
+        });
+        setSentimentError(false);
+      })
+      .catch((cause) => {
+        setSentimentError(true);
+        throw cause;
+      });
 
-      const results = await Promise.allSettled([kpiRefresh, trendRefresh, sentimentRefresh, categoryRefresh]);
-      const successes = results.filter(result => result.status === "fulfilled").length;
-      if (successes !== results.length) {
-        setLiveStatus(successes ? "partial" : "failed");
-        return;
-      }
-      setLiveStatus("live");
-      const completed = new Date();
-      setLastUpdated(completed);
-      setLastSyncTimestamp(completed.getTime());
-    },
-    { intervalMs: 30_000 }
-  );
+    const categoryRefresh = getBusinessImpact(
+      refreshWindow.start,
+      refreshWindow.end,
+      companyId,
+    )
+      .then((b) => {
+        setCategoryDistribution(b.category_distribution);
+        setCategoryWindow(refreshWindow);
+        setCategoryError(false);
+      })
+      .catch((cause) => {
+        setCategoryError(true);
+        throw cause;
+      });
+
+    const results = await Promise.allSettled([
+      kpiRefresh,
+      trendRefresh,
+      sentimentRefresh,
+      categoryRefresh,
+    ]);
+    const successes = results.filter((result) => result.status === "fulfilled").length;
+    if (successes !== results.length) {
+      setLiveStatus(successes ? "partial" : "failed");
+      return;
+    }
+    setLiveStatus("live");
+    const completed = new Date();
+    setLastUpdated(completed);
+    setLastSyncTimestamp(completed.getTime());
+  }, [companyId]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void refreshDashboard();
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [refreshDashboard]);
+
+  // ── Auto-refresh: all 4 sources + existing KPI data in one Promise.all ──
+  useAutoRefresh(refreshDashboard, { intervalMs: 30_000 });
 
   const openMetric = async (metric: SelectedMetric) => {
     setSelectedMetric(metric);
@@ -450,7 +456,29 @@ export function OverviewContent({
       {/* ── SECTION 1: COVERAGE KPIs ─────────────────────────────────────── */}
       <section className="mt-2">
         <ScrollReveal>
-          <h2 className="mb-4 text-base font-semibold text-text">Coverage</h2>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold text-text">Coverage</h2>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 font-semibold text-text">
+                <Building2 size={13} className="text-primary" aria-hidden="true" />
+                {companyName}
+              </span>
+              <span suppressHydrationWarning className="rounded-full border border-border bg-surface px-3 py-1 font-medium text-text-body">
+                {new Intl.DateTimeFormat(undefined, {
+                  weekday: "short",
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                }).format(new Date())}
+              </span>
+              {lastUpdated && (
+                <span suppressHydrationWarning className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 font-medium text-text-body">
+                  <Clock size={12} className="text-primary" aria-hidden="true" />
+                  Updated {formatRelativeTime(lastUpdated)}
+                </span>
+              )}
+            </div>
+          </div>
         </ScrollReveal>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {/* Each KPI card slides in with a staggered delay */}

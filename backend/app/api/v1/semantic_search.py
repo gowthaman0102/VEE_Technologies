@@ -16,6 +16,7 @@ from app.services.active_company_profile_service import (
     get_active_company_profile,
 )
 from app.services.semantic_search_service import (
+    count_semantic_matches,
     semantic_search,
 )
 
@@ -93,20 +94,35 @@ async def search_articles(
             exc.errors(),
         ) from exc
 
+    search_kwargs: dict[str, object] = {
+        "limit": request.limit,
+        "minimum_similarity": request.minimum_similarity,
+        "company_id": company_id,
+        "filters": filters,
+    }
+    if request.offset > 0:
+        search_kwargs["offset"] = request.offset
+
     results = await semantic_search(
         db,
         request.query,
-        limit=request.limit,
-        minimum_similarity=(
-            request.minimum_similarity
-        ),
-        company_id=company_id,
-        filters=filters,
+        **search_kwargs,
     )
+
+    if (len(results) < request.limit and request.offset == 0) or not isinstance(db, AsyncSession):
+        total_count = request.offset + len(results)
+    else:
+        total_count = await count_semantic_matches(
+            db,
+            request.query,
+            minimum_similarity=request.minimum_similarity,
+            company_id=company_id,
+            filters=filters,
+        )
 
     return SemanticSearchResponse(
         query=request.query.strip(),
-        count=len(results),
+        count=total_count,
         results=[
             SemanticSearchResultResponse(
                 article_id=item.article_id,

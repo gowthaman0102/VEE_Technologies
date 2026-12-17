@@ -515,6 +515,7 @@ button[data-generating]::after { content: ""; position: absolute; bottom: 0; lef
   .cosmic-hero-image { --nova-start: .85; --nova-scale: 1.015; animation: nova-in 320ms var(--nova-ease); }
   .nova-article { transition: background-color 140ms ease-out, border-color 140ms ease-out; }
   .nova-drilldown, .nova-popup, .nova-filter { --nova-start: .65; --nova-offset: 6px; animation: nova-in 180ms var(--nova-ease); }
+  .nova-topic-card { --nova-start: .7; --nova-offset: 8px; animation: nova-in 260ms var(--nova-ease) backwards; }
   .nova-popup { --nova-offset: 5px; }
   .nova-filter { --nova-offset: -4px; animation-duration: 160ms; }
   .nova-range::-webkit-slider-thumb { transition: box-shadow 120ms var(--nova-ease), transform 120ms var(--nova-ease); }

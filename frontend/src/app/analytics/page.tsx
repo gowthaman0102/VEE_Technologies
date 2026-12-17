@@ -11,7 +11,6 @@ import {
   BarChart3,
   BriefcaseBusiness,
   CalendarDays,
-  ChevronLeft,
   ChevronRight,
   FileText,
   Heart,
@@ -48,6 +47,7 @@ import {
   useAutoRefresh,
 } from "@/lib/use-auto-refresh";
 import { EmptyState } from "@/components/ui/empty-state";
+import { PaginationFooter } from "@/components/ui/pagination-footer";
 import { useCountUp } from "@/hooks/use-count-up";
 import { ArticleRow } from "@/components/article-row";
 import { PageAmbient } from "@/components/page-ambient";
@@ -230,7 +230,9 @@ function ImpactArticlesModal({
   endDate,
   total,
   page,
+  pageSize,
   onPageChange,
+  onPageSizeChange,
   error,
 }: {
   category: string;
@@ -242,11 +244,14 @@ function ImpactArticlesModal({
   endDate: string;
   total: number;
   page: number;
+  pageSize: number;
   onPageChange: (page: number) => void;
+  onPageSizeChange: (pageSize: number) => void;
   error: string;
 }) {
   const [reportStatus, setReportStatus] = useState<"idle" | "generating" | "done" | "error">("idle");
   const [reportError, setReportError] = useState("");
+  const listRef = useRef<HTMLDivElement>(null);
 
   const dialog = useDialogFocus<HTMLElement>(true);
   useEffect(() => {
@@ -288,10 +293,29 @@ function ImpactArticlesModal({
           </div>
           <button type="button" onClick={onClose} aria-label="Close articles" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border-strong bg-surface-raised text-text transition-colors hover:bg-critical-bg hover:border-critical hover:text-critical focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"><X size={18} aria-hidden="true" /></button>
         </header>
-        <div className="flex-1 overflow-y-auto bg-surface-raised px-5 py-5 sm:px-6">
+        <div ref={listRef} className="flex-1 overflow-y-auto bg-surface-raised px-5 py-5 sm:px-6">
           {loading ? <div className="flex h-full items-center justify-center text-sm text-muted">Loading matching articles...</div> : error ? <div className="flex h-full items-center justify-center text-sm text-critical">{error}</div> : total === 0 ? <EmptyState title="No matching articles found." /> : <div className="space-y-3">{articles.map((article) => <ArticleRow key={article.article_id} article={article} />)}</div>}
         </div>
-        <footer className="shrink-0 flex items-center justify-between gap-3 border-t border-border bg-surface-raised px-5 py-3 sm:px-6">
+        {!error && total > 0 && (
+          <PaginationFooter
+            totalItems={total}
+            page={page}
+            pageSize={pageSize}
+            onPageChange={(nextPage) => {
+              onPageChange(nextPage);
+              listRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            onPageSizeChange={(nextSize) => {
+              onPageSizeChange(nextSize);
+              listRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            itemLabel="articles"
+            pageSizeOptions={[10, 20, 50, 100, 200]}
+            maxPageSize={500}
+            disabled={loading}
+          />
+        )}
+        <footer className="shrink-0 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface-raised px-5 py-3 sm:px-6">
           <div className="text-sm">
             {reportStatus === "done" && (
               <span className="font-semibold text-green-600">✓ Report generated! Check the Reports page.</span>
@@ -300,13 +324,6 @@ function ImpactArticlesModal({
               <span className="text-critical">{reportError}</span>
             )}
           </div>
-          {total > 50 && (
-            <div className="flex items-center gap-2 text-xs text-muted">
-              <button type="button" onClick={() => onPageChange(page - 1)} disabled={page <= 1 || loading} aria-label="Previous page" className="inline-flex h-8 w-8 items-center justify-center rounded border border-border bg-surface disabled:opacity-40"><ChevronLeft size={15} /></button>
-              <span>{page} / {Math.ceil(total / 50)}</span>
-              <button type="button" onClick={() => onPageChange(page + 1)} disabled={page >= Math.ceil(total / 50) || loading} aria-label="Next page" className="inline-flex h-8 w-8 items-center justify-center rounded border border-border bg-surface disabled:opacity-40"><ChevronRight size={15} /></button>
-            </div>
-          )}
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -365,6 +382,7 @@ export default function AnalyticsPage() {
   const [impactLoading, setImpactLoading] = useState(false);
   const [impactTotal, setImpactTotal] = useState(0);
   const [impactPage, setImpactPage] = useState(1);
+  const [impactPageSize, setImpactPageSize] = useState(50);
   const [impactError, setImpactError] = useState("");
 
   useEffect(() => {
@@ -484,10 +502,11 @@ export default function AnalyticsPage() {
     },
   );
 
-  const openImpactArticles = async (category: string, page = 1) => {
+  const openImpactArticles = async (category: string, page = 1, pageSize = impactPageSize) => {
     if (companyId === null || data === null) return;
     setImpactCategory(category);
     setImpactPage(page);
+    setImpactPageSize(pageSize);
     setImpactLoading(true);
     setImpactError("");
     try {
@@ -497,7 +516,7 @@ export default function AnalyticsPage() {
         start: data.start,
         end: data.end,
         page,
-        page_size: 50,
+        page_size: pageSize,
       });
       setImpactArticles(response.items);
       setImpactTotal(response.total);
@@ -676,7 +695,9 @@ export default function AnalyticsPage() {
           endDate={data?.end ?? ""}
           total={impactTotal}
           page={impactPage}
-          onPageChange={(page) => void openImpactArticles(impactCategory, page)}
+          pageSize={impactPageSize}
+          onPageChange={(page) => void openImpactArticles(impactCategory, page, impactPageSize)}
+          onPageSizeChange={(nextSize) => void openImpactArticles(impactCategory, 1, nextSize)}
           error={impactError}
         />
       )}

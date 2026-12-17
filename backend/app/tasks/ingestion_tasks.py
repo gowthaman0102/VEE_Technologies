@@ -168,6 +168,14 @@ async def _run_live_ingestion(company_id=None) -> dict:
                     article_id for result in results for article_id in result.inserted_article_ids
                 ]
 
+                if is_real_db and inserted_article_ids:
+                    try:
+                        from app.services.article_embedding_service import ensure_articles_embedded
+
+                        await ensure_articles_embedded(db, inserted_article_ids)
+                    except Exception:
+                        logger.warning("Failed immediate live-feed embedding", exc_info=True)
+
                 for article_id in inserted_article_ids:
                     celery_app.send_task(
                         "processing.process_article",

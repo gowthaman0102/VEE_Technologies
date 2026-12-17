@@ -249,3 +249,55 @@ async def test_company_scoped_semantic_filter_requires_company():
 
     provider.embed_text.assert_not_awaited()
     db.execute.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_semantic_search_applies_sql_similarity_and_offset():
+    db = make_db()
+    provider = make_provider()
+
+    await semantic_search(
+        db,
+        "data privacy",
+        company_id=3,
+        limit=100,
+        offset=50,
+        minimum_similarity=0.30,
+        provider=provider,
+    )
+
+    stmt = db.execute.await_args.args[0]
+    sql = str(stmt)
+
+    assert "LEFT OUTER JOIN article_triages" in sql
+    assert "articles.company_id" in sql
+    assert "<=" in sql
+    assert "OFFSET" in sql
+
+
+@pytest.mark.asyncio
+async def test_configure_hnsw_scan_sets_ef_search_and_iterative_scan():
+    from contextlib import asynccontextmanager
+    from unittest.mock import MagicMock
+    from sqlalchemy.ext.asyncio import AsyncSession
+    from app.services.semantic_search_service import _configure_hnsw_scan
+
+    executed = []
+    db = MagicMock(spec=AsyncSession)
+    db.get_bind.return_value = SimpleNamespace(dialect=SimpleNamespace(name="postgresql"))
+
+    @asynccontextmanager
+    async def fake_nested():
+        yield
+
+    db.begin_nested = fake_nested
+
+    async def fake_execute(stmt):
+        executed.append(str(stmt))
+
+    db.execute = fake_execute
+
+    await _configure_hnsw_scan(db, 300)
+
+    assert "SET LOCAL hnsw.ef_search = 300" in executed
+    assert "SET LOCAL hnsw.iterative_scan = 'strict_order'" in executed

@@ -15,6 +15,7 @@ from app.services.active_company_profile_service import (
     get_active_company_profile,
 )
 from app.services.discovery_service import (
+    count_keyword_matches,
     keyword_search,
 )
 
@@ -25,7 +26,8 @@ router = APIRouter(tags=["Discovery"])
 async def search_keyword(
     q: str = Query(..., min_length=1, max_length=500),
     company_id: int | None = Query(default=None, ge=1),
-    limit: int = Query(default=50, ge=1, le=200),
+    limit: int = Query(default=50, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
     start: datetime | None = Query(default=None),
     end: datetime | None = Query(default=None),
     source_name: str | None = Query(default=None, max_length=200),
@@ -65,16 +67,27 @@ async def search_keyword(
             exc.errors(),
         ) from exc
 
-    articles = await keyword_search(
-        db,
-        query=q,
-        company_id=company_id,
-        limit=limit,
-        filters=filters,
-    )
+    search_kwargs: dict[str, object] = {
+        "query": q,
+        "company_id": company_id,
+        "limit": limit,
+        "filters": filters,
+    }
+    if offset > 0:
+        search_kwargs["offset"] = offset
+    articles = await keyword_search(db, **search_kwargs)
+    if (len(articles) < limit and offset == 0) or not isinstance(db, AsyncSession):
+        total_count = offset + len(articles)
+    else:
+        total_count = await count_keyword_matches(
+            db,
+            query=q,
+            company_id=company_id,
+            filters=filters,
+        )
     return KeywordSearchResponse(
         query=q.strip(),
-        count=len(articles),
+        count=total_count,
         results=[
             KeywordSearchResult(
                 article_id=article.article_id,

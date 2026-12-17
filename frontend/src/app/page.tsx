@@ -11,11 +11,19 @@ import {
 
 export default async function Home() {
   const end = new Date();
-  const start = new Date();
-  start.setDate(start.getDate() - 7); // Last 7 days
+  const start = new Date(
+    end.getFullYear(),
+    end.getMonth(),
+    end.getDate() - 6,
+    0,
+    0,
+    0,
+    0,
+  );
 
   const endStr = end.toISOString();
   const startStr = start.toISOString();
+  const serverTz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 
   const company = await getActiveCompany();
   const companyId = company.id;
@@ -26,7 +34,7 @@ export default async function Home() {
     businessImpact,
   ] = await Promise.all([
     getDashboardOverview(companyId),
-    getArticleTrend(startStr, endStr, "day", companyId),
+    getArticleTrend(startStr, endStr, "day", companyId, serverTz),
     getSentimentTrend(startStr, endStr, companyId),
     getBusinessImpact(startStr, endStr, companyId),
   ]);

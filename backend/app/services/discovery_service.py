@@ -1,7 +1,8 @@
 from dataclasses import dataclass
 from datetime import datetime
+import re
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.article import Article
@@ -34,12 +35,154 @@ class KeywordSearchItem:
     event_cluster_id: int | None = None
 
 
+def _build_keyword_match_clause(normalized: str):
+    """Match quoted phrases literally or require all whitespace-separated terms."""
+    if len(normalized) >= 2 and normalized.startswith('"') and normalized.endswith('"'):
+        phrase = normalized[1:-1].strip()
+        if phrase:
+            pattern = f"%{phrase}%"
+            return or_(
+                Article.title.ilike(pattern),
+                Article.description.ilike(pattern),
+                Article.cleaned_content.ilike(pattern),
+            )
+
+    terms = [term for term in re.split(r"\s+", normalized) if term]
+    if len(terms) <= 1:
+        pattern = f"%{normalized}%"
+        return or_(
+            Article.title.ilike(pattern),
+            Article.description.ilike(pattern),
+            Article.cleaned_content.ilike(pattern),
+        )
+
+    return and_(
+        *[
+            or_(
+                Article.title.ilike(f"%{term}%"),
+                Article.description.ilike(f"%{term}%"),
+                Article.cleaned_content.ilike(f"%{term}%"),
+            )
+            for term in terms
+        ]
+    )
+
+
+def _apply_keyword_filters(
+    stmt,
+    *,
+    query: str,
+    company_id: int,
+    filters: SearchFilters,
+):
+    normalized = query.strip()
+    stmt = (
+        stmt.outerjoin(
+            ArticleTriage,
+            (ArticleTriage.article_id == Article.id)
+            & (ArticleTriage.company_id == company_id),
+        )
+        .where(
+            or_(
+                Article.company_id == company_id,
+                ArticleTriage.company_id == company_id,
+            ),
+            _build_keyword_match_clause(normalized),
+        )
+    )
+
+    if filters.start is not None:
+        stmt = stmt.where(Article.published_at >= filters.start)
+
+    if filters.end is not None:
+        stmt = stmt.where(Article.published_at <= filters.end)
+
+    if filters.source_name is not None:
+        stmt = stmt.where(
+            func.lower(Article.source_name) == filters.source_name.lower()
+        )
+
+    if filters.publisher_country_code is not None:
+        if filters.publisher_country_code.lower() == "unknown":
+            stmt = stmt.where(Article.publisher_country_method == "unknown")
+        else:
+            stmt = stmt.where(
+                Article.publisher_country_code
+                == filters.publisher_country_code.upper()
+            )
+
+    if filters.event_type is not None:
+        stmt = stmt.where(
+            func.lower(ArticleTriage.event_type) == filters.event_type.lower()
+        )
+
+    if filters.sentiment is not None:
+        stmt = stmt.join(
+            ArticleSentiment,
+            (ArticleSentiment.article_id == Article.id)
+            & (ArticleSentiment.company_id == company_id),
+        ).where(
+            func.lower(ArticleSentiment.label) == filters.sentiment.lower()
+        )
+
+    if filters.risk_level is not None:
+        stmt = stmt.join(
+            RiskAssessment,
+            (RiskAssessment.article_id == Article.id)
+            & (RiskAssessment.company_id == company_id),
+        ).where(
+            func.lower(RiskAssessment.risk_level) == filters.risk_level.lower()
+        )
+
+    if filters.business_impact is not None:
+        stmt = stmt.join(
+            ArticleBusinessImpact,
+            (ArticleBusinessImpact.article_id == Article.id)
+            & (ArticleBusinessImpact.company_id == company_id),
+        ).where(
+            func.lower(ArticleBusinessImpact.primary_category)
+            == filters.business_impact.lower()
+        )
+
+    if filters.event_cluster_id is not None:
+        stmt = stmt.join(
+            EventClusterMembership,
+            (EventClusterMembership.article_id == Article.id)
+            & (EventClusterMembership.company_id == company_id),
+        ).where(
+            EventClusterMembership.cluster_id == filters.event_cluster_id
+        )
+
+    return stmt
+
+
+async def count_keyword_matches(
+    db: AsyncSession,
+    *,
+    query: str,
+    company_id: int,
+    filters: SearchFilters | None = None,
+) -> int:
+    normalized = query.strip()
+    if not normalized:
+        raise ValueError("query must not be empty")
+
+    stmt = _apply_keyword_filters(
+        select(func.count(func.distinct(Article.id))).select_from(Article),
+        query=normalized,
+        company_id=company_id,
+        filters=filters or SearchFilters(),
+    )
+    return int((await db.scalar(stmt)) or 0)
+
+
 async def keyword_search(
     db: AsyncSession,
     *,
     query: str,
     company_id: int,
     limit: int | None = 50,
+    offset: int = 0,
     filters: SearchFilters | None = None,
 ) -> list[KeywordSearchItem]:
     normalized = query.strip()
@@ -47,138 +190,28 @@ async def keyword_search(
     if not normalized:
         raise ValueError("query must not be empty")
 
-    pattern = f"%{normalized}%"
     filters = filters or SearchFilters()
-
-    stmt = (
-        select(Article)
-        .join(
-            ArticleTriage,
-            ArticleTriage.article_id == Article.id,
-        )
-        .where(
-            ArticleTriage.company_id == company_id,
-            or_(
-                Article.title.ilike(pattern),
-                Article.description.ilike(pattern),
-                Article.cleaned_content.ilike(pattern),
-            ),
-        )
+    stmt = _apply_keyword_filters(
+        select(Article),
+        query=normalized,
+        company_id=company_id,
+        filters=filters,
     )
-
-    if filters.start is not None:
-        stmt = stmt.where(
-            Article.published_at >= filters.start
-        )
-
-    if filters.end is not None:
-        stmt = stmt.where(
-            Article.published_at <= filters.end
-        )
-
-    if filters.source_name is not None:
-        stmt = stmt.where(
-            func.lower(Article.source_name)
-            == filters.source_name.lower()
-        )
-        
-    if filters.publisher_country_code is not None:
-        if filters.publisher_country_code.lower() == "unknown":
-            stmt = stmt.where(Article.publisher_country_method == "unknown")
-        else:
-            stmt = stmt.where(Article.publisher_country_code == filters.publisher_country_code.upper())
-
-    if filters.event_type is not None:
-        stmt = stmt.where(
-            func.lower(ArticleTriage.event_type)
-            == filters.event_type.lower()
-        )
-
-    if filters.sentiment is not None:
-        stmt = stmt.join(
-            ArticleSentiment,
-            (
-                (ArticleSentiment.article_id == Article.id)
-                & (
-                    ArticleSentiment.company_id
-                    == company_id
-                )
-            ),
-        ).where(
-            func.lower(ArticleSentiment.label)
-            == filters.sentiment.lower()
-        )
-
-    if filters.risk_level is not None:
-        stmt = stmt.join(
-            RiskAssessment,
-            (
-                (RiskAssessment.article_id == Article.id)
-                & (
-                    RiskAssessment.company_id
-                    == company_id
-                )
-            ),
-        ).where(
-            func.lower(RiskAssessment.risk_level)
-            == filters.risk_level.lower()
-        )
-
-    if filters.business_impact is not None:
-        stmt = stmt.join(
-            ArticleBusinessImpact,
-            (
-                (
-                    ArticleBusinessImpact.article_id
-                    == Article.id
-                )
-                & (
-                    ArticleBusinessImpact.company_id
-                    == company_id
-                )
-            ),
-        ).where(
-            func.lower(
-                ArticleBusinessImpact.primary_category
-            )
-            == filters.business_impact.lower()
-        )
-
-    if filters.event_cluster_id is not None:
-        stmt = stmt.join(
-            EventClusterMembership,
-            (
-                (
-                    EventClusterMembership.article_id
-                    == Article.id
-                )
-                & (
-                    EventClusterMembership.company_id
-                    == company_id
-                )
-            ),
-        ).where(
-            EventClusterMembership.cluster_id
-            == filters.event_cluster_id
-        )
 
     stmt = stmt.order_by(
         Article.published_at.desc().nullslast(),
         Article.id.desc(),
     )
+    if offset > 0:
+        stmt = stmt.offset(offset)
     if limit is not None:
         stmt = stmt.limit(limit)
 
-    articles = list(
-        (await db.execute(stmt)).scalars().all()
-    )
+    articles = list((await db.execute(stmt)).scalars().all())
 
     enrichments = await get_search_result_enrichments(
         db,
-        article_ids=[
-            article.id
-            for article in articles
-        ],
+        article_ids=[article.id for article in articles],
         company_id=company_id,
     )
 

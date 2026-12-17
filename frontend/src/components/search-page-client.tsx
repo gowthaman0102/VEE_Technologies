@@ -35,12 +35,41 @@ import {
   searchKeyword,
   searchSemantic,
 } from "@/lib/api";
-import { resolveTimeRange } from "@/lib/time-range";
 import { focusRing, inputClasses, primaryButton } from "@/components/ui/button-styles";
 import { PageAmbient } from "@/components/page-ambient";
 import { CosmicPageHero } from "@/components/cosmic-page-hero";
 
 type SearchMode = "keyword" | "semantic";
+
+const KEYWORD_PAGE_SIZE = 200;
+const SEMANTIC_PAGE_SIZE = 100;
+const DEFAULT_SEMANTIC_MIN_SIMILARITY = 0.3;
+
+function mergeUniqueResults(existing: SearchResult[], incoming: SearchResult[]): SearchResult[] {
+  const seen = new Set(existing.map((item) => item.article_id));
+  const merged = [...existing];
+  for (const item of incoming) {
+    if (!seen.has(item.article_id)) {
+      seen.add(item.article_id);
+      merged.push(item);
+    }
+  }
+  return merged;
+}
+
+async function fetchSearchPage(
+  companyId: number,
+  query: string,
+  mode: SearchMode,
+  filters: SearchFilters,
+  limit: number,
+  minimumSimilarity?: number,
+  offset = 0,
+) {
+  return mode === "keyword"
+    ? searchKeyword(companyId, query, filters, limit, offset)
+    : searchSemantic(companyId, query, filters, limit, minimumSimilarity, offset);
+}
 
 export function SearchPageClient() {
   const [query, setQuery] = useState("");
@@ -73,6 +102,7 @@ export function SearchPageClient() {
 
   const [pendingMode, setPendingMode] = useState<SearchMode | null>(null);
   const loading = pendingMode !== null;
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
   const [resultsOpen, setResultsOpen] = useState(false);
 
@@ -80,17 +110,32 @@ export function SearchPageClient() {
     if (!companyId || !resultQuery) return;
     const request = searchRequest.current;
     try {
-      const data = resultMode === "keyword"
-        ? await searchKeyword(companyId, resultQuery, resultFilters, 50)
-        : await searchSemantic(companyId, resultQuery, resultFilters, 50, resultMinimumSimilarity);
-      if (request !== searchRequest.current) return;
-      setResults(data.results);
-      setResultCount(data.count);
+      const pageSize = resultMode === "keyword" ? KEYWORD_PAGE_SIZE : SEMANTIC_PAGE_SIZE;
+      const pagesLoaded = Math.max(1, Math.ceil(results.length / pageSize));
+      const collected: SearchResult[] = [];
+      let total = 0;
+      for (let pageIndex = 0; pageIndex < pagesLoaded; pageIndex += 1) {
+        const data = await fetchSearchPage(
+          companyId,
+          resultQuery,
+          resultMode,
+          resultFilters,
+          pageSize,
+          resultMinimumSimilarity,
+          pageIndex * pageSize,
+        );
+        if (request !== searchRequest.current) return;
+        total = data.count;
+        collected.push(...data.results);
+        if (data.results.length < pageSize) break;
+      }
+      setResults(mergeUniqueResults([], collected));
+      setResultCount(total);
       setError(previous => previous === "Search refresh failed. Showing previous results." ? "" : previous);
     } catch {
       if (request === searchRequest.current) setError("Search refresh failed. Showing previous results.");
     }
-  }, { enabled: resultsOpen && !loading && !comparing && !!resultQuery });
+  }, { enabled: resultsOpen && !loading && !loadingMore && !comparing && !!resultQuery, intervalMs: 15_000 });
 
   useEffect(() => {
     let cancelled = false;
@@ -156,12 +201,9 @@ export function SearchPageClient() {
   }, [companyId]);
 
   function buildFilters(): SearchFilters {
-    const timeRange = resolveTimeRange("7d");
-
-    const filters: SearchFilters = {
-      start: advancedFilters.start ?? timeRange.start,
-      end: advancedFilters.end ?? timeRange.end,
-    };
+    const filters: SearchFilters = {};
+    if (advancedFilters.start) filters.start = advancedFilters.start;
+    if (advancedFilters.end) filters.end = advancedFilters.end;
 
     if ((advancedFilters.source_name ?? sourceName).trim()) {
       filters.source_name = (advancedFilters.source_name ?? sourceName).trim();
@@ -252,39 +294,33 @@ export function SearchPageClient() {
     try {
       let resolvedMinimumSimilarity: number | undefined;
 
-      if (
-        searchMode === "semantic"
-        && minimumSimilarity.trim()
-      ) {
-        resolvedMinimumSimilarity = Number(
-          minimumSimilarity,
-        );
-
-        if (
-          !Number.isFinite(resolvedMinimumSimilarity)
-          || resolvedMinimumSimilarity < -1
-          || resolvedMinimumSimilarity > 1
-        ) {
-          throw new Error(
-            "Minimum similarity must be between -1 and 1.",
-          );
+      if (searchMode === "semantic") {
+        if (minimumSimilarity.trim()) {
+          resolvedMinimumSimilarity = Number(minimumSimilarity);
+          if (
+            !Number.isFinite(resolvedMinimumSimilarity)
+            || resolvedMinimumSimilarity < -1
+            || resolvedMinimumSimilarity > 1
+          ) {
+            throw new Error(
+              "Minimum similarity must be between -1 and 1.",
+            );
+          }
+        } else {
+          resolvedMinimumSimilarity = DEFAULT_SEMANTIC_MIN_SIMILARITY;
         }
       }
 
-      const data = searchMode === "keyword"
-        ? await searchKeyword(
-            companyId,
+      const pageSize = searchMode === "keyword" ? KEYWORD_PAGE_SIZE : SEMANTIC_PAGE_SIZE;
+      const data = await fetchSearchPage(
+        companyId,
         searchQuery.trim(),
-            filters,
-            50,
-          )
-        : await searchSemantic(
-            companyId,
-            searchQuery.trim(),
-            filters,
-            50,
-            resolvedMinimumSimilarity,
-          );
+        searchMode,
+        filters,
+        pageSize,
+        resolvedMinimumSimilarity,
+        0,
+      );
 
       if (request !== searchRequest.current) return;
       setArrival(data.results.length ? request : 0);
@@ -356,8 +392,8 @@ export function SearchPageClient() {
     setError("");
     try {
       const [keyword, semantic] = await Promise.all([
-        searchKeyword(companyId, query.trim(), filters, 50),
-        searchSemantic(companyId, query.trim(), filters, 50),
+        searchKeyword(companyId, query.trim(), filters, KEYWORD_PAGE_SIZE),
+        searchSemantic(companyId, query.trim(), filters, SEMANTIC_PAGE_SIZE, DEFAULT_SEMANTIC_MIN_SIMILARITY),
       ]);
       setComparison({ keyword: keyword.results, semantic: semantic.results });
       saveHistoryEntries((["keyword", "semantic"] as SearchMode[]).map((searchMode) => ({
@@ -384,6 +420,72 @@ export function SearchPageClient() {
     "antitrust",
     "leadership",
   ];
+
+  async function loadMoreResults() {
+    if (companyId === null || !resultQuery || loadingMore) return;
+    const request = searchRequest.current;
+    const pageSize = resultMode === "keyword" ? KEYWORD_PAGE_SIZE : SEMANTIC_PAGE_SIZE;
+    setLoadingMore(true);
+    try {
+      const data = await fetchSearchPage(
+        companyId,
+        resultQuery,
+        resultMode,
+        resultFilters,
+        pageSize,
+        resultMinimumSimilarity,
+        results.length,
+      );
+      if (request !== searchRequest.current) return;
+      setResults((previous) => mergeUniqueResults(previous, data.results));
+      setResultCount(data.count);
+    } catch (cause) {
+      if (request === searchRequest.current) {
+        setError(cause instanceof Error ? cause.message : "Failed to load more results.");
+      }
+    } finally {
+      if (request === searchRequest.current) setLoadingMore(false);
+    }
+  }
+
+  async function loadAllResults(): Promise<SearchResult[]> {
+    if (companyId === null || !resultQuery) return results;
+    const request = searchRequest.current;
+    const pageSize = resultMode === "keyword" ? KEYWORD_PAGE_SIZE : SEMANTIC_PAGE_SIZE;
+    setLoadingMore(true);
+    let current = results;
+    let total = resultCount;
+    try {
+      while (current.length < total) {
+        const data = await fetchSearchPage(
+          companyId,
+          resultQuery,
+          resultMode,
+          resultFilters,
+          pageSize,
+          resultMinimumSimilarity,
+          current.length,
+        );
+        if (request !== searchRequest.current) return current;
+        total = data.count;
+        if (!data.results.length) break;
+        const next = mergeUniqueResults(current, data.results);
+        if (next.length === current.length) break;
+        current = next;
+        setResults(current);
+        setResultCount(total);
+        if (data.results.length < pageSize) break;
+      }
+      return current;
+    } catch (cause) {
+      if (request === searchRequest.current) {
+        setError(cause instanceof Error ? cause.message : "Failed to load all results.");
+      }
+      return current;
+    } finally {
+      if (request === searchRequest.current) setLoadingMore(false);
+    }
+  }
 
   return (
     <main className="search-page relative min-h-[calc(100vh-74px)] overflow-hidden bg-canvas px-5 pt-8 pb-6 sm:px-6 lg:px-8 lg:pb-7">
@@ -488,6 +590,10 @@ export function SearchPageClient() {
           sentiment={sentiment}
           riskLevel={riskLevel}
           publisherCountry={publisherCountry}
+          loadingMore={loadingMore}
+          onLoadMore={() => void loadMoreResults()}
+          onLoadAll={() => void loadAllResults()}
+          onResolveAllResults={loadAllResults}
           onSentimentChange={setSentiment}
           onRiskLevelChange={setRiskLevel}
           onPublisherCountryChange={setPublisherCountry}
@@ -509,6 +615,10 @@ function SearchResultsModal({
   minimumSimilarity,
   sentiment,
   riskLevel,
+  loadingMore,
+  onLoadMore,
+  onLoadAll,
+  onResolveAllResults,
   onSentimentChange,
   onRiskLevelChange,
   publisherCountry,
@@ -526,6 +636,10 @@ function SearchResultsModal({
   sentiment: string;
   riskLevel: string;
   publisherCountry: string;
+  loadingMore: boolean;
+  onLoadMore: () => void;
+  onLoadAll: () => void;
+  onResolveAllResults: () => Promise<SearchResult[]>;
   onSentimentChange: (v: string) => void;
   onRiskLevelChange: (v: string) => void;
   onPublisherCountryChange: (v: string) => void;
@@ -566,7 +680,14 @@ function SearchResultsModal({
       if (publisherCountry.trim()) reportFilters.publisher_country_code = publisherCountry.trim();
       else delete reportFilters.publisher_country_code;
 
-      const orderedArticleIds = filtered.map((r) => r.article_id);
+      const allResults = totalCount > results.length ? await onResolveAllResults() : results;
+      const filteredForReport = allResults.filter((r) => {
+        const sentimentMatch = !sentiment.trim() || (r.sentiment ?? "").toLowerCase().includes(sentiment.trim().toLowerCase());
+        const riskMatch = !riskLevel.trim() || (r.risk_level ?? "").toLowerCase().includes(riskLevel.trim().toLowerCase());
+        const countryMatch = !publisherCountry.trim() || (r.publisher_country_code ?? "").toLowerCase() === publisherCountry.trim().toLowerCase();
+        return sentimentMatch && riskMatch && countryMatch;
+      });
+      const orderedArticleIds = filteredForReport.map((r) => r.article_id);
 
       await generateReport({
         company_id: companyId,
@@ -578,8 +699,8 @@ function SearchResultsModal({
           mode: mode,
           filters: reportFilters,
           minimum_similarity: minimumSimilarity,
-          displayed_result_count: filtered.length,
-          article_count: filtered.length,
+          displayed_result_count: filteredForReport.length,
+          article_count: filteredForReport.length,
           snapshot_at: new Date().toISOString()
         }
       });
@@ -608,12 +729,16 @@ function SearchResultsModal({
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-primary">Search Results</p>
             <h2 id="search-results-title" className="mt-1 text-xl font-bold text-text">
-              {filtered.length > 0
-                ? `${filtered.length} result${filtered.length === 1 ? "" : "s"} found`
-                : "No articles found"}
+              {hasActiveFilters
+                ? (filtered.length > 0
+                    ? `${filtered.length} result${filtered.length === 1 ? "" : "s"} found`
+                    : "No articles found")
+                : (totalCount > 0
+                    ? `${totalCount} result${totalCount === 1 ? "" : "s"} found`
+                    : "No articles found")}
             </h2>
-            {filtered.length > 0 && totalCount > filtered.length && (
-              <p className="mt-1 text-xs text-muted">Showing first {filtered.length} of {totalCount} total matches · Generated report will include all {totalCount}.</p>
+            {!hasActiveFilters && filtered.length > 0 && totalCount > filtered.length && (
+              <p className="mt-1 text-xs text-muted">Showing first {filtered.length} of {totalCount} total matches · Use Load more/Load all below or Generate report for all {totalCount}.</p>
             )}
             {filtered.length === 0 && <p className="mt-1 text-sm text-muted">No articles matched &quot;{query.trim()}&quot;.</p>}
           </div>
@@ -721,10 +846,13 @@ function SearchResultsModal({
           <SearchResultsList
             arrival={arrival}
             results={filtered}
-            totalCount={totalCount}
+            totalCount={hasActiveFilters ? filtered.length : totalCount}
             companyId={companyId}
             mode={mode}
             query={query.trim()}
+            loadingMore={loadingMore}
+            onLoadMore={!hasActiveFilters ? onLoadMore : undefined}
+            onLoadAll={!hasActiveFilters ? onLoadAll : undefined}
             embedded
           />
         </div>

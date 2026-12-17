@@ -49,3 +49,16 @@ class ArticleResponse(ArticleCreate):
 
     # Intelligence enrichments — populated when a company context is available
     sentiment: str | None = None
+    risk_level: str | None = None
+    risk_score: float | None = None
+    business_impact: str | None = None
+    event_type: str | None = None
+    executive_summary: str | None = None
+    summary: str | None = None
+    why_it_matters: str | None = None
+    recommended_action: str | None = None
+    urgency: str | None = None
+    escalation_action: str | None = None
+    monitoring_topic: str | None = None
+    confidence: float | None = None
+    competitor_mentions: list[str] = Field(default_factory=list)

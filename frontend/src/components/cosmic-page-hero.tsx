@@ -43,11 +43,13 @@ export function CosmicPageHero({ variant, eyebrow, title, description, action, s
             <p className="cosmic-page-hero-description">{description}</p>
           </div>
         </div>
-        <div className="cosmic-page-hero-controls">
-          {rangeControl && <div className="cosmic-page-hero-range">{rangeControl}</div>}
-          {status && <div className="cosmic-page-hero-status">{status}</div>}
-          {action && <div className="cosmic-page-hero-action">{action}</div>}
-        </div>
+        {(rangeControl || status || action) && (
+          <div className="cosmic-page-hero-controls">
+            {rangeControl && <div className="cosmic-page-hero-range">{rangeControl}</div>}
+            {status && <div className="cosmic-page-hero-status">{status}</div>}
+            {action && <div className="cosmic-page-hero-action">{action}</div>}
+          </div>
+        )}
       </div>
     </header>
   );
