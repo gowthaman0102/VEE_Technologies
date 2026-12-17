@@ -979,7 +979,7 @@ async def get_dashboard_risk_analytics_drilldown(
 # Key: lowercase company name  →  (city, country, lat, lng)
 # ---------------------------------------------------------------------------
 _KNOWN_HQ: dict[str, tuple[str, str, float, float]] = {
-    "openai": ("San Francisco", "United States", 37.7749, -122.4194),
+    "openai": ("San Francisco", "United States", 37.7689, -122.3910),
 }
 
 # Additional offices per company (name → list of (label, city, country, lat, lng, type))

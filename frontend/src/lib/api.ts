@@ -232,6 +232,43 @@ export async function getAnalyticsOverview(
   return response.json();
 }
 
+const MAX_BACKEND_PAGE_SIZE = 100;
+
+async function fetchChunkedPage<T extends { total: number; items: DashboardArticleItem[] }>(
+  page: number,
+  pageSize: number,
+  fetchPage: (chunkPage: number, chunkSize: number) => Promise<T>,
+): Promise<T> {
+  if (pageSize <= MAX_BACKEND_PAGE_SIZE) {
+    return fetchPage(page, pageSize);
+  }
+  const startIdx = (page - 1) * pageSize;
+  const endIdx = page * pageSize;
+  const firstChunkPage = Math.floor(startIdx / MAX_BACKEND_PAGE_SIZE) + 1;
+  const firstRes = await fetchPage(firstChunkPage, MAX_BACKEND_PAGE_SIZE);
+  const effectiveEndIdx = Math.min(endIdx, firstRes.total);
+  const lastChunkPage =
+    effectiveEndIdx <= firstChunkPage * MAX_BACKEND_PAGE_SIZE
+      ? firstChunkPage
+      : Math.floor((effectiveEndIdx - 1) / MAX_BACKEND_PAGE_SIZE) + 1;
+
+  let combinedItems = firstRes.items;
+  if (lastChunkPage > firstChunkPage) {
+    const rest = await Promise.all(
+      Array.from({ length: lastChunkPage - firstChunkPage }, (_, offset) =>
+        fetchPage(firstChunkPage + offset + 1, MAX_BACKEND_PAGE_SIZE),
+      ),
+    );
+    combinedItems = [...combinedItems, ...rest.flatMap((res) => res.items)];
+  }
+
+  const chunkBaseIdx = (firstChunkPage - 1) * MAX_BACKEND_PAGE_SIZE;
+  return {
+    ...firstRes,
+    items: combinedItems.slice(startIdx - chunkBaseIdx, endIdx - chunkBaseIdx),
+  };
+}
+
 export async function getBusinessImpactArticles(args: {
   company_id: number;
   category: string;
@@ -240,22 +277,26 @@ export async function getBusinessImpactArticles(args: {
   page?: number;
   page_size?: number;
 }): Promise<{ total: number; items: DashboardArticleItem[] }> {
-  const params = new URLSearchParams({
-    company_id: String(args.company_id),
-    category: args.category,
-    start: args.start,
-    end: args.end,
-    page: String(args.page ?? 1),
-    page_size: String(args.page_size ?? 50),
+  const page = Math.max(1, args.page ?? 1);
+  const pageSize = Math.max(1, args.page_size ?? 50);
+  return fetchChunkedPage(page, pageSize, async (chunkPage, chunkSize) => {
+    const params = new URLSearchParams({
+      company_id: String(args.company_id),
+      category: args.category,
+      start: args.start,
+      end: args.end,
+      page: String(chunkPage),
+      page_size: String(chunkSize),
+    });
+    const response = await apiFetch(
+      `${API_BASE_URL}/analytics/business-impact/articles?${params}`,
+      { cache: "no-store" },
+    );
+    if (!response.ok) {
+      throw new Error(`Business impact articles API failed with status ${response.status}`);
+    }
+    return response.json();
   });
-  const response = await apiFetch(
-    `${API_BASE_URL}/analytics/business-impact/articles?${params}`,
-    { cache: "no-store" },
-  );
-  if (!response.ok) {
-    throw new Error(`Business impact articles API failed with status ${response.status}`);
-  }
-  return response.json();
 }
 
 export type EventAnalyticsResponse = {
@@ -411,11 +452,18 @@ export async function getArticleTrend(
   end: string,
   bucket: "hour" | "day" | "week" | "month" = "hour",
   companyId?: number,
+  tz?: string,
 ): Promise<ArticleTrendPoint[]> {
+  const resolvedTz =
+    tz ??
+    (typeof Intl !== "undefined"
+      ? Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"
+      : "UTC");
   const params = new URLSearchParams({
     start,
     end,
     bucket,
+    tz: resolvedTz,
   });
   if (companyId) params.set("company_id", String(companyId));
 
@@ -563,20 +611,36 @@ export async function getRiskDrilldown(
   metric: string,
   value?: string,
   page: number = 1,
-  search?: string
+  search?: string,
+  pageSize: number = 20,
 ): Promise<RiskDrilldownResponse> {
-  const params = new URLSearchParams({ metric, page: String(page) });
-  if (value) params.append("value", value);
-  if (search) params.append("search", search);
+  const safePage = Math.max(1, page);
+  const safeSize = Math.max(1, pageSize);
+  const companyParam = await activeCompanyQuery("&");
+  const result = await fetchChunkedPage(safePage, safeSize, async (chunkPage, chunkSize) => {
+    const params = new URLSearchParams({
+      metric,
+      page: String(chunkPage),
+      page_size: String(chunkSize),
+    });
+    if (value) params.append("value", value);
+    if (search) params.append("search", search);
 
-  const response = await apiFetch(
-    `${API_BASE_URL}/dashboard/risk-analytics/drilldown?${params}${await activeCompanyQuery("&")}`,
-    { cache: "no-store" }
-  );
-  if (!response.ok) {
-    throw new Error("Failed to load drilldown data");
-  }
-  return response.json();
+    const response = await apiFetch(
+      `${API_BASE_URL}/dashboard/risk-analytics/drilldown?${params}${companyParam}`,
+      { cache: "no-store" },
+    );
+    if (!response.ok) {
+      throw new Error("Failed to load drilldown data");
+    }
+    return response.json();
+  });
+
+  return {
+    ...result,
+    page: safePage,
+    page_size: safeSize,
+  };
 }
 
 export type DashboardMonitoringTopic = {
@@ -982,8 +1046,8 @@ export async function getReportSummary(args: {
   return response.json();
 }
 
-export async function getReportHistory(companyId: number): Promise<{ count: number; items: ReportBatchHistoryItem[] }> {
-  const response = await apiFetch(`${API_BASE_URL}/reports/history?company_id=${companyId}`, { cache: "no-store" });
+export async function getReportHistory(companyId: number, limit = 200): Promise<{ count: number; items: ReportBatchHistoryItem[] }> {
+  const response = await apiFetch(`${API_BASE_URL}/reports/history?company_id=${companyId}&limit=${limit}`, { cache: "no-store" });
   if (!response.ok) throw new Error(`Report history API failed with status ${response.status}`);
   return response.json();
 }
@@ -1248,13 +1312,17 @@ export async function searchKeyword(
   companyId: number,
   query: string,
   filters: SearchFilters = {},
-  limit = 50,
+  limit = 200,
+  offset = 0,
 ): Promise<KeywordSearchResponse> {
   const params = new URLSearchParams({
     company_id: String(companyId),
     q: query,
     limit: String(limit),
   });
+  if (offset > 0) {
+    params.set("offset", String(offset));
+  }
 
   appendSearchFilters(params, filters);
 
@@ -1278,8 +1346,9 @@ export async function searchSemantic(
   companyId: number,
   query: string,
   filters: SearchFilters = {},
-  limit = 50,
+  limit = 100,
   minimumSimilarity?: number,
+  offset = 0,
 ): Promise<SemanticSearchResponse> {
   const params = new URLSearchParams({
     company_id: String(companyId),
@@ -1290,11 +1359,15 @@ export async function searchSemantic(
   const body: {
     query: string;
     limit: number;
+    offset?: number;
     minimum_similarity?: number;
   } = {
     query,
     limit,
   };
+  if (offset > 0) {
+    body.offset = offset;
+  }
 
   if (minimumSimilarity !== undefined) {
     body.minimum_similarity = minimumSimilarity;
@@ -1351,11 +1424,14 @@ export type ArticleDetail = {
   business_impact?: string | null;
   event_type?: string | null;
   executive_summary?: string | null;
+  summary?: string | null;
+  why_it_matters?: string | null;
   recommended_action?: string | null;
   urgency?: string | null;
   escalation_action?: string | null;
   monitoring_topic?: string | null;
   confidence?: number | null;
+  competitor_mentions?: string[];
 };
 
 export async function getArticleDetail(articleId: number): Promise<ArticleDetail> {

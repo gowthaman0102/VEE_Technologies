@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import { X, Search, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import { X, Search, Loader2 } from "lucide-react";
 
 import { DashboardArticleItem, getRiskDrilldown } from "@/lib/api";
 import { useDialogFocus } from "./use-dialog-focus";
 import { ArticleRow } from "@/components/article-row";
 import { EmptyState } from "@/components/ui/empty-state";
+import { PaginationFooter } from "@/components/ui/pagination-footer";
 
 type RiskDrilldownModalProps = {
   isOpen: boolean;
@@ -30,15 +31,15 @@ export function RiskDrilldownModal({
   const [error, setError] = useState<string | null>(null);
   
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [retryTick, setRetryTick] = useState(0);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   
   const searchTimeout = useRef<NodeJS.Timeout>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
-  const PAGE_SIZE = 20;
   const [totalCount, setTotalCount] = useState(targetTotal);
-  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
   useEffect(() => {
     if (searchTimeout.current) clearTimeout(searchTimeout.current);
@@ -60,7 +61,7 @@ export function RiskDrilldownModal({
       setLoading(true);
       setError(null);
       try {
-        const response = await getRiskDrilldown(metric, value, page, debouncedSearch);
+        const response = await getRiskDrilldown(metric, value, page, debouncedSearch, pageSize);
         if (isMounted) {
           setArticles(response.items);
           setTotalCount(response.total);
@@ -77,7 +78,7 @@ export function RiskDrilldownModal({
     fetchDrilldown();
 
     return () => { isMounted = false; };
-  }, [isOpen, metric, value, page, debouncedSearch, retryTick]);
+  }, [isOpen, metric, value, page, pageSize, debouncedSearch, retryTick]);
 
   // Handle Escape and outside click
   useEffect(() => {
@@ -140,7 +141,7 @@ export function RiskDrilldownModal({
           </div>
         </header>
 
-        <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">
+        <div ref={listRef} className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">
           {error ? (
             <div className="flex h-full flex-col items-center justify-center">
               <EmptyState title="Unable to load matching articles." description={error} />
@@ -166,29 +167,26 @@ export function RiskDrilldownModal({
           )}
         </div>
 
-        {totalCount > PAGE_SIZE && (
-          <footer className="flex items-center justify-between border-t border-border bg-surface-raised px-5 py-3 sm:px-6">
-            <button 
-              type="button"
-              disabled={page === 1}
-              onClick={() => setPage(p => Math.max(1, p - 1))}
-              className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-body transition-colors hover:bg-surface-hover disabled:pointer-events-none disabled:opacity-50"
-            >
-              <ChevronLeft size={16} />
-              Previous
-            </button>
-            <p className="text-sm font-medium text-muted">
-              {page} / {totalPages}
-            </p>
-            <button 
-              type="button"
-              disabled={page === totalPages}
-              onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-              className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-body transition-colors hover:bg-surface-hover disabled:pointer-events-none disabled:opacity-50"
-            >
-              Next
-              <ChevronRight size={16} />
-            </button>
+        {!error && totalCount > 0 && (
+          <footer className="shrink-0">
+            <PaginationFooter
+              totalItems={totalCount}
+              page={page}
+              pageSize={pageSize}
+              onPageChange={(nextPage) => {
+                setPage(nextPage);
+                listRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              onPageSizeChange={(nextSize) => {
+                setPageSize(nextSize);
+                setPage(1);
+                listRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              itemLabel="articles"
+              pageSizeOptions={[10, 20, 50, 100, 200]}
+              maxPageSize={500}
+              disabled={loading}
+            />
           </footer>
         )}
       </section>

@@ -159,3 +159,95 @@ def test_article_limit_too_large():
     )
 
     assert response.status_code == 422
+
+
+def test_get_article_includes_intelligence_enrichments(monkeypatch):
+    from unittest.mock import MagicMock
+
+    article = make_article(article_id=42)
+    article.company_id = 3
+
+    async def fake_load_enrichments(db, *, article_id, company_id):
+        assert article_id == 42
+        assert company_id == 3
+        return {
+            "sentiment": "positive",
+            "risk_level": "medium",
+            "risk_score": 56.0,
+            "business_impact": "product",
+            "event_type": "product_launch",
+            "executive_summary": "Executive brief.",
+            "summary": "Short summary.",
+            "why_it_matters": "Matters to product.",
+            "recommended_action": "Monitor launch.",
+            "urgency": "medium",
+            "escalation_action": "monitor",
+            "monitoring_topic": "Product Launch",
+            "confidence": 0.85,
+            "competitor_mentions": ["Anthropic"],
+        }
+
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    fake_db = MagicMock(spec=AsyncSession)
+    fake_db.scalar = AsyncMock(return_value=article)
+    app.dependency_overrides[articles.get_db] = lambda: fake_db
+    monkeypatch.setattr(articles, "_load_article_enrichments", fake_load_enrichments)
+    try:
+        response = client.get("/api/v1/articles/42?company_id=3")
+    finally:
+        app.dependency_overrides.pop(articles.get_db, None)
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["risk_level"] == "medium"
+    assert data["risk_score"] == 56.0
+    assert data["executive_summary"] == "Executive brief."
+    assert data["why_it_matters"] == "Matters to product."
+    assert data["recommended_action"] == "Monitor launch."
+    assert data["monitoring_topic"] == "Product Launch"
+    assert data["competitor_mentions"] == ["Anthropic"]
+
+
+def test_load_article_enrichments_uses_valid_model_columns():
+    import asyncio
+    from types import SimpleNamespace
+
+    db = AsyncMock()
+    db.scalar = AsyncMock(
+        side_effect=[
+            "positive",
+            SimpleNamespace(
+                event_type="product_launch",
+                urgency="medium",
+                confidence=0.8,
+                summary="Short summary",
+                why_it_matters="Why it matters",
+            ),
+            SimpleNamespace(
+                risk_level="medium",
+                risk_score=56.0,
+                escalation_action="monitor",
+                monitoring_topic="Product Launch",
+            ),
+            SimpleNamespace(
+                executive_summary="Executive brief",
+                recommended_action="Continue monitoring",
+            ),
+            "product",
+            ["Anthropic", "Google"],
+        ]
+    )
+
+    result = asyncio.run(
+        articles._load_article_enrichments(db, article_id=5929, company_id=3)
+    )
+
+    assert result["sentiment"] == "positive"
+    assert result["risk_level"] == "medium"
+    assert result["risk_score"] == 56.0
+    assert result["executive_summary"] == "Executive brief"
+    assert result["why_it_matters"] == "Why it matters"
+    assert result["recommended_action"] == "Continue monitoring"
+    assert result["competitor_mentions"] == ["Anthropic", "Google"]
+    assert db.scalar.await_count == 6

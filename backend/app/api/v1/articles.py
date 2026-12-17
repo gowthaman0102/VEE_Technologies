@@ -4,8 +4,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
 from app.models.article import Article
+from app.models.article_business_impact import ArticleBusinessImpact
+from app.models.article_competitor_mention import ArticleCompetitorMention
 from app.models.article_triage import ArticleTriage
 from app.models.article_sentiment import ArticleSentiment
+from app.models.risk_assessment import RiskAssessment
+from app.models.risk_insight import RiskInsight
 from app.schemas.article import ArticleResponse
 from app.services.active_company_profile_service import (
     get_active_company_profile,
@@ -84,21 +88,15 @@ async def get_article_by_id(
             detail="Article not found",
         )
 
-    # Fetch sentiment for the active company (optional enrichment)
-    sentiment_label: str | None = None
+    # Fetch company-scoped intelligence enrichments when available
+    enrichments: dict[str, object] = {}
 
     if company_id is None:
         profile = await get_active_company_profile(db)
         company_id = profile.company_id if profile else None
 
-    if company_id is not None:
-        row = await db.scalar(
-            select(ArticleSentiment.label).where(
-                ArticleSentiment.article_id == article_id,
-                ArticleSentiment.company_id == company_id,
-            )
-        )
-        sentiment_label = row
+    if company_id is not None and isinstance(db, AsyncSession):
+        enrichments = await _load_article_enrichments(db, article_id=article_id, company_id=company_id)
 
     values = dict(article.__dict__)
     if scoped_request:
@@ -115,5 +113,67 @@ async def get_article_by_id(
             article.url,
             article.canonical_url,
         ),
-        sentiment=sentiment_label,
+        **enrichments,
     )
+
+
+async def _load_article_enrichments(
+    db: AsyncSession,
+    *,
+    article_id: int,
+    company_id: int,
+) -> dict[str, object]:
+    sentiment_label = await db.scalar(
+        select(ArticleSentiment.label).where(
+            ArticleSentiment.article_id == article_id,
+            ArticleSentiment.company_id == company_id,
+        )
+    )
+    triage = await db.scalar(
+        select(ArticleTriage).where(
+            ArticleTriage.article_id == article_id,
+            ArticleTriage.company_id == company_id,
+        )
+    )
+    assessment = await db.scalar(
+        select(RiskAssessment).where(
+            RiskAssessment.article_id == article_id,
+            RiskAssessment.company_id == company_id,
+        )
+    )
+    insight = await db.scalar(
+        select(RiskInsight).where(
+            RiskInsight.article_id == article_id,
+            RiskInsight.company_id == company_id,
+        )
+    )
+    impact = await db.scalar(
+        select(ArticleBusinessImpact.primary_category).where(
+            ArticleBusinessImpact.article_id == article_id,
+            ArticleBusinessImpact.company_id == company_id,
+        )
+    )
+    competitor_row = await db.scalar(
+        select(ArticleCompetitorMention.competitors).where(
+            ArticleCompetitorMention.article_id == article_id,
+            ArticleCompetitorMention.company_id == company_id,
+        )
+    )
+    competitors = list(competitor_row) if isinstance(competitor_row, list) else []
+
+    return {
+        "sentiment": sentiment_label,
+        "risk_level": assessment.risk_level if assessment else None,
+        "risk_score": assessment.risk_score if assessment else None,
+        "business_impact": impact,
+        "event_type": triage.event_type if triage else None,
+        "executive_summary": insight.executive_summary if insight else None,
+        "summary": triage.summary if triage else None,
+        "why_it_matters": triage.why_it_matters if triage else None,
+        "recommended_action": insight.recommended_action if insight else None,
+        "urgency": triage.urgency if triage else None,
+        "escalation_action": assessment.escalation_action if assessment else None,
+        "monitoring_topic": assessment.monitoring_topic if assessment else None,
+        "confidence": triage.confidence if triage else None,
+        "competitor_mentions": competitors,
+    }

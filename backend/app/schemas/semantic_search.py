@@ -15,6 +15,11 @@ class SemanticSearchRequest(BaseModel):
         le=100,
     )
 
+    offset: int = Field(
+        default=0,
+        ge=0,
+    )
+
     minimum_similarity: float | None = Field(
         default=None,
         ge=-1.0,

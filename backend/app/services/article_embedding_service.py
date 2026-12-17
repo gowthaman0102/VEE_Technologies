@@ -1,6 +1,9 @@
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from html import unescape
+import re
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.embeddings import EmbeddingProvider
@@ -123,3 +126,74 @@ async def embed_article_by_id(
         article,
         provider=provider,
     )
+
+
+def build_search_embedding_text(article: Article) -> str:
+    """Build immediate embedding text from full content or title/description."""
+    cleaned = (article.cleaned_content or "").strip()
+    if cleaned:
+        return cleaned
+
+    parts: list[str] = []
+    if article.title and article.title.strip():
+        parts.append(article.title.strip())
+    if article.description and article.description.strip():
+        plain_desc = unescape(re.sub(r"<[^>]*>", " ", article.description)).strip()
+        plain_desc = re.sub(r"\s+", " ", plain_desc)
+        if plain_desc and plain_desc.lower() not in (article.title or "").lower():
+            parts.append(plain_desc)
+    if article.source_name and article.source_name.strip():
+        parts.append(article.source_name.strip())
+    return "\n\n".join(parts).strip()
+
+
+async def ensure_articles_embedded(
+    db: AsyncSession,
+    article_ids: list[int],
+    *,
+    provider: EmbeddingProvider | None = None,
+) -> int:
+    """Ensure newly ingested or pending articles are immediately semantically searchable."""
+    if not article_ids:
+        return 0
+
+    rows = list(
+        (
+            await db.scalars(
+                select(Article).where(
+                    Article.id.in_(article_ids),
+                    (Article.embedding.is_(None)) | (Article.embedding_status != "success"),
+                )
+            )
+        ).all()
+    )
+    if not rows:
+        return 0
+
+    embeddable: list[tuple[Article, str]] = []
+    for article in rows:
+        text = build_search_embedding_text(article)
+        if text:
+            embeddable.append((article, text))
+
+    if not embeddable:
+        return 0
+
+    embedding_provider = provider or get_embedding_provider()
+    texts = [text for _, text in embeddable]
+    if hasattr(embedding_provider, "embed_texts"):
+        results = await embedding_provider.embed_texts(texts)
+    else:
+        results = [await embedding_provider.embed_text(text) for text in texts]
+    now = datetime.now(timezone.utc)
+    updated = 0
+    for (article, _), res in zip(embeddable, results):
+        article.embedding = res.vector
+        article.embedding_model = res.model
+        article.embedding_status = "success"
+        article.embedding_error = None
+        article.embedded_at = now
+        updated += 1
+
+    await db.commit()
+    return updated

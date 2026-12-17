@@ -18,17 +18,49 @@ const DONUT_CIRC = 2 * Math.PI * DONUT_R; // ≈ 276.46
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
+function parseBucketCalendarDate(isoString: string | null): Date | null {
+  if (!isoString) return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoString);
+  if (match) {
+    const [, y, m, d] = match;
+    return new Date(Date.UTC(Number(y), Number(m) - 1, Number(d)));
+  }
+  const parsed = new Date(isoString);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
 function shortDayLabel(isoString: string | null): string {
-  if (!isoString) return "";
-  return new Date(isoString).toLocaleDateString("en-US", {
+  const dt = parseBucketCalendarDate(isoString);
+  if (!dt) return "";
+  return dt.toLocaleDateString("en-US", {
     weekday: "short",
     timeZone: "UTC",
   });
 }
 
+function shortDateLabel(isoString: string | null): string {
+  const dt = parseBucketCalendarDate(isoString);
+  if (!dt) return "";
+  return dt.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+function toLocalDateKey(dt: Date): string {
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, "0");
+  const d = String(dt.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
 function normalizeSevenDayPoints(points: ArticleTrendPoint[]): ArticleTrendPoint[] {
-  if (points.length >= 7) {
+  if (points.length === 7) {
     return points;
+  }
+  if (points.length > 7) {
+    return points.slice(-7);
   }
 
   const byDay = new Map<string, number>();
@@ -39,37 +71,38 @@ function normalizeSevenDayPoints(points: ArticleTrendPoint[]): ArticleTrendPoint
   }
 
   const now = new Date();
-  const todayUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   const filled: ArticleTrendPoint[] = [];
   for (let offset = 6; offset >= 0; offset--) {
-    const dt = new Date(todayUtc);
-    dt.setUTCDate(todayUtc.getUTCDate() - offset);
-    const iso = dt.toISOString();
-    const key = iso.slice(0, 10);
+    const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset);
+    const key = toLocalDateKey(dt);
     filled.push({
-      bucket: iso,
+      bucket: `${key}T00:00:00`,
       article_count: byDay.get(key) ?? 0,
     });
   }
   return filled;
 }
 
-function buildCoords(points: ArticleTrendPoint[], W: number, H: number, PAD: number) {
+function buildCoords(
+  points: ArticleTrendPoint[],
+  W: number,
+  H: number,
+  padTop: number,
+  padBottom: number,
+) {
   if (points.length === 0) return { xs: [] as number[], ys: [] as number[] };
-  const iW = W - PAD * 2;
-  const iH = H - PAD * 2;
-  if (points.length === 1) {
+  const iH = H - padTop - padBottom;
+  const xs = points.map((_, i) => ((i + 0.5) / points.length) * W);
+
+  const counts = points.map((p) => p.article_count);
+  const maxC = Math.max(...counts, 0);
+  if (maxC === 0) {
     return {
-      xs: [PAD + iW / 2],
-      ys: [PAD + (points[0].article_count > 0 ? iH * 0.35 : iH)],
+      xs,
+      ys: points.map(() => padTop + iH),
     };
   }
-  const counts = points.map((p) => p.article_count);
-  const maxC = Math.max(...counts, 1);
-  const minC = Math.min(...counts);
-  const range = maxC - minC || 1;
-  const xs = points.map((_, i) => PAD + (i / (points.length - 1)) * iW);
-  const ys = points.map((p) => PAD + iH - ((p.article_count - minC) / range) * iH);
+  const ys = points.map((p) => padTop + iH - (p.article_count / maxC) * iH);
   return { xs, ys };
 }
 
@@ -103,48 +136,80 @@ function AnimatedSparkline({
   lastSyncTimestamp: number | null;
 }) {
   const normalizedPoints = normalizeSevenDayPoints(points);
-  const W = 480;
-  const H = 110;
-  const PAD = 14;
-  const { xs, ys } = buildCoords(normalizedPoints, W, H, PAD);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [chartWidth, setChartWidth] = useState(720);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const updateWidth = () => {
+      const w = el.getBoundingClientRect().width;
+      if (w > 0) setChartWidth(Math.round(w));
+    };
+    updateWidth();
+    const observer = new ResizeObserver(updateWidth);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const W = Math.max(chartWidth, 320);
+  const H = 120;
+  const PAD_TOP = 20;
+  const PAD_BOTTOM = 14;
+  const { xs, ys } = buildCoords(normalizedPoints, W, H, PAD_TOP, PAD_BOTTOM);
   const hasData = xs.length >= 1;
   const hasLine = xs.length >= 2;
 
   const linePoints = xs.map((x, i) => `${x.toFixed(1)},${ys[i].toFixed(1)}`).join(" ");
-  const firstX = (xs[0] ?? PAD).toFixed(1);
-  const lastX = (xs[xs.length - 1] ?? PAD).toFixed(1);
-  const bottom = (PAD + H - PAD * 2).toFixed(1);
+  const firstX = (xs[0] ?? 0).toFixed(1);
+  const lastX = (xs[xs.length - 1] ?? W).toFixed(1);
+  const bottom = (H - PAD_BOTTOM).toFixed(1);
   const areaPoints = `${firstX},${bottom} ${linePoints} ${lastX},${bottom}`;
 
+  const totalWeekArticles = normalizedPoints.reduce(
+    (sum, pt) => sum + Number(pt.article_count ?? 0),
+    0,
+  );
+  const todayCount = normalizedPoints[normalizedPoints.length - 1]?.article_count ?? 0;
+
   // Use animKey to remount SVG on data change → re-triggers CSS animations
-  const animKey = normalizedPoints.map((p) => p.article_count).join(",");
+  const animKey = normalizedPoints.map((p) => `${p.bucket?.slice(0, 10) ?? ""}:${p.article_count}`).join(",");
   const agoLabel = useAgoLabel(lastSyncTimestamp);
 
   const [inspected, setInspected] = useState<number | null>(null);
   const active = inspected === null ? null : normalizedPoints[inspected];
+
   return (
     <div className="flex-1 min-w-0 rounded-xl border border-border bg-surface p-5 shadow-[0_1px_2px_rgba(28,23,52,0.06)]">
-      <div className="flex items-start justify-between gap-2 mb-3">
+      <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
         <div>
           <h3 className="text-sm font-semibold text-text">Article volume · last 7 days</h3>
           <p className="mt-0.5 text-xs text-muted">Daily article intake across all monitored sources</p>
         </div>
-        {refreshError ? (
-          <span className="shrink-0 rounded-full bg-critical-bg px-2 py-0.5 text-[11px] font-medium text-critical">couldn&apos;t refresh</span>
-        ) : (
-          <span className="text-[11px] text-muted shrink-0">Updated {agoLabel}</span>
-        )}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-raised px-2.5 py-0.5 text-[11px] font-medium text-text-body tabular-nums">
+            Today: <strong className="font-bold text-primary">{todayCount.toLocaleString()}</strong>
+            <span className="text-muted">·</span>
+            7d: <strong className="font-semibold text-text">{totalWeekArticles.toLocaleString()}</strong>
+          </span>
+          {refreshError ? (
+            <span className="rounded-full bg-critical-bg px-2 py-0.5 text-[11px] font-medium text-critical">couldn&apos;t refresh</span>
+          ) : (
+            <span className="text-[11px] text-muted">Updated {agoLabel}</span>
+          )}
+        </div>
       </div>
 
-      <div className="mt-1 w-full overflow-hidden">
+      <div ref={containerRef} className="mt-1 w-full overflow-hidden">
         {!hasData ? (
-          <div className="flex h-[110px] items-center justify-center text-xs text-muted">No article data for this period</div>
+          <div className="flex h-[120px] items-center justify-center text-xs text-muted">No article data for this period</div>
         ) : (
           <svg
             key={animKey}
             viewBox={`0 0 ${W} ${H}`}
-            className="w-full"
-            style={{ height: H }}
+            width="100%"
+            height={H}
+            className="block w-full"
             aria-label="Article volume sparkline"
             role="img"
           >
@@ -159,6 +224,16 @@ function AnimatedSparkline({
               </filter>
             </defs>
 
+            {/* Baseline guide */}
+            <line
+              x1={xs[0]?.toFixed(1) ?? "0"}
+              x2={xs[xs.length - 1]?.toFixed(1) ?? String(W)}
+              y1={bottom}
+              y2={bottom}
+              stroke="var(--color-border)"
+              strokeDasharray="2 3"
+            />
+
             {/* Filled area — CSS opacity transition */}
             {hasLine && (
               <polygon
@@ -171,7 +246,8 @@ function AnimatedSparkline({
             {/* Line — CSS stroke-dashoffset transition */}
             {hasLine && (
               <polyline
-                pathLength="1" className="volume-line"
+                pathLength="1"
+                className="volume-line"
                 points={linePoints}
                 fill="none"
                 stroke="var(--color-primary)"
@@ -184,55 +260,97 @@ function AnimatedSparkline({
               />
             )}
 
-            {/* Staggered dots */}
+            {/* Data dots */}
             {xs.map((x, i) => {
               const pt = normalizedPoints[i];
               const isZero = (pt?.article_count ?? 0) === 0;
+              const dayName = shortDayLabel(pt?.bucket ?? null);
+              const dateText = shortDateLabel(pt?.bucket ?? null);
               return (
                 <circle
                   key={i}
                   cx={x.toFixed(1)}
                   cy={ys[i].toFixed(1)}
-                  r={isZero ? 3 : 4}
+                  r={isZero ? 3.5 : 4.25}
                   fill={isZero ? "var(--color-surface)" : "var(--color-primary)"}
                   stroke={isZero ? "var(--color-primary)" : undefined}
                   strokeWidth={isZero ? 1.5 : undefined}
                   filter={isZero ? undefined : "url(#dotGlow)"}
-                  tabIndex={0} onFocus={() => setInspected(i)} onBlur={() => setInspected(null)} onPointerEnter={() => setInspected(i)} onPointerLeave={() => setInspected(null)} aria-label={`${shortDayLabel(pt.bucket)}: ${pt.article_count} articles`}
+                  tabIndex={0}
+                  onFocus={() => setInspected(i)}
+                  onBlur={() => setInspected(null)}
+                  onPointerEnter={() => setInspected(i)}
+                  onPointerLeave={() => setInspected(null)}
+                  aria-label={`${dayName} ${dateText}: ${pt.article_count.toLocaleString()} articles`}
+                  className="cursor-pointer"
                 >
-                  <title>{`${shortDayLabel(pt?.bucket ?? null)}: ${pt?.article_count ?? 0} articles`}</title>
+                  <title>{`${dayName}, ${dateText}: ${pt?.article_count.toLocaleString() ?? 0} articles`}</title>
                 </circle>
               );
             })}
 
-            {/* Pulse ring on last point */}
+            {/* Pulse ring on today's (last) point */}
             {xs.length > 0 && (
               <circle
                 cx={xs[xs.length - 1].toFixed(1)}
                 cy={ys[ys.length - 1].toFixed(1)}
-                r={7} className="volume-endpoint"
+                r={7.5}
+                className="volume-endpoint pointer-events-none"
                 fill="none"
                 stroke="var(--color-primary)"
                 strokeWidth="1.5"
-                opacity=".6"
+                opacity=".65"
               />
             )}
-            {active && inspected !== null && <g pointerEvents="none">
-              <line x1={xs[inspected]} x2={xs[inspected]} y1={PAD} y2={H-PAD} stroke="currentColor" strokeDasharray="3 3" />
-              <text x={Math.max(35, Math.min(W-35, xs[inspected]))} y={PAD} textAnchor="middle" fill="currentColor" fontSize="12">{active.article_count}</text>
-            </g>}
+
+            {active && inspected !== null && (
+              <g pointerEvents="none">
+                <line
+                  x1={xs[inspected]}
+                  x2={xs[inspected]}
+                  y1={PAD_TOP}
+                  y2={H - PAD_BOTTOM}
+                  stroke="var(--color-primary)"
+                  strokeOpacity="0.35"
+                  strokeDasharray="3 3"
+                />
+                <text
+                  x={Math.max(46, Math.min(W - 46, xs[inspected]))}
+                  y={13}
+                  textAnchor="middle"
+                  fill="var(--color-primary)"
+                  fontSize="11"
+                  fontWeight="700"
+                >
+                  {`${shortDateLabel(active.bucket)} · ${active.article_count.toLocaleString()}`}
+                </text>
+              </g>
+            )}
           </svg>
         )}
       </div>
 
       {hasData && (
-        <div className="mt-1 flex justify-between px-3">
-          {normalizedPoints.map((p, i) => (
-            <div key={i} className="flex flex-col items-center">
-              <span className="text-[10px] text-muted select-none">{shortDayLabel(p.bucket)}</span>
-              <span className="text-[10px] tabular-nums text-body select-none">{p.article_count}</span>
-            </div>
-          ))}
+        <div
+          className="mt-1.5 grid"
+          style={{ gridTemplateColumns: `repeat(${normalizedPoints.length}, minmax(0, 1fr))` }}
+        >
+          {normalizedPoints.map((p, i) => {
+            const isToday = i === normalizedPoints.length - 1;
+            return (
+              <div key={p.bucket ?? i} className="flex flex-col items-center text-center">
+                <span className={`text-[11px] select-none ${isToday ? "font-semibold text-primary" : "text-muted"}`}>
+                  {shortDayLabel(p.bucket)}
+                </span>
+                <span className="hidden text-[10px] text-muted/80 select-none sm:inline">
+                  {shortDateLabel(p.bucket)}
+                </span>
+                <span className={`mt-0.5 text-[11px] tabular-nums select-none ${isToday ? "font-bold text-primary" : "font-medium text-body"}`}>
+                  {p.article_count.toLocaleString()}
+                </span>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.embeddings import EmbeddingProvider
@@ -38,36 +38,20 @@ class SemanticSearchResult:
     event_cluster_id: int | None = None
 
 
-async def semantic_search(
-    db: AsyncSession,
+def _validate_semantic_params(
     query: str,
-    *,
-    limit: int | None = 10,
-    minimum_similarity: float | None = None,
-    company_id: int | None = None,
-    provider: EmbeddingProvider | None = None,
-    filters: SearchFilters | None = None,
-) -> list[SemanticSearchResult]:
+    limit: int | None,
+    minimum_similarity: float | None,
+    filters: SearchFilters,
+    company_id: int | None,
+) -> str:
     normalized_query = query.strip()
-
     if not normalized_query:
-        raise ValueError(
-            "Semantic search query cannot be empty."
-        )
-
+        raise ValueError("Semantic search query cannot be empty.")
     if limit is not None and limit < 1:
-        raise ValueError(
-            "Semantic search limit must be at least 1."
-        )
-
-    if minimum_similarity is not None and not (
-        -1.0 <= minimum_similarity <= 1.0
-    ):
-        raise ValueError(
-            "Minimum similarity must be between -1 and 1."
-        )
-
-    filters = filters or SearchFilters()
+        raise ValueError("Semantic search limit must be at least 1.")
+    if minimum_similarity is not None and not (-1.0 <= minimum_similarity <= 1.0):
+        raise ValueError("Minimum similarity must be between -1 and 1.")
 
     company_scoped_filter_requested = any(
         value is not None
@@ -79,33 +63,179 @@ async def semantic_search(
             filters.event_cluster_id,
         )
     )
-
-    if (
-        company_scoped_filter_requested
-        and company_id is None
-    ):
+    if company_scoped_filter_requested and company_id is None:
         raise ValueError(
-            "company_id is required for company-scoped "
-            "semantic search filters."
+            "company_id is required for company-scoped semantic search filters."
         )
+    return normalized_query
+
+
+def _apply_semantic_filters(
+    statement,
+    *,
+    query_model: str,
+    distance_expression,
+    minimum_similarity: float | None,
+    company_id: int | None,
+    filters: SearchFilters,
+):
+    statement = statement.where(
+        Article.embedding_status == "success",
+        Article.embedding_model == query_model,
+        Article.embedding.is_not(None),
+    )
+
+    if minimum_similarity is not None:
+        statement = statement.where(distance_expression <= (1.0 - minimum_similarity))
+
+    if company_id is not None:
+        statement = statement.outerjoin(
+            ArticleTriage,
+            (ArticleTriage.article_id == Article.id)
+            & (ArticleTriage.company_id == company_id),
+        ).where(
+            or_(
+                Article.company_id == company_id,
+                ArticleTriage.company_id == company_id,
+            )
+        )
+
+    if filters.start is not None:
+        statement = statement.where(Article.published_at >= filters.start)
+
+    if filters.end is not None:
+        statement = statement.where(Article.published_at <= filters.end)
+
+    if filters.source_name is not None:
+        statement = statement.where(
+            func.lower(Article.source_name) == filters.source_name.lower()
+        )
+
+    if filters.publisher_country_code is not None:
+        if filters.publisher_country_code.lower() == "unknown":
+            statement = statement.where(Article.publisher_country_method == "unknown")
+        else:
+            statement = statement.where(
+                Article.publisher_country_code
+                == filters.publisher_country_code.upper()
+            )
+
+    if filters.event_type is not None:
+        statement = statement.where(
+            func.lower(ArticleTriage.event_type) == filters.event_type.lower()
+        )
+
+    if filters.sentiment is not None:
+        statement = statement.join(
+            ArticleSentiment,
+            (ArticleSentiment.article_id == Article.id)
+            & (ArticleSentiment.company_id == company_id),
+        ).where(
+            func.lower(ArticleSentiment.label) == filters.sentiment.lower()
+        )
+
+    if filters.risk_level is not None:
+        statement = statement.join(
+            RiskAssessment,
+            (RiskAssessment.article_id == Article.id)
+            & (RiskAssessment.company_id == company_id),
+        ).where(
+            func.lower(RiskAssessment.risk_level) == filters.risk_level.lower()
+        )
+
+    if filters.business_impact is not None:
+        statement = statement.join(
+            ArticleBusinessImpact,
+            (ArticleBusinessImpact.article_id == Article.id)
+            & (ArticleBusinessImpact.company_id == company_id),
+        ).where(
+            func.lower(ArticleBusinessImpact.primary_category)
+            == filters.business_impact.lower()
+        )
+
+    if filters.event_cluster_id is not None:
+        statement = statement.join(
+            EventClusterMembership,
+            (EventClusterMembership.article_id == Article.id)
+            & (EventClusterMembership.company_id == company_id),
+        ).where(
+            EventClusterMembership.cluster_id == filters.event_cluster_id
+        )
+
+    return statement
+
+
+async def count_semantic_matches(
+    db: AsyncSession,
+    query: str,
+    *,
+    minimum_similarity: float | None = None,
+    company_id: int | None = None,
+    provider: EmbeddingProvider | None = None,
+    filters: SearchFilters | None = None,
+) -> int:
+    filters = filters or SearchFilters()
+    normalized_query = _validate_semantic_params(
+        query, None, minimum_similarity, filters, company_id
+    )
+    embedding_provider = provider if provider is not None else get_embedding_provider()
+    query_embedding = await embedding_provider.embed_text(normalized_query)
+    distance_expression = Article.embedding.cosine_distance(query_embedding.vector)
+
+    statement = _apply_semantic_filters(
+        select(func.count(func.distinct(Article.id))).select_from(Article),
+        query_model=query_embedding.model,
+        distance_expression=distance_expression,
+        minimum_similarity=minimum_similarity,
+        company_id=company_id,
+        filters=filters,
+    )
+    return int((await db.scalar(statement)) or 0)
+
+
+async def _configure_hnsw_scan(db: AsyncSession, min_candidates: int) -> None:
+    """Prevent pgvector HNSW default ef_search=40 from truncating paginated results."""
+    if not isinstance(db, AsyncSession) or db.get_bind().dialect.name != "postgresql":
+        return
+    ef_search = max(200, min(1000, int(min_candidates)))
+    try:
+        async with db.begin_nested():
+            await db.execute(text("SELECT '[0]'::vector"))
+            await db.execute(text(f"SET LOCAL hnsw.ef_search = {ef_search}"))
+    except Exception:
+        return
+    try:
+        async with db.begin_nested():
+            await db.execute(text("SET LOCAL hnsw.iterative_scan = 'strict_order'"))
+    except Exception:
+        return
+
+
+async def semantic_search(
+    db: AsyncSession,
+    query: str,
+    *,
+    limit: int | None = 10,
+    offset: int = 0,
+    minimum_similarity: float | None = None,
+    company_id: int | None = None,
+    provider: EmbeddingProvider | None = None,
+    filters: SearchFilters | None = None,
+) -> list[SemanticSearchResult]:
+    filters = filters or SearchFilters()
+    normalized_query = _validate_semantic_params(
+        query, limit, minimum_similarity, filters, company_id
+    )
+
+    await _configure_hnsw_scan(db, offset + (limit or 100))
 
     embedding_provider = (
-        provider
-        if provider is not None
-        else get_embedding_provider()
+        provider if provider is not None else get_embedding_provider()
     )
+    query_embedding = await embedding_provider.embed_text(normalized_query)
+    distance_expression = Article.embedding.cosine_distance(query_embedding.vector)
 
-    query_embedding = await embedding_provider.embed_text(
-        normalized_query
-    )
-
-    distance_expression = (
-        Article.embedding.cosine_distance(
-            query_embedding.vector
-        )
-    )
-
-    statement = (
+    statement = _apply_semantic_filters(
         select(
             Article.id,
             Article.title,
@@ -113,139 +243,29 @@ async def semantic_search(
             Article.url,
             Article.published_at,
             Article.collected_at,
-            distance_expression.label(
-                "distance"
-            ),
-        )
-        .where(
-            Article.embedding_status == "success",
-            Article.embedding_model == query_embedding.model,
-            Article.embedding.is_not(None),
-        )
+            distance_expression.label("distance"),
+        ),
+        query_model=query_embedding.model,
+        distance_expression=distance_expression,
+        minimum_similarity=minimum_similarity,
+        company_id=company_id,
+        filters=filters,
     )
 
-    if company_id is not None:
-        statement = statement.join(
-            ArticleTriage,
-            ArticleTriage.article_id == Article.id,
-        ).where(
-            ArticleTriage.company_id == company_id
-        )
-
-    if filters.start is not None:
-        statement = statement.where(
-            Article.published_at >= filters.start
-        )
-
-    if filters.end is not None:
-        statement = statement.where(
-            Article.published_at <= filters.end
-        )
-
-    if filters.source_name is not None:
-        statement = statement.where(
-            func.lower(Article.source_name)
-            == filters.source_name.lower()
-        )
-        
-    if filters.publisher_country_code is not None:
-        if filters.publisher_country_code.lower() == "unknown":
-            statement = statement.where(Article.publisher_country_method == "unknown")
-        else:
-            statement = statement.where(Article.publisher_country_code == filters.publisher_country_code.upper())
-
-    if filters.event_type is not None:
-        statement = statement.where(
-            func.lower(ArticleTriage.event_type)
-            == filters.event_type.lower()
-        )
-
-    if filters.sentiment is not None:
-        statement = statement.join(
-            ArticleSentiment,
-            (
-                (ArticleSentiment.article_id == Article.id)
-                & (
-                    ArticleSentiment.company_id
-                    == company_id
-                )
-            ),
-        ).where(
-            func.lower(ArticleSentiment.label)
-            == filters.sentiment.lower()
-        )
-
-    if filters.risk_level is not None:
-        statement = statement.join(
-            RiskAssessment,
-            (
-                (RiskAssessment.article_id == Article.id)
-                & (
-                    RiskAssessment.company_id
-                    == company_id
-                )
-            ),
-        ).where(
-            func.lower(RiskAssessment.risk_level)
-            == filters.risk_level.lower()
-        )
-
-    if filters.business_impact is not None:
-        statement = statement.join(
-            ArticleBusinessImpact,
-            (
-                (
-                    ArticleBusinessImpact.article_id
-                    == Article.id
-                )
-                & (
-                    ArticleBusinessImpact.company_id
-                    == company_id
-                )
-            ),
-        ).where(
-            func.lower(
-                ArticleBusinessImpact.primary_category
-            )
-            == filters.business_impact.lower()
-        )
-
-    if filters.event_cluster_id is not None:
-        statement = statement.join(
-            EventClusterMembership,
-            (
-                (
-                    EventClusterMembership.article_id
-                    == Article.id
-                )
-                & (
-                    EventClusterMembership.company_id
-                    == company_id
-                )
-            ),
-        ).where(
-            EventClusterMembership.cluster_id
-            == filters.event_cluster_id
-        )
-
     statement = statement.order_by(distance_expression.asc())
+    if offset > 0:
+        statement = statement.offset(offset)
     if limit is not None:
         statement = statement.limit(limit)
 
     result = await db.execute(statement)
 
-    search_results: list[
-        SemanticSearchResult
-    ] = []
-
+    search_results: list[SemanticSearchResult] = []
     for row in result.all():
         distance = float(row.distance)
         similarity = 1.0 - distance
 
-        if (
-            minimum_similarity is not None
-            and similarity < minimum_similarity
-        ):
+        if minimum_similarity is not None and similarity < minimum_similarity:
             continue
 
         search_results.append(
@@ -271,10 +291,7 @@ async def semantic_search(
 
     enrichments = await get_search_result_enrichments(
         db,
-        article_ids=[
-            item.article_id
-            for item in search_results
-        ],
+        article_ids=[item.article_id for item in search_results],
         company_id=company_id,
     )
 

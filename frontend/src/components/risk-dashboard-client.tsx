@@ -533,12 +533,13 @@ export function RiskDashboardClient({ initialData }: { initialData: DashboardRis
           eyebrow="RISK ANALYTICS"
           title="Risk Intelligence Overview"
           description="Deterministic risk scoring across monitored intelligence, including review and alert signals."
-          status={
-            <span suppressHydrationWarning className="page-live-chip page-live-chip--risk" aria-live="polite">
-              <span className="page-live-label">{liveStatus === "delayed" ? "Refresh failed" : lastUpdated ? `Updated ${lastUpdated.toLocaleTimeString()}` : "Initial snapshot"}</span>
-            </span>
-          }
         />
+
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          <span suppressHydrationWarning className="page-live-chip page-live-chip--risk" aria-live="polite">
+            <span className="page-live-label">{liveStatus === "delayed" ? "Refresh failed" : lastUpdated ? `Updated ${lastUpdated.toLocaleTimeString()}` : "Initial snapshot"}</span>
+          </span>
+        </div>
 
         {/* â”€â”€ Analytics Grid â”€â”€â”€ */}
         <section className="grid gap-5 xl:grid-cols-[34fr_38fr_28fr]" aria-label="Risk analytics charts">

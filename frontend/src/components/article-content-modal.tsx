@@ -2,6 +2,7 @@
 import { useDialogFocus } from "@/components/use-dialog-focus";
 
 import { isPublisherUrl } from "@/lib/publisher-url";
+import { resolveArticleBody } from "@/lib/article-content";
 import { useEffect, useState } from "react";
 import { getArticleDetail, ArticleDetail } from "@/lib/api";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -44,10 +45,11 @@ export function ArticleContentModal({
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
 
-  const content = article?.cleaned_content || article?.extracted_content || article?.raw_content || article?.description || "No content available for this article.";
+  const resolvedBody = article ? resolveArticleBody(article) : null;
+  const briefSummary = article?.executive_summary || article?.summary;
 
-  const formattedDate = article?.published_at 
-    ? new Date(article.published_at).toLocaleString() 
+  const formattedDate = article?.published_at
+    ? new Date(article.published_at).toLocaleString()
     : null;
 
   return (
@@ -96,10 +98,10 @@ export function ArticleContentModal({
                 )}
               </div>
 
-              <div className="flex flex-wrap gap-2 mb-6">
+              <div className="flex flex-wrap gap-2 mb-5">
                 {article?.risk_level && (
                   <Badge tone={toneForRisk(article.risk_level)}>
-                    {formatLabel(article.risk_level)} {article.risk_score ? `· ${article.risk_score}` : ""}
+                    {formatLabel(article.risk_level)} {article.risk_score ? `· ${article.risk_score.toFixed(1)}` : ""}
                   </Badge>
                 )}
                 {article?.business_impact && (
@@ -108,11 +110,43 @@ export function ArticleContentModal({
                 {article?.sentiment && (
                   <Badge>{formatLabel(article.sentiment)}</Badge>
                 )}
+                {article?.monitoring_topic && (
+                  <Badge>{article.monitoring_topic}</Badge>
+                )}
               </div>
 
-              <div className="whitespace-pre-wrap text-[15px] leading-relaxed text-body">
-                {content}
-              </div>
+              {(briefSummary || article?.why_it_matters || article?.recommended_action) && (
+                <div className="mb-5 space-y-2.5 rounded-xl border border-border bg-surface-raised p-4">
+                  {briefSummary && (
+                    <div>
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-primary">Executive Summary</p>
+                      <p className="mt-1 text-sm leading-relaxed text-text">{briefSummary}</p>
+                    </div>
+                  )}
+                  {article?.why_it_matters && article.why_it_matters !== briefSummary && (
+                    <div className={briefSummary ? "border-t border-border pt-2.5" : ""}>
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-text">Why It Matters</p>
+                      <p className="mt-1 text-sm leading-relaxed text-body">{article.why_it_matters}</p>
+                    </div>
+                  )}
+                  {article?.recommended_action && (
+                    <div className="border-t border-border pt-2.5">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-text">Recommended Action</p>
+                      <p className="mt-1 text-sm leading-relaxed text-body">{article.recommended_action}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {resolvedBody?.text ? (
+                <div className="whitespace-pre-wrap text-[15px] leading-relaxed text-body">
+                  {resolvedBody.text}
+                </div>
+              ) : (
+                <p className="rounded-lg border border-border bg-surface-raised px-4 py-3 text-xs text-muted">
+                  Full article text was not included in the RSS feed. Open the original article link below to read in full.
+                </p>
+              )}
             </article>
           )}
         </div>

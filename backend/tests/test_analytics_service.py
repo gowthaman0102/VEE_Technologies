@@ -4,6 +4,7 @@ import pytest
 
 from app.services.analytics_service import (
     _publisher_domain_from_urls,
+    get_article_volume_over_time,
     get_source_summary,
     validate_time_window,
 )
@@ -103,3 +104,56 @@ async def test_source_summary_deduplicates_articles_and_returns_risk_breakdown()
     assert summary["sources"][0]["high_risk_count"] == 0
     assert summary["sources"][0]["medium_risk_count"] == 1
     assert summary["sources"][0]["low_risk_count"] == 1
+
+
+@pytest.mark.asyncio
+async def test_article_volume_over_time_rejects_invalid_timezone():
+    class Database:
+        async def execute(self, _statement):
+            raise AssertionError("Should not execute query for invalid timezone")
+
+    now = datetime.now(timezone.utc)
+    with pytest.raises(ValueError, match="Unsupported timezone"):
+        await get_article_volume_over_time(
+            Database(),
+            company_id=3,
+            start=now - timedelta(days=6),
+            end=now,
+            bucket="day",
+            tz="Invalid/Zone",
+        )
+
+
+@pytest.mark.asyncio
+async def test_article_volume_over_time_aligns_naive_localized_buckets_and_fills_days():
+    class Row:
+        def __init__(self, bucket, article_count):
+            self.bucket = bucket
+            self.article_count = article_count
+
+    class Result:
+        def all(self):
+            return [
+                Row(datetime(2026, 12, 16, 0, 0, 0), 432),
+                Row(datetime(2026, 12, 17, 0, 0, 0), 360),
+            ]
+
+    class Database:
+        async def execute(self, _statement):
+            return Result()
+
+    # 2026-12-17T16:00:00Z is 2026-12-17T21:30:00+05:30 in Asia/Kolkata
+    end = datetime(2026, 12, 17, 16, 0, 0, tzinfo=timezone.utc)
+    start = datetime(2026, 12, 14, 18, 30, 0, tzinfo=timezone.utc)  # 2026-12-15 00:00 IST
+
+    points = await get_article_volume_over_time(
+        Database(),
+        company_id=3,
+        start=start,
+        end=end,
+        bucket="day",
+        tz="Asia/Kolkata",
+    )
+
+    assert [p["bucket"][:10] for p in points] == ["2026-12-15", "2026-12-16", "2026-12-17"]
+    assert [p["article_count"] for p in points] == [0, 432, 360]
