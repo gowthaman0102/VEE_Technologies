@@ -166,12 +166,6 @@ function AnimatedSparkline({
   const bottom = (H - PAD_BOTTOM).toFixed(1);
   const areaPoints = `${firstX},${bottom} ${linePoints} ${lastX},${bottom}`;
 
-  const totalWeekArticles = normalizedPoints.reduce(
-    (sum, pt) => sum + Number(pt.article_count ?? 0),
-    0,
-  );
-  const todayCount = normalizedPoints[normalizedPoints.length - 1]?.article_count ?? 0;
-
   // Use animKey to remount SVG on data change → re-triggers CSS animations
   const animKey = normalizedPoints.map((p) => `${p.bucket?.slice(0, 10) ?? ""}:${p.article_count}`).join(",");
   const agoLabel = useAgoLabel(lastSyncTimestamp);
@@ -186,18 +180,11 @@ function AnimatedSparkline({
           <h3 className="text-sm font-semibold text-text">Article volume · last 7 days</h3>
           <p className="mt-0.5 text-xs text-muted">Daily article intake across all monitored sources</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-raised px-2.5 py-0.5 text-[11px] font-medium text-text-body tabular-nums">
-            Today: <strong className="font-bold text-primary">{todayCount.toLocaleString()}</strong>
-            <span className="text-muted">·</span>
-            7d: <strong className="font-semibold text-text">{totalWeekArticles.toLocaleString()}</strong>
-          </span>
-          {refreshError ? (
-            <span className="rounded-full bg-critical-bg px-2 py-0.5 text-[11px] font-medium text-critical">couldn&apos;t refresh</span>
-          ) : (
-            <span className="text-[11px] text-muted">Updated {agoLabel}</span>
-          )}
-        </div>
+        {refreshError ? (
+          <span className="shrink-0 rounded-full bg-critical-bg px-2 py-0.5 text-[11px] font-medium text-critical">couldn&apos;t refresh</span>
+        ) : (
+          <span className="shrink-0 text-[11px] text-muted">Updated {agoLabel}</span>
+        )}
       </div>
 
       <div ref={containerRef} className="mt-1 w-full overflow-hidden">
@@ -344,9 +331,6 @@ function AnimatedSparkline({
                 </span>
                 <span className="hidden text-[10px] text-muted/80 select-none sm:inline">
                   {shortDateLabel(p.bucket)}
-                </span>
-                <span className={`mt-0.5 text-[11px] tabular-nums select-none ${isToday ? "font-bold text-primary" : "font-medium text-body"}`}>
-                  {p.article_count.toLocaleString()}
                 </span>
               </div>
             );

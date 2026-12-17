@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import {
   Activity,
   ArrowRight,
@@ -56,6 +57,11 @@ export function IntelligenceStudioView({
 }: IntelligenceViewProps) {
   const totalPages = Math.max(1, Math.ceil(filteredItems.length / pageSize));
   const safePage = Math.min(page, totalPages);
+  const inspectorBodyRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    inspectorBodyRef.current?.scrollTo({ top: 0 });
+  }, [featuredItem?.article_id]);
 
   const hasActiveFilters =
     Boolean(search.trim()) ||
@@ -270,7 +276,7 @@ export function IntelligenceStudioView({
 
         {/* Master-Detail Intelligence Workspace */}
         <div className="mt-5 grid items-start gap-5 xl:grid-cols-[1.35fr_1fr]">
-          {/* LEFT: Filled Live Intelligence Queue (List Continuation) */}
+          {/* LEFT: Filled Live Intelligence Queue (Natural Page Flow) */}
           <section className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_1px_2px_rgba(28,23,52,0.06)]">
             <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-raised/60 px-5 py-3.5">
               <div className="flex items-center gap-2.5">
@@ -442,8 +448,8 @@ export function IntelligenceStudioView({
           </section>
 
           {/* RIGHT: Sticky Intelligence Brief Inspector */}
-          <aside className="nova-card overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_1px_2px_rgba(28,23,52,0.06)] xl:sticky xl:top-20">
-            <header className="flex items-center justify-between gap-2 border-b border-border bg-surface-raised/60 px-5 py-3.5">
+          <aside className="nova-card flex flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_1px_2px_rgba(28,23,52,0.06)] xl:sticky xl:top-20 xl:max-h-[calc(100vh-6rem)]">
+            <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-surface-raised/60 px-5 py-3.5">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-primary">
                   Intelligence Brief
@@ -460,7 +466,7 @@ export function IntelligenceStudioView({
             </header>
 
             {featuredItem ? (
-              <div className="space-y-4 p-5">
+              <div ref={inspectorBodyRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
                 <div className="flex flex-wrap gap-1.5">
                   {featuredItem.sentiment && (
                     <Badge tone={toneForSentiment(featuredItem.sentiment)} className="px-2 py-0.5 text-[10px]">
